@@ -1,5 +1,6 @@
 
 using System;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using MaternityManagementSystem.Models;
@@ -18,6 +19,13 @@ namespace MaternityManagementSystem.Views;
 
 public partial class DashboardWindow : Window
 {
+    public static readonly DependencyProperty IsDarkModeProperty =
+        DependencyProperty.Register(
+            nameof(IsDarkMode),
+            typeof(bool),
+            typeof(DashboardWindow),
+            new PropertyMetadata(false));
+
     private readonly SessionService _sessionService;
     private readonly ThemeService _themeService;
     private bool _isInitializingThemeSelector = true;
@@ -27,6 +35,12 @@ public partial class DashboardWindow : Window
 
     private bool _isHandlingSessionExpiration;
 
+    public bool IsDarkMode
+    {
+        get => (bool)GetValue(IsDarkModeProperty);
+        private set => SetValue(IsDarkModeProperty, value);
+    }
+
     public DashboardWindow(SessionService sessionService)
     {
         ArgumentNullException.ThrowIfNull(sessionService);
@@ -35,6 +49,8 @@ public partial class DashboardWindow : Window
 
         _sessionService = sessionService;
         _themeService = ((App)Application.Current).ThemeService;
+        _themeService.ThemeChanged += ThemeService_ThemeChanged;
+        IsDarkMode = _themeService.EffectiveTheme == EffectiveTheme.Dark;
 
         ThemePreferenceComboBox.SelectedValue = _themeService.Preference;
         _isInitializingThemeSelector = false;
@@ -73,6 +89,8 @@ public partial class DashboardWindow : Window
         StaffManagementButton.Click += StaffManagementButton_Click;
 
         DataContext = _navigationService;
+        _navigationService.PropertyChanged += NavigationService_PropertyChanged;
+        UpdateCurrentPageTitle();
         Loaded += DashboardWindow_Loaded;
     }
 
@@ -160,6 +178,14 @@ public partial class DashboardWindow : Window
         EventArgs e)
     {
         _sessionService.SessionExpired -= SessionService_SessionExpired;
+        _themeService.ThemeChanged -= ThemeService_ThemeChanged;
+    }
+
+    private void ThemeService_ThemeChanged(
+        object? sender,
+        ThemeChangedEventArgs e)
+    {
+        IsDarkMode = e.EffectiveTheme == EffectiveTheme.Dark;
     }
 
     private async void DashboardWindow_Loaded(
@@ -179,9 +205,9 @@ public partial class DashboardWindow : Window
             var setting = await systemSettingService.GetByKeyAsync(
                 SystemSettingKeys.Clinic.Name);
 
-            ClinicNameText.Text = string.IsNullOrWhiteSpace(setting?.Value)
+            SetClinicName(string.IsNullOrWhiteSpace(setting?.Value)
                 ? SystemSettingDefaults.Values[SystemSettingKeys.Clinic.Name]
-                : setting.Value;
+                : setting.Value);
         }
         catch (UnauthorizedAccessException)
         {
@@ -190,9 +216,60 @@ public partial class DashboardWindow : Window
         }
         catch
         {
-            ClinicNameText.Text =
-                SystemSettingDefaults.Values[SystemSettingKeys.Clinic.Name];
+            SetClinicName(SystemSettingDefaults.Values[SystemSettingKeys.Clinic.Name]);
         }
+    }
+
+    private void SetClinicName(string clinicName)
+    {
+        ClinicNameText.Text = clinicName;
+        ClinicContextText.Text = clinicName;
+    }
+
+    private void NavigationService_PropertyChanged(
+        object? sender,
+        PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(NavigationService.CurrentPage))
+        {
+            UpdateCurrentPageTitle();
+        }
+    }
+
+    private void UpdateCurrentPageTitle()
+    {
+        CurrentPageTitleText.Text = _navigationService.CurrentPage switch
+        {
+            "DashboardView" => "Dashboard",
+            "PatientsView" => "Patients",
+            "PatientProfileView" => "Patient Profile",
+            "PatientEditView" => "Edit Patient",
+            "PregnancyRegistrationView" => "Register Pregnancy",
+            "PregnancyEditView" => "Edit Pregnancy",
+            "PrenatalVisitView" => "Prenatal Visits",
+            "PrenatalVisitRegistrationView" => "Register Prenatal Visit",
+            "PrenatalVisitEditView" => "Edit Prenatal Visit",
+            "VitalSignsView" => "Vital Signs",
+            "VitalSignRegistrationView" => "Record Vital Signs",
+            "VitalSignEditView" => "Edit Vital Signs",
+            "LaboratoryResultRegistrationView" => "Register Laboratory Result",
+            "LaboratoryResultEditView" => "Edit Laboratory Result",
+            "AppointmentOverviewView" => "Appointments",
+            "AppointmentRegistrationView" => "Register Appointment",
+            "ReportsView" => "Reports",
+            "IndividualPatientRecordSelectionView" => "Patient Record Report",
+            "IndividualPatientRecordReportView" => "Patient Record Report",
+            "PrenatalVisitReportView" => "Prenatal Visit Report",
+            "AppointmentReportView" => "Appointment Report",
+            "PregnancySummaryReportView" => "Pregnancy Summary Report",
+            "LaboratoryResultsReportView" => "Laboratory Results Report",
+            "PrenatalCareReportView" => "Prenatal Care Report",
+            "StaffManagementView" => "Staff Management",
+            "AuditLogManagementView" => "Audit Log Management",
+            "AppointmentSmsReminderMonitoringView" => "SMS Reminder Monitoring",
+            "SystemSettingsView" => "System Settings",
+            _ => "Clinic Management"
+        };
     }
 
     private void DashboardButton_Click(

@@ -1,3 +1,6 @@
+using System.Threading;
+using System.Windows;
+using System.Windows.Media;
 using MaternityManagementSystem.Themes;
 
 namespace MaternityManagementSystem.Tests;
@@ -209,5 +212,60 @@ public sealed class ThemeServiceTests
         Assert.False(service.SetPreference(ThemePreference.Dark));
         Assert.Equal(EffectiveTheme.Dark, applier.CurrentTheme);
         Assert.Equal("occupied", File.ReadAllText(filePath));
+    }
+
+    [Fact]
+    public void SetPreference_DarkLoadsToolkitDictionaryWithMonochromeSecondaryBrushes()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                using var directory = new TemporaryDirectory();
+                var application = new Application();
+                var resources = application.Resources;
+                var resourceApplier = new WpfThemeResourceApplier(resources);
+                using var service = new ThemeService(
+                    new ThemePreferenceStore(directory.Path),
+                    new FakeSystemThemeMonitor(EffectiveTheme.Light),
+                    resourceApplier);
+                service.LoadPreferenceForStaff(17);
+
+                Assert.True(service.SetPreference(ThemePreference.Dark));
+
+                ResourceDictionary darkPalette = Assert.Single(
+                    resources.MergedDictionaries,
+                    dictionary => dictionary.Contains("GolddieThemePaletteMarker"));
+
+                foreach (string resourceKey in new[]
+                {
+                    "MaterialDesign.Brush.Secondary",
+                    "MaterialDesign.Brush.Secondary.Foreground",
+                    "MaterialDesign.Brush.Secondary.Light",
+                    "MaterialDesign.Brush.Secondary.Light.Foreground",
+                    "MaterialDesign.Brush.Secondary.Dark",
+                    "MaterialDesign.Brush.Secondary.Dark.Foreground",
+                    "AppBackground",
+                    "SurfaceBackground",
+                    "PrimaryAccent"
+                })
+                {
+                    var brush = Assert.IsType<SolidColorBrush>(darkPalette[resourceKey]);
+                    Assert.Equal(brush.Color.R, brush.Color.G);
+                    Assert.Equal(brush.Color.G, brush.Color.B);
+                }
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+        });
+
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        Assert.Null(failure);
     }
 }

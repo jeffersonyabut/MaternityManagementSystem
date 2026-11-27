@@ -9,6 +9,7 @@ using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
 using MaternityManagementSystem.Services;
+using MaternityManagementSystem.Themes;
 using SkiaSharp;
 
 namespace MaternityManagementSystem.ViewModels;
@@ -52,6 +53,9 @@ public partial class DashboardViewModel : ObservableObject
     private bool hasUpcomingAppointments;
 
     [ObservableProperty]
+    private bool isDarkMode;
+
+    [ObservableProperty]
     private string? errorMessage;
 
     public bool IsInitialLoading => IsLoading && !HasLoadedData;
@@ -88,6 +92,18 @@ public partial class DashboardViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(analyticsService);
         _analyticsService = analyticsService;
+    }
+
+    public void ApplyTheme(EffectiveTheme effectiveTheme)
+    {
+        IsDarkMode = effectiveTheme == EffectiveTheme.Dark;
+
+        if (HasLoadedData)
+        {
+            UpdateRegistrationChart();
+            UpdatePrenatalVisitChart();
+            UpdateAppointmentStatusChart();
+        }
     }
 
     partial void OnIsLoadingChanged(bool value)
@@ -157,6 +173,16 @@ public partial class DashboardViewModel : ObservableObject
     {
         RegistrationSeries.Clear();
 
+        SKColor seriesColor = IsDarkMode
+            ? new SKColor(163, 163, 163)
+            : PrimaryPurple;
+        SKColor labelColor = IsDarkMode
+            ? new SKColor(163, 163, 163)
+            : new SKColor(119, 113, 132);
+        SKColor gridColor = IsDarkMode
+            ? new SKColor(48, 48, 48)
+            : new SKColor(234, 231, 240);
+
         RegistrationSeries.Add(new LineSeries<int>
         {
             Name = "New Patients",
@@ -164,15 +190,18 @@ public partial class DashboardViewModel : ObservableObject
                 .Select(item => item.Count)
                 .ToArray(),
             LineSmoothness = 0.35,
-            Stroke = new SolidColorPaint(PrimaryPurple)
+            Stroke = new SolidColorPaint(seriesColor)
             {
                 StrokeThickness = 3
             },
-            Fill = new SolidColorPaint(
-                new SKColor(121, 82, 179, 30)),
+            Fill = new SolidColorPaint(IsDarkMode
+                ? new SKColor(163, 163, 163, 30)
+                : new SKColor(121, 82, 179, 30)),
             GeometrySize = 10,
-            GeometryFill = new SolidColorPaint(PrimaryPurple),
-            GeometryStroke = new SolidColorPaint(SKColors.White)
+            GeometryFill = new SolidColorPaint(seriesColor),
+            GeometryStroke = new SolidColorPaint(IsDarkMode
+                ? new SKColor(20, 20, 20)
+                : SKColors.White)
             {
                 StrokeThickness = 2
             }
@@ -185,8 +214,7 @@ public partial class DashboardViewModel : ObservableObject
                 Labels = MonthlyRegistrations
                     .Select(item => item.Label)
                     .ToArray(),
-                LabelsPaint = new SolidColorPaint(
-                    new SKColor(119, 113, 132)),
+                LabelsPaint = new SolidColorPaint(labelColor),
                 TextSize = 11,
                 SeparatorsPaint = null
             }
@@ -197,11 +225,9 @@ public partial class DashboardViewModel : ObservableObject
             new Axis
             {
                 MinLimit = 0,
-                LabelsPaint = new SolidColorPaint(
-                    new SKColor(119, 113, 132)),
+                LabelsPaint = new SolidColorPaint(labelColor),
                 TextSize = 11,
-                SeparatorsPaint = new SolidColorPaint(
-                    new SKColor(234, 231, 240))
+                SeparatorsPaint = new SolidColorPaint(gridColor)
                 {
                     StrokeThickness = 1
                 }
@@ -213,13 +239,23 @@ public partial class DashboardViewModel : ObservableObject
     {
         PrenatalVisitSeries.Clear();
 
+        SKColor seriesColor = IsDarkMode
+            ? new SKColor(163, 163, 163)
+            : PrimaryPurple;
+        SKColor labelColor = IsDarkMode
+            ? new SKColor(163, 163, 163)
+            : new SKColor(119, 113, 132);
+        SKColor gridColor = IsDarkMode
+            ? new SKColor(48, 48, 48)
+            : new SKColor(234, 231, 240);
+
         PrenatalVisitSeries.Add(new ColumnSeries<int>
         {
             Name = "Prenatal Visits",
             Values = MonthlyPrenatalVisits
                 .Select(item => item.Count)
                 .ToArray(),
-            Fill = new SolidColorPaint(PrimaryPurple),
+            Fill = new SolidColorPaint(seriesColor),
             Stroke = null,
             Padding = 10,
             Rx = 6,
@@ -233,8 +269,7 @@ public partial class DashboardViewModel : ObservableObject
                 Labels = MonthlyPrenatalVisits
                     .Select(item => item.Label)
                     .ToArray(),
-                LabelsPaint = new SolidColorPaint(
-                    new SKColor(119, 113, 132)),
+                LabelsPaint = new SolidColorPaint(labelColor),
                 TextSize = 11,
                 SeparatorsPaint = null
             }
@@ -245,11 +280,9 @@ public partial class DashboardViewModel : ObservableObject
             new Axis
             {
                 MinLimit = 0,
-                LabelsPaint = new SolidColorPaint(
-                    new SKColor(119, 113, 132)),
+                LabelsPaint = new SolidColorPaint(labelColor),
                 TextSize = 11,
-                SeparatorsPaint = new SolidColorPaint(
-                    new SKColor(234, 231, 240))
+                SeparatorsPaint = new SolidColorPaint(gridColor)
                 {
                     StrokeThickness = 1
                 }
@@ -261,14 +294,23 @@ public partial class DashboardViewModel : ObservableObject
     {
         AppointmentStatusSeries.Clear();
 
-        var statuses = new[]
-        {
-            new { Name = "Scheduled", Color = PrimaryPurple },
-            new { Name = "Confirmed", Color = LightPurple },
-            new { Name = "Completed", Color = SoftPurple },
-            new { Name = "Cancelled", Color = new SKColor(180, 160, 195) },
-            new { Name = "No-show", Color = new SKColor(205, 145, 145) }
-        };
+        var statuses = IsDarkMode
+            ? new[]
+            {
+                new { Name = "Scheduled", Color = new SKColor(163, 163, 163) },
+                new { Name = "Confirmed", Color = new SKColor(212, 212, 212) },
+                new { Name = "Completed", Color = new SKColor(138, 138, 138) },
+                new { Name = "Cancelled", Color = new SKColor(184, 184, 184) },
+                new { Name = "No-show", Color = new SKColor(115, 115, 115) }
+            }
+            : new[]
+            {
+                new { Name = "Scheduled", Color = PrimaryPurple },
+                new { Name = "Confirmed", Color = LightPurple },
+                new { Name = "Completed", Color = SoftPurple },
+                new { Name = "Cancelled", Color = new SKColor(180, 160, 195) },
+                new { Name = "No-show", Color = new SKColor(205, 145, 145) }
+            };
 
         foreach (var status in statuses)
         {
@@ -284,7 +326,9 @@ public partial class DashboardViewModel : ObservableObject
                 InnerRadius = 65,
                 Pushout = 2,
                 Fill = new SolidColorPaint(status.Color),
-                Stroke = new SolidColorPaint(SKColors.White)
+                Stroke = new SolidColorPaint(IsDarkMode
+                    ? new SKColor(20, 20, 20)
+                    : SKColors.White)
                 {
                     StrokeThickness = 3
                 },

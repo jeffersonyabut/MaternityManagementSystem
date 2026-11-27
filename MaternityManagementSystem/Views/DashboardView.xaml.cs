@@ -7,6 +7,7 @@ using System.Windows.Input;
 using MaternityManagementSystem.Dialogs;
 using MaternityManagementSystem.Repositories;
 using MaternityManagementSystem.Services;
+using MaternityManagementSystem.Themes;
 using MaternityManagementSystem.ViewModels;
 using MaternityManagementSystem.Data;
 using MaternityManagementSystem.Views.Reports;
@@ -39,6 +40,9 @@ namespace MaternityManagementSystem.Views
             _viewModel = new DashboardViewModel(analyticsService);
             DataContext = _viewModel;
 
+            Loaded += DashboardView_Loaded;
+            Unloaded += DashboardView_Unloaded;
+
             var systemSettingRepository = new SystemSettingRepository();
 
             var systemSettingService = new SystemSettingService(
@@ -55,13 +59,17 @@ namespace MaternityManagementSystem.Views
                 app.RegionalSettings,
                 systemSettingService);
 
-            Loaded += DashboardView_Loaded;
         }
 
         private async void DashboardView_Loaded(
             object sender,
             RoutedEventArgs e)
         {
+            var themeService = ((App)Application.Current).ThemeService;
+            themeService.ThemeChanged -= ThemeService_ThemeChanged;
+            themeService.ThemeChanged += ThemeService_ThemeChanged;
+            _viewModel.ApplyTheme(themeService.EffectiveTheme);
+
             try
             {
                 await _viewModel.LoadDashboardAsync();
@@ -157,6 +165,21 @@ namespace MaternityManagementSystem.Views
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
             }
+        }
+
+        private void DashboardView_Unloaded(
+            object sender,
+            RoutedEventArgs e)
+        {
+            ((App)Application.Current).ThemeService.ThemeChanged -=
+                ThemeService_ThemeChanged;
+        }
+
+        private void ThemeService_ThemeChanged(
+            object? sender,
+            ThemeChangedEventArgs e)
+        {
+            _viewModel.ApplyTheme(e.EffectiveTheme);
         }
     }
 }

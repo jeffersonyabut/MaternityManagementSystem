@@ -363,6 +363,91 @@ Verification results:
 Remaining redesign work is the incremental migration of other workflow views and dialogs to shared semantic resources.
 Report/print styling remains separate from the application theme unless a later stage explicitly changes that scope.
 
+## Completed application shell redesign (UI Redesign Stage 2.2)
+
+Updated the dashboard shell while retaining its existing navigation, authorization, theme, and page-content behavior:
+
+- Reorganized the sidebar into Workspace and Administration groups, added consistent Material Design icons, made the
+  menu scrollable, and retained the Golddie brand and bottom-pinned sign-out action. Existing Admin-only visibility
+  conditions and every navigation click handler remain in place.
+- Reworked the top bar to show the current page's friendly presentation title and clinic context while retaining the
+  theme selector and signed-in staff information. Titles map existing `NavigationService.CurrentPage` type names in the
+  window code-behind; `NavigationService`, route names, and navigation destinations are unchanged.
+- Continued using the existing semantic theme resources and retained the `CurrentView` content host without adding
+  wrapper padding to existing pages. Active navigation now covers the related patient, appointment, report, and Admin
+  destinations.
+- No individual feature page, dashboard card, ViewModel, business logic, authorization rule, or theme preference code
+  changed.
+
+Verification results:
+
+- **Solution build:** succeeded with 0 errors. The build emitted 10 existing CS0108 warnings about report-view
+  `BorderBrush` members hiding `Control.BorderBrush` (five warnings for each WPF target).
+- **Full solution tests:** 297 passed, 3 failed, and 0 skipped (300 total). The three failures are the existing
+  `UniSmsCredentialServiceTests` secure-storage cases, which throw `IOException` while storing the API key in this
+  environment. No shell-specific tests failed.
+- **XAML checks:** Material Design PackIcon references compiled. Each XAML navigation Click declaration occurs once.
+  The pre-existing Audit Log handler is also subscribed in the constructor, so that existing duplicate subscription
+  remains. Admin visibility assignments, theme selector, and `CurrentView` binding were preserved.
+- **Manual WPF verification:** not performed in this checkpoint. Please verify Admin and Nurse/Midwife navigation,
+  active states across nested pages, page titles/clinic context, and Light/Dark/System switching in the running app.
+
+## Dark mode monochrome palette and Administration group visibility
+
+Updated Dark Mode to use a grayscale palette and corrected the sidebar's empty Administration group for staff accounts:
+
+- Replaced the Dark palette's purple Material Design primary/secondary colors and semantic accents with grayscale
+  surfaces, text, borders, navigation states, inputs, selection, and validation colors. LightTheme.xaml was not changed.
+- The dashboard's cards and plot areas use theme resources. Dashboard charts now rebuild their paints on effective theme
+  changes: Dark uses grayscale series, labels, separators, and dark plot backgrounds; Light restores the prior chart
+  colors. Dark dashboard appointment status badges, errors, selections, and sign-out text use neutral colors while the
+  existing Light-mode literals and status colors remain in place.
+- The Administration heading and links are contained in a group whose visibility is driven by the actual visibility of
+  its four child buttons. Existing Admin role checks and service/handler authorization remain unchanged; when every
+  child is collapsed, the entire group collapses without reserving space.
+- No feature-page forms, database code, authentication, navigation destinations, or business rules changed.
+
+Verification results:
+
+- **Focused DashboardViewModel and theme tests:** 20 passed, 0 failed, and 0 skipped. Added coverage that Dark chart
+  series, labels, and grid separators are grayscale and that switching back to Light restores the existing chart
+  series color.
+- **Solution build:** succeeded with 0 errors and 10 existing CS0108 warnings about report-view `BorderBrush` members
+  hiding `Control.BorderBrush` (five warnings emitted for each WPF target).
+- **Full solution tests:** 298 passed, 3 failed, and 0 skipped (301 total). The three existing
+  `UniSmsCredentialServiceTests` secure-storage cases failed with `IOException` while storing the API key in this
+  environment; no theme or dashboard ViewModel tests failed.
+- **Light palette:** `Themes/LightTheme.xaml` is unchanged.
+- **Diff check:** `git diff --check` passed.
+- **Manual WPF verification:** still needed for actual Dark/System switching, grayscale appearance of charts and dashboard
+  controls, and Administration group visibility for Admin and Nurse/Midwife accounts. There is no existing automated
+  WPF navigation visibility test harness.
+
+### Dark theme startup palette correction
+
+Fixed Dark theme resource loading with the installed MaterialDesignInXamlToolkit 5.4.0 configuration:
+
+- `SecondaryColor="Grey"` was not accepted by the toolkit's secondary-color converter. The Dark dictionary now uses
+  the supported `DeepPurple` token already used successfully by the Light dictionary, then overrides all six
+  Material Design secondary brush resources with grayscale brushes. The Dark semantic palette remains monochromatic.
+- Added an STA regression test that switches a real `ThemeService` through `WpfThemeResourceApplier`, loads the actual
+  Dark ResourceDictionary, and checks the semantic and Material Design secondary brushes are grayscale.
+- `LightTheme.xaml` was not modified. Light/Dark/System selection and the monochrome dashboard/sidebar behavior remain
+  unchanged.
+
+Verification results:
+
+- **Focused theme and dashboard tests:** 21 passed, 0 failed, and 0 skipped, including actual Dark ResourceDictionary
+  loading and grayscale secondary-resource checks.
+- **Solution build:** succeeded with 0 warnings and 0 errors.
+- **Full solution tests:** 299 passed, 3 failed, and 0 skipped. The three failures are the existing
+  `UniSmsCredentialServiceTests` secure-storage tests, which throw `IOException` while storing the API key in this
+  environment.
+- **Manual WPF verification:** the user confirmed the final dashboard shell, monochrome Dark Mode, Administration
+  visibility behavior, and Dark theme startup fix work in the actual application.
+- **Light palette:** `Themes/LightTheme.xaml` remains unchanged.
+- **Diff check:** `git diff --check` passed.
+
 ## Remaining roadmap
 
 All items below are **pending**. Clinical policies and clinic workflow decisions remain subject to confirmation.

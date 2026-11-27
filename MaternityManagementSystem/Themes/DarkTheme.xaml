@@ -3,33 +3,42 @@
                     xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes">
     <ResourceDictionary.MergedDictionaries>
         <materialDesign:BundledTheme BaseTheme="Dark"
-                                     PrimaryColor="DeepPurple"
+                                     PrimaryColor="Grey"
                                      SecondaryColor="DeepPurple" />
     </ResourceDictionary.MergedDictionaries>
 
-    <SolidColorBrush x:Key="GolddieThemePaletteMarker" Color="#FF171721" />
-    <SolidColorBrush x:Key="AppBackground" Color="#FF171721" />
-    <SolidColorBrush x:Key="ContentBackground" Color="#FF171721" />
-    <SolidColorBrush x:Key="SurfaceBackground" Color="#FF242430" />
-    <SolidColorBrush x:Key="AccentSurface" Color="#FF352D45" />
-    <SolidColorBrush x:Key="InteractiveSurfaceHover" Color="#FF302E3C" />
-    <SolidColorBrush x:Key="SelectionBackground" Color="#FF40374F" />
-    <SolidColorBrush x:Key="SelectionText" Color="#FFE5DFFF" />
-    <SolidColorBrush x:Key="PrimaryText" Color="#FFF4F2FA" />
-    <SolidColorBrush x:Key="SecondaryText" Color="#FFB9B7C8" />
-    <SolidColorBrush x:Key="Border" Color="#FF3B3A49" />
-    <SolidColorBrush x:Key="SidebarBackground" Color="#FF1D1C29" />
-    <SolidColorBrush x:Key="NavigationText" Color="#FFE4E2F0" />
-    <SolidColorBrush x:Key="NavigationSelectedBackground" Color="#FF7A68D5" />
+    <!-- MaterialDesignThemes.Wpf 5.4.0 requires a supported secondary color token.
+         Override its secondary brushes here so Dark Mode remains monochromatic. -->
+    <SolidColorBrush x:Key="MaterialDesign.Brush.Secondary" Color="#FFA3A3A3" />
+    <SolidColorBrush x:Key="MaterialDesign.Brush.Secondary.Foreground" Color="#FF000000" />
+    <SolidColorBrush x:Key="MaterialDesign.Brush.Secondary.Light" Color="#FFD4D4D4" />
+    <SolidColorBrush x:Key="MaterialDesign.Brush.Secondary.Light.Foreground" Color="#FF000000" />
+    <SolidColorBrush x:Key="MaterialDesign.Brush.Secondary.Dark" Color="#FF737373" />
+    <SolidColorBrush x:Key="MaterialDesign.Brush.Secondary.Dark.Foreground" Color="#FFFFFFFF" />
+
+    <SolidColorBrush x:Key="GolddieThemePaletteMarker" Color="#FF000000" />
+    <SolidColorBrush x:Key="AppBackground" Color="#FF000000" />
+    <SolidColorBrush x:Key="ContentBackground" Color="#FF000000" />
+    <SolidColorBrush x:Key="SurfaceBackground" Color="#FF141414" />
+    <SolidColorBrush x:Key="AccentSurface" Color="#FF1A1A1A" />
+    <SolidColorBrush x:Key="InteractiveSurfaceHover" Color="#FF222222" />
+    <SolidColorBrush x:Key="SelectionBackground" Color="#FF292929" />
+    <SolidColorBrush x:Key="SelectionText" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="PrimaryText" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="SecondaryText" Color="#FFA3A3A3" />
+    <SolidColorBrush x:Key="Border" Color="#FF303030" />
+    <SolidColorBrush x:Key="SidebarBackground" Color="#FF080808" />
+    <SolidColorBrush x:Key="NavigationText" Color="#FFA3A3A3" />
+    <SolidColorBrush x:Key="NavigationSelectedBackground" Color="#FF292929" />
     <SolidColorBrush x:Key="NavigationSelectedText" Color="#FFFFFFFF" />
-    <SolidColorBrush x:Key="NavigationHoverBackground" Color="#FF393750" />
-    <SolidColorBrush x:Key="NavigationPressedBackground" Color="#FF4A456B" />
-    <SolidColorBrush x:Key="PrimaryAccent" Color="#FF9A8AEA" />
-    <SolidColorBrush x:Key="InputBackground" Color="#FF2A2937" />
-    <SolidColorBrush x:Key="InputBorder" Color="#FF555362" />
-    <SolidColorBrush x:Key="DisabledText" Color="#FF858391" />
-    <SolidColorBrush x:Key="ValidationErrorBackground" Color="#FF3B2426" />
-    <SolidColorBrush x:Key="ValidationErrorBorder" Color="#FF784442" />
-    <SolidColorBrush x:Key="ValidationErrorText" Color="#FFFFB4AB" />
-    <SolidColorBrush x:Key="ValidationSuccessText" Color="#FF8BD49D" />
+    <SolidColorBrush x:Key="NavigationHoverBackground" Color="#FF222222" />
+    <SolidColorBrush x:Key="NavigationPressedBackground" Color="#FF303030" />
+    <SolidColorBrush x:Key="PrimaryAccent" Color="#FFA3A3A3" />
+    <SolidColorBrush x:Key="InputBackground" Color="#FF141414" />
+    <SolidColorBrush x:Key="InputBorder" Color="#FF303030" />
+    <SolidColorBrush x:Key="DisabledText" Color="#FF737373" />
+    <SolidColorBrush x:Key="ValidationErrorBackground" Color="#FF141414" />
+    <SolidColorBrush x:Key="ValidationErrorBorder" Color="#FF737373" />
+    <SolidColorBrush x:Key="ValidationErrorText" Color="#FFA3A3A3" />
+    <SolidColorBrush x:Key="ValidationSuccessText" Color="#FFA3A3A3" />
 </ResourceDictionary>

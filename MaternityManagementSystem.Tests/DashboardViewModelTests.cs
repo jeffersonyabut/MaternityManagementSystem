@@ -3,8 +3,12 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using LiveChartsCore.SkiaSharpView;
+using LiveChartsCore.SkiaSharpView.Painting;
 using MaternityManagementSystem.Services;
+using MaternityManagementSystem.Themes;
 using MaternityManagementSystem.ViewModels;
+using SkiaSharp;
 
 namespace MaternityManagementSystem.Tests;
 
@@ -206,6 +210,53 @@ public class DashboardViewModelTests
                 "Jul 2026"
             },
             viewModel.PrenatalXAxis[0].Labels);
+    }
+
+    [Fact]
+    public async Task ApplyTheme_DarkUsesMonochromeChartsAndLightRestoresOriginalColors()
+    {
+        var service = new FakeDashboardAnalyticsService
+        {
+            Handler = _ => Task.FromResult(CreateSampleData())
+        };
+        var viewModel = new DashboardViewModel(service);
+
+        await viewModel.LoadDashboardAsync();
+
+        Assert.Equal(
+            new SKColor(121, 82, 179),
+            Assert.IsType<SolidColorPaint>(
+                Assert.IsType<LineSeries<int>>(viewModel.RegistrationSeries.Single()).Stroke).Color);
+
+        viewModel.ApplyTheme(EffectiveTheme.Dark);
+
+        Assert.True(viewModel.IsDarkMode);
+        Assert.Equal(
+            new SKColor(163, 163, 163),
+            Assert.IsType<SolidColorPaint>(
+                Assert.IsType<LineSeries<int>>(viewModel.RegistrationSeries.Single()).Stroke).Color);
+        Assert.Equal(
+            new SKColor(163, 163, 163),
+            Assert.IsType<SolidColorPaint>(viewModel.RegistrationXAxis[0].LabelsPaint).Color);
+        Assert.Equal(
+            new SKColor(48, 48, 48),
+            Assert.IsType<SolidColorPaint>(viewModel.RegistrationYAxis[0].SeparatorsPaint).Color);
+
+        foreach (var series in viewModel.AppointmentStatusSeries.Cast<PieSeries<int>>())
+        {
+            SKColor color = Assert.IsType<SolidColorPaint>(series.Fill).Color;
+            Assert.Equal(color.Red, color.Green);
+            Assert.Equal(color.Green, color.Blue);
+            Assert.NotEqual(SKColors.White, Assert.IsType<SolidColorPaint>(series.Stroke).Color);
+        }
+
+        viewModel.ApplyTheme(EffectiveTheme.Light);
+
+        Assert.False(viewModel.IsDarkMode);
+        Assert.Equal(
+            new SKColor(121, 82, 179),
+            Assert.IsType<SolidColorPaint>(
+                Assert.IsType<LineSeries<int>>(viewModel.RegistrationSeries.Single()).Stroke).Color);
     }
 
     [Fact]
