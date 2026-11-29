@@ -20,21 +20,12 @@ public partial class LaboratoryResultsReportView : UserControl
 {
     private readonly LaboratoryResultsReportViewModel _viewModel;
 
-    private const double PageWidth = 1056;
-    private const double PageHeight = 816;
-    private const double MarginSize = 40;
-    private const double ContentWidth = PageWidth - (MarginSize * 2);
-    private const double FooterTop = PageHeight - 42;
-    private const double ContentBottom = FooterTop - 18;
-
-    private static readonly Brush PrimaryBrush =
-        new SolidColorBrush(Color.FromRgb(121, 82, 179));
-
-    private static readonly Brush LightPurpleBrush =
-        new SolidColorBrush(Color.FromRgb(245, 242, 250));
-
-    private static readonly Brush BorderBrush =
-        new SolidColorBrush(Color.FromRgb(225, 221, 233));
+    private const double PageWidth = ReportPrintComponents.LandscapePageWidth;
+    private const double PageHeight = ReportPrintComponents.LandscapePageHeight;
+    private const double MarginSize = ReportPrintComponents.LandscapeMargin;
+    private const double ContentWidth = ReportPrintComponents.LandscapeContentWidth;
+    private const double FooterTop = ReportPrintComponents.LandscapeFooterTop;
+    private const double ContentBottom = ReportPrintComponents.LandscapeContentBottom;
 
     public event Action? BackRequested;
 
@@ -90,122 +81,16 @@ public partial class LaboratoryResultsReportView : UserControl
                 clinicName,
                 app.RegionalSettings);
 
-            var viewer = new DocumentViewer
+            var previewWindow = new ReportPreviewWindow(
+                document,
+                "Laboratory Results Report - Print Preview",
+                "Golddie - Laboratory Results Report",
+                PageOrientation.Landscape,
+                Window.GetWindow(this))
             {
-                Document = document,
-                Background = Brushes.White
-            };
-
-            var printButton = new Button
-            {
-                Content = "Print",
-                Padding = new Thickness(16, 8, 16, 8),
-                Margin = new Thickness(10),
-                Background = Brushes.DarkSlateBlue,
-                Foreground = Brushes.White,
-                FontWeight = FontWeights.SemiBold,
-                Cursor = Cursors.Hand
-            };
-
-            printButton.Click += (_, _) =>
-            {
-                var printDialog = new PrintDialog();
-
-                if (printDialog.ShowDialog() == true)
-                {
-                    printDialog.PrintDocument(
-                        document.DocumentPaginator,
-                        "Golddie - Laboratory Results Report");
-                }
-            };
-
-            var pdfButton = new Button
-            {
-                Content = "Save as PDF",
-                Padding = new Thickness(16, 8, 16, 8),
-                Margin = new Thickness(10),
-                Background = Brushes.White,
-                Foreground = Brushes.DarkSlateBlue,
-                BorderBrush = Brushes.DarkSlateBlue,
-                BorderThickness = new Thickness(1),
-                FontWeight = FontWeights.SemiBold,
-                Cursor = Cursors.Hand
-            };
-
-            pdfButton.Click += (_, _) =>
-            {
-                try
-                {
-                    var printServer = new LocalPrintServer();
-
-                    var pdfQueue = printServer.GetPrintQueue(
-                        "Microsoft Print to PDF");
-
-                    pdfQueue.Refresh();
-
-                    var printDialog = new PrintDialog
-                    {
-                        PrintQueue = pdfQueue
-                    };
-
-                    var printTicket = pdfQueue.DefaultPrintTicket
-                        ?? new PrintTicket();
-
-                    printTicket.PageMediaSize =
-                        new PageMediaSize(
-                            PageMediaSizeName.NorthAmericaLetter);
-
-                    printTicket.PageOrientation =
-                        PageOrientation.Landscape;
-
-                    printDialog.PrintTicket = printTicket;
-
-                    printDialog.PrintDocument(
-                        document.DocumentPaginator,
-                        "Golddie - Laboratory Results Report");
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(
-                        "Unable to export using Microsoft Print to PDF.\n\n" +
-                        "Make sure Microsoft Print to PDF is installed and enabled.\n\n" +
-                        ex.Message,
-                        "PDF Export Error",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Error);
-                }
-            };
-
-            var toolbar = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Right
-            };
-
-            toolbar.Children.Add(pdfButton);
-            toolbar.Children.Add(printButton);
-
-            var layout = new DockPanel();
-
-            DockPanel.SetDock(toolbar, Dock.Top);
-
-            layout.Children.Add(toolbar);
-            layout.Children.Add(viewer);
-
-            var owner = Window.GetWindow(this);
-
-            var previewWindow = new Window
-            {
-                Title = "Laboratory Results Report - Print Preview",
-                Content = layout,
                 Width = 1100,
-                Height = 750,
-                WindowStartupLocation = owner is null
-                    ? WindowStartupLocation.CenterScreen
-                    : WindowStartupLocation.CenterOwner,
-                Owner = owner
+                Height = 750
             };
-
             previewWindow.ShowDialog();
         }
         catch (Exception ex)
@@ -243,7 +128,7 @@ public partial class LaboratoryResultsReportView : UserControl
                 "NO LABORATORY RECORDS FOUND",
                 13,
                 FontWeights.Bold,
-                PrimaryBrush,
+                ReportPrintComponents.PrimaryTextBrush,
                 TextAlignment.Center,
                 35);
         }
@@ -256,7 +141,7 @@ public partial class LaboratoryResultsReportView : UserControl
             "END OF LABORATORY RESULTS REPORT",
             11,
             FontWeights.Bold,
-            PrimaryBrush,
+            ReportPrintComponents.PrimaryTextBrush,
             TextAlignment.Center,
             25);
 
@@ -264,7 +149,7 @@ public partial class LaboratoryResultsReportView : UserControl
 
         for (var i = 0; i < pages.Count; i++)
         {
-            AddPageFooter(
+            ReportPrintComponents.AddPageFooter(
                 pages[i],
                 i + 1,
                 pages.Count,
@@ -278,80 +163,6 @@ public partial class LaboratoryResultsReportView : UserControl
         }
 
         return document;
-    }
-
-    private static void AddPageFooter(
-        FixedPage page,
-        int pageNumber,
-        int totalPages,
-        string clinicName)
-    {
-        var separator = new Border
-        {
-            Width = ContentWidth,
-            Height = 0.7,
-            Background = Brushes.LightGray
-        };
-
-        FixedPage.SetLeft(separator, MarginSize);
-        FixedPage.SetTop(separator, FooterTop);
-
-        page.Children.Add(separator);
-
-        AddTextToPage(
-            page,
-            clinicName,
-            MarginSize,
-            FooterTop + 5,
-            ContentWidth / 2,
-            18,
-            8,
-            Brushes.Gray,
-            FontWeights.Normal);
-
-        AddTextToPage(
-            page,
-            $"Page {pageNumber} of {totalPages}",
-            MarginSize + ContentWidth / 2,
-            FooterTop + 5,
-            ContentWidth / 2,
-            18,
-            8,
-            Brushes.Gray,
-            FontWeights.Normal,
-            TextAlignment.Right);
-    }
-
-    private static void AddTextToPage(
-        FixedPage page,
-        string text,
-        double left,
-        double top,
-        double width,
-        double height,
-        double fontSize,
-        Brush foreground,
-        FontWeight fontWeight,
-        TextAlignment alignment = TextAlignment.Left)
-    {
-        var textBlock = new TextBlock
-        {
-            Text = text,
-            Width = width,
-            Height = height,
-            FontFamily = new FontFamily("Arial"),
-            FontSize = fontSize,
-            FontWeight = fontWeight,
-            Foreground = foreground,
-            TextAlignment = alignment,
-            VerticalAlignment = VerticalAlignment.Center,
-            TextTrimming = TextTrimming.CharacterEllipsis
-        };
-
-        FixedPage.SetLeft(textBlock, left);
-        FixedPage.SetTop(textBlock, top);
-
-        page.Children.Add(textBlock);
     }
 
     private static string Display(string? value)
@@ -417,6 +228,7 @@ public partial class LaboratoryResultsReportView : UserControl
 
         private FixedPage _currentPage = null!;
         private double _currentTop;
+        private string _activeContinuationContext = string.Empty;
 
         public ReportPageComposer(
             LaboratoryResultsReport report,
@@ -436,51 +248,18 @@ public partial class LaboratoryResultsReportView : UserControl
 
         private void CreateNewPage()
         {
-            _currentPage = new FixedPage
-            {
-                Width = PageWidth,
-                Height = PageHeight,
-                Background = Brushes.White
-            };
+            _currentPage = ReportPrintComponents.CreateLandscapePage();
 
             Pages.Add(_currentPage);
 
-            AddTextToPage(
+            ReportPrintComponents.AddReportHeader(
                 _currentPage,
                 _clinicName,
-                MarginSize,
-                24,
-                ContentWidth,
-                18,
-                10,
-                PrimaryBrush,
-                FontWeights.Bold);
-
-            AddTextToPage(
-                _currentPage,
                 "LABORATORY RESULTS REPORT",
-                MarginSize,
-                45,
-                ContentWidth,
-                25,
-                16,
-                Brushes.Black,
-                FontWeights.Bold);
+                $"Generated: {FormatDateTime(_report.GeneratedAtUtc, _regionalSettingsService)}",
+                9);
 
-            AddTextToPage(
-                _currentPage,
-                $"Generated: {FormatDateTime(
-                    _report.GeneratedAtUtc,
-                    _regionalSettingsService)}",
-                MarginSize,
-                73,
-                ContentWidth,
-                18,
-                9,
-                Brushes.Gray,
-                FontWeights.Normal);
-
-            _currentTop = 110;
+            _currentTop = ReportPrintComponents.LandscapeHeaderContentTop;
         }
 
         private void EnsureSpace(double requiredHeight)
@@ -501,7 +280,7 @@ public partial class LaboratoryResultsReportView : UserControl
         {
             EnsureSpace(height + 5);
 
-            AddTextToPage(
+            ReportPrintComponents.AddText(
                 _currentPage,
                 text,
                 MarginSize,
@@ -516,41 +295,15 @@ public partial class LaboratoryResultsReportView : UserControl
             _currentTop += height + 5;
         }
 
-        private void AddSectionTitle(string title)
+        private void AddSectionTitle(string title, double followingHeight = 0)
         {
-            EnsureSpace(42);
-
-            var border = new Border
-            {
-                Width = ContentWidth,
-                Height = 30,
-                Background = LightPurpleBrush,
-                BorderBrush = BorderBrush,
-                BorderThickness = new Thickness(0.5),
-                Padding = new Thickness(8, 4, 8, 4),
-                Child = new TextBlock
-                {
-                    Text = title,
-                    FontFamily = new FontFamily("Arial"),
-                    FontSize = 11,
-                    FontWeight = FontWeights.Bold,
-                    Foreground = PrimaryBrush,
-                    VerticalAlignment = VerticalAlignment.Center
-                }
-            };
-
-            FixedPage.SetLeft(border, MarginSize);
-            FixedPage.SetTop(border, _currentTop);
-
-            _currentPage.Children.Add(border);
-
+            EnsureSpace(38 + followingHeight);
+            ReportPrintComponents.AddSectionHeading(_currentPage, title, MarginSize, _currentTop, ContentWidth);
             _currentTop += 38;
         }
 
         public void AddReportSummary()
         {
-            AddSectionTitle("REPORT SUMMARY");
-
             var rows = new List<string[]>
             {
                 new[]
@@ -598,6 +351,7 @@ public partial class LaboratoryResultsReportView : UserControl
                 }
             };
 
+            AddSectionTitle("REPORT SUMMARY", 70);
             AddTable(
                 ["Filter / Metric", "Value", "Filter / Metric", "Value"],
                 rows,
@@ -609,7 +363,7 @@ public partial class LaboratoryResultsReportView : UserControl
 
         public void AddLaboratoryResults()
         {
-            AddSectionTitle("LABORATORY RESULTS");
+            AddSectionTitle("LABORATORY RESULTS", 70);
 
             AddTableHeader();
 
@@ -640,6 +394,7 @@ public partial class LaboratoryResultsReportView : UserControl
                     $"Patient No.: {Display(patient?.PatientNumber)}",
                     $"Patient: {Display(patientName)}",
                     $"Test: {Display(result.TestName)}");
+                _activeContinuationContext = $"Patient No.: {Display(patient?.PatientNumber)} | Patient: {Display(patientName)} | Test record continued";
 
                 var resultDetails = new List<string>
                 {
@@ -679,7 +434,10 @@ public partial class LaboratoryResultsReportView : UserControl
                     AddTableHeader();
                 }
 
-                AddTableRow(values, rowHeight);
+                if (rowHeight <= ContentBottom - _currentTop)
+                    AddTableRow(values, rowHeight);
+                else
+                    AddOversizedLaboratoryRow(values);
             }
 
             _currentTop += 14;
@@ -687,32 +445,8 @@ public partial class LaboratoryResultsReportView : UserControl
 
         private static double CalculateRowHeight(string[] values)
         {
-            const double averageCharacterWidth = 4.3;
-            const double lineHeight = 10.5;
-            const double verticalPadding = 10;
-
-            var maximumLineCount = 1;
-
-            for (var index = 0; index < values.Length; index++)
-            {
-                var charactersPerLine = Math.Max(
-                    1,
-                    (int)((ColumnWidths[index] - 12) /
-                          averageCharacterWidth));
-
-                var lineCount = values[index]
-                    .Split(Environment.NewLine)
-                    .Sum(line => Math.Max(
-                        1,
-                        (int)Math.Ceiling(
-                            (double)line.Length / charactersPerLine)));
-
-                maximumLineCount = Math.Max(maximumLineCount, lineCount);
-            }
-
-            return Math.Max(
-                TableRowHeight,
-                maximumLineCount * lineHeight + verticalPadding);
+            return Math.Max(TableRowHeight, values.Select((value, index) =>
+                ReportPrintComponents.MeasureWrappedTextHeight(value, ColumnWidths[index] - 12, 7.5, FontWeights.Normal) + 10).Max());
         }
 
         private void AddTable(
@@ -725,16 +459,23 @@ public partial class LaboratoryResultsReportView : UserControl
 
             foreach (var row in rows)
             {
-                if (_currentTop + rowHeight > ContentBottom)
+                var measuredHeight = Math.Max(rowHeight, row.Select((value, index) => ReportPrintComponents.MeasureWrappedTextHeight(value, columnWidths[index] - 12, 8, FontWeights.Normal) + 10).Max());
+                if (_currentTop + measuredHeight > ContentBottom)
                 {
                     CreateNewPage();
                     AddSimpleTableHeader(headers, columnWidths);
                 }
 
+                if (measuredHeight > ContentBottom - _currentTop)
+                {
+                    AddOversizedSummaryRow(row, columnWidths, headers);
+                    continue;
+                }
+
                 AddSimpleTableRow(
                     row,
                     columnWidths,
-                    rowHeight);
+                    measuredHeight);
             }
         }
 
@@ -754,7 +495,7 @@ public partial class LaboratoryResultsReportView : UserControl
                     _currentTop,
                     columnWidths[i],
                     30,
-                    PrimaryBrush,
+                    ReportPrintComponents.PrimaryTextBrush,
                     Brushes.White,
                     true);
 
@@ -803,7 +544,7 @@ public partial class LaboratoryResultsReportView : UserControl
                     _currentTop,
                     ColumnWidths[i],
                     32,
-                    PrimaryBrush,
+                    ReportPrintComponents.PrimaryTextBrush,
                     Brushes.White,
                     true);
 
@@ -847,35 +588,57 @@ public partial class LaboratoryResultsReportView : UserControl
             Brush foreground,
             bool isHeader)
         {
-            var textBlock = new TextBlock
+            var textBlock = new TextBlock { Text = text, FontFamily = new FontFamily("Arial"), FontSize = isHeader ? 8 : 7.5, FontWeight = isHeader ? FontWeights.Bold : FontWeights.Normal, Foreground = foreground, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.None, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 2, 4, 2) };
+            var border = new Border { Width = width, Height = height, Background = background, BorderBrush = Brushes.LightGray, BorderThickness = new Thickness(0.5), Child = textBlock };
+            FixedPage.SetLeft(border, left); FixedPage.SetTop(border, top); _currentPage.Children.Add(border);
+        }
+
+        private void AddOversizedLaboratoryRow(string[] values)
+        {
+            var remaining = values.ToArray();
+            var part = 1;
+            while (remaining.Any(value => value.Length > 0))
             {
-                Text = text,
-                FontFamily = new FontFamily("Arial"),
-                FontSize = isHeader ? 8 : 7.5,
-                FontWeight = isHeader
-                    ? FontWeights.Bold
-                    : FontWeights.Normal,
-                Foreground = foreground,
-                TextWrapping = TextWrapping.Wrap,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                VerticalAlignment = VerticalAlignment.Center
-            };
+                if (_currentTop + 70 > ContentBottom)
+                {
+                    CreateNewPage();
+                    if (part > 1)
+                    {
+                        var contextHeight = ReportPrintComponents.MeasureWrappedTextHeight(_activeContinuationContext, ContentWidth, 9, FontWeights.Bold);
+                        var context = new TextBlock { Text = _activeContinuationContext, Width = ContentWidth, Height = contextHeight, FontFamily = new FontFamily("Arial"), FontSize = 9, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.None };
+                        FixedPage.SetLeft(context, MarginSize); FixedPage.SetTop(context, _currentTop); _currentPage.Children.Add(context); _currentTop += contextHeight + 4;
+                    }
+                    AddSectionTitle($"LABORATORY RESULTS — CONTINUED · RECORD PART {part}", 64);
+                    AddTableHeader();
+                }
+                var available = ContentBottom - _currentTop;
+                var chunks = remaining.Select((value, index) => ReportPrintComponents.TakeFittingTextPrefix(value, ColumnWidths[index] - 12, available - 10, 7.5, FontWeights.Normal)).ToArray();
+                var height = Math.Min(available, Math.Max(TableRowHeight, chunks.Select((chunk, index) => ReportPrintComponents.MeasureWrappedTextHeight(chunk, ColumnWidths[index] - 12, 7.5, FontWeights.Normal) + 10).Max()));
+                AddTableRow(chunks, height);
+                remaining = remaining.Select((value, index) => value[chunks[index].Length..]).ToArray();
+                part++;
+            }
+        }
 
-            var border = new Border
+        private void AddOversizedSummaryRow(string[] values, double[] widths, string[] headers)
+        {
+            var remaining = values.ToArray();
+            var first = true;
+            while (remaining.Any(value => value.Length > 0))
             {
-                Width = width,
-                Height = height,
-                Background = background,
-                BorderBrush = Brushes.LightGray,
-                BorderThickness = new Thickness(0.5),
-                Padding = new Thickness(4, 2, 4, 2),
-                Child = textBlock
-            };
-
-            FixedPage.SetLeft(border, left);
-            FixedPage.SetTop(border, top);
-
-            _currentPage.Children.Add(border);
+                if (!first)
+                {
+                    CreateNewPage();
+                    AddSectionTitle("REPORT SUMMARY - CONTINUED", 64);
+                    AddSimpleTableHeader(headers, widths);
+                }
+                var capacity = ContentBottom - _currentTop;
+                var chunks = remaining.Select((value, index) => ReportPrintComponents.TakeFittingTextPrefix(value, widths[index] - 12, capacity - 10, 8, FontWeights.Normal)).ToArray();
+                var height = Math.Max(30, chunks.Select((chunk, index) => ReportPrintComponents.MeasureWrappedTextHeight(chunk, widths[index] - 12, 8, FontWeights.Normal) + 10).Max());
+                AddSimpleTableRow(chunks, widths, height);
+                remaining = remaining.Select((value, index) => value[chunks[index].Length..]).ToArray();
+                first = false;
+            }
         }
     }
 }

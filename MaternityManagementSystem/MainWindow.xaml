@@ -3,10 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:MaternityManagementSystem.Views"
         Title="Maternity Clinic"
-        Height="500"
-        Width="800"
-        MinHeight="450"
-        MinWidth="650"
+        Height="560"
+        Width="520"
+        MinHeight="520"
+        MinWidth="480"
         WindowStartupLocation="CenterScreen">
 
     <views:LoginView />

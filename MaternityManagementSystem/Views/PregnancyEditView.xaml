@@ -163,7 +163,7 @@
                         <TextBlock Text="{Binding StatusMessage}"
                                    TextWrapping="Wrap"
                                    Margin="0,0,0,12"
-                                   Foreground="Firebrick"/>
+                                   Foreground="{DynamicResource StatusErrorAccent}"/>
 
                         <StackPanel Orientation="Horizontal"
                                     HorizontalAlignment="Right">
@@ -175,7 +175,8 @@
 
                             <Button Content="Save Changes"
                                     Padding="16,8"
-                                    Command="{Binding SaveCommand}"/>
+                                    Command="{Binding SaveCommand}"
+                                    Style="{StaticResource GoldiPrimaryButtonStyle}"/>
 
                         </StackPanel>
 

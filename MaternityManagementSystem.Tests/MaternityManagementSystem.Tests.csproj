@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MaternityManagementSystem\MaternityManagementSystem.csproj" />
+    <ProjectReference Include="..\MaintenanceProcessHost\MaintenanceProcessHost.csproj" />
   </ItemGroup>
 
   <ItemGroup>

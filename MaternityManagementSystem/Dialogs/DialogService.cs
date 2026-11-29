@@ -1,6 +1,5 @@
 
 using System.Windows;
-using System.Windows.Media;
 
 namespace MaternityManagementSystem.Dialogs;
 
@@ -122,65 +121,41 @@ public class DialogService
         DialogType type)
     {
         string icon;
-        string iconColor;
-        string iconBackground;
-        Brush confirmBackground;
+        string accentResourceKey;
 
         switch (type)
         {
             case DialogType.Confirmation:
                 icon = "?";
-                iconColor = "#2563EB";
-                iconBackground = "#DBEAFE";
-                confirmBackground = new SolidColorBrush(
-                    (Color)ColorConverter.ConvertFromString("#2563EB"));
+                accentResourceKey = "StatusConfirmedAccent";
                 break;
 
             case DialogType.Input:
                 icon = "✎";
-                iconColor = "#2563EB";
-                iconBackground = "#DBEAFE";
-                confirmBackground = new SolidColorBrush(
-                    (Color)ColorConverter.ConvertFromString("#2563EB"));
+                accentResourceKey = "StatusConfirmedAccent";
                 break;
 
             case DialogType.Success:
                 icon = "✓";
-                iconColor = "#15803D";
-                iconBackground = "#DCFCE7";
-                confirmBackground = new SolidColorBrush(
-                    (Color)ColorConverter.ConvertFromString("#15803D"));
+                accentResourceKey = "StatusSuccessAccent";
                 break;
 
             case DialogType.Error:
                 icon = "×";
-                iconColor = "#DC2626";
-                iconBackground = "#FEE2E2";
-                confirmBackground = new SolidColorBrush(
-                    (Color)ColorConverter.ConvertFromString("#DC2626"));
+                accentResourceKey = "StatusErrorAccent";
                 break;
 
             case DialogType.Warning:
                 icon = "!";
-                iconColor = "#D97706";
-                iconBackground = "#FEF3C7";
-                confirmBackground = new SolidColorBrush(
-                    (Color)ColorConverter.ConvertFromString("#D97706"));
+                accentResourceKey = "StatusWarningAccent";
                 break;
 
             default:
                 icon = "i";
-                iconColor = "#2563EB";
-                iconBackground = "#DBEAFE";
-                confirmBackground = new SolidColorBrush(
-                    (Color)ColorConverter.ConvertFromString("#2563EB"));
+                accentResourceKey = "StatusConfirmedAccent";
                 break;
         }
 
-        dialog.SetAppearance(
-            icon,
-            iconColor,
-            iconBackground,
-            confirmBackground);
+        dialog.SetSemanticAppearance(icon, accentResourceKey, destructive: type == DialogType.Error);
     }
 }

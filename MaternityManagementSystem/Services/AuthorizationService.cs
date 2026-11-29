@@ -28,6 +28,8 @@ public sealed class AuthorizationService
     public bool IsAuthenticated =>
         _sessionService.IsAuthenticated;
 
+    public UserSession? CurrentUser => _sessionService.CurrentUser;
+
     public bool IsAdmin =>
         _sessionService.CurrentUser?.IsAdmin == true;
 

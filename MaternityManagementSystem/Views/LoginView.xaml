@@ -1,61 +1,83 @@
 <UserControl x:Class="MaternityManagementSystem.Views.LoginView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
-             xmlns:vm="clr-namespace:MaternityManagementSystem.ViewModels"
-             mc:Ignorable="d">
-
-
-    <Grid Background="#F5F6F4">
-        <Border Width="340"
-                Padding="28"
-                CornerRadius="12"
-                Background="White"
+             AutomationProperties.Name="Golddie sign in">
+    <Grid Background="{DynamicResource AppBackground}"
+          TextElement.FontFamily="Segoe UI">
+        <Border Width="360"
+                Padding="28,26"
+                CornerRadius="8"
+                Background="{DynamicResource SurfaceBackground}"
+                BorderBrush="{DynamicResource Border}"
+                BorderThickness="1"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center">
-
             <StackPanel>
-                <TextBlock
-                           FontSize="26"
+                <TextBlock Text="GOLDDIE"
+                           FontSize="13"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource SecondaryText}"
+                           Margin="0,0,0,14" />
+
+                <TextBlock Text="Welcome back"
+                           FontSize="22"
                            FontWeight="SemiBold"
+                           Foreground="{DynamicResource PrimaryText}"
                            HorizontalAlignment="Center"
-                           Margin="0,0,0,8" Text="Golddie"/>
+                           Margin="0,0,0,5" />
 
-                <TextBlock Text="Maternity Clinic Management"
-                           Foreground="Gray"
+                <TextBlock Text="Sign in to your clinic account"
+                           FontSize="12"
+                           Foreground="{DynamicResource SecondaryText}"
                            HorizontalAlignment="Center"
-                           Margin="0,0,0,28"/>
+                           Margin="0,0,0,20" />
 
-                <TextBox Text="{Binding Username,
-                                        UpdateSourceTrigger=PropertyChanged}"
-                         materialDesign:HintAssist.Hint="Username"
-                         Margin="0,0,0,18"/>
+                <TextBlock Text="Username"
+                           Style="{StaticResource GoldiFormLabelStyle}"
+                           Margin="0,0,0,6" />
+                <TextBox x:Name="UsernameInput"
+                         Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="Username"
+                         IsEnabled="{Binding CanEditCredentials}"
+                         Style="{StaticResource GoldiLoginTextBoxStyle}"
+                         Margin="0,0,0,14" />
 
-
+                <TextBlock Text="Password"
+                           Style="{StaticResource GoldiFormLabelStyle}"
+                           Margin="0,0,0,6" />
                 <PasswordBox x:Name="PasswordInput"
-                        materialDesign:HintAssist.Hint="Password"
-                        Margin="0,0,0,20"/>
-
+                             AutomationProperties.Name="Password"
+                             IsEnabled="{Binding CanEditCredentials}"
+                             Style="{StaticResource GoldiLoginPasswordBoxStyle}"
+                             Margin="0,0,0,14" />
 
                 <TextBlock Text="{Binding Message}"
+                           AutomationProperties.LiveSetting="Polite"
                            TextWrapping="Wrap"
-                           Foreground="#315C50"
-                           Margin="0,0,0,16"/>
+                           MinHeight="18"
+                           Margin="0,0,0,12">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMessageError}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource StatusErrorAccent}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
 
-
-                <Button Content="Sign In"
+                <Button Content="{Binding SignInButtonText}"
+                        AutomationProperties.Name="Sign in"
                         Click="SignInButton_Click"
-                        Style="{DynamicResource MaterialDesignRaisedButton}"
-                        Height="42"/>   
+                        IsDefault="True"
+                        IsEnabled="{Binding CanEditCredentials}"
+                        Style="{StaticResource GoldiPrimaryButtonStyle}"
+                        Height="42"
+                        Margin="0,0,0,14" />
 
-
-                <TextBlock Text="Authorized clinic staff only"
-                           FontSize="11"
-                           Foreground="Gray"
-                           HorizontalAlignment="Center"
-                           Margin="0,20,0,0"/>
             </StackPanel>
         </Border>
     </Grid>

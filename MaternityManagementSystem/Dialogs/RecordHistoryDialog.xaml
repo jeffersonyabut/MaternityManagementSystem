@@ -13,11 +13,11 @@
         Background="Transparent"
         ShowInTaskbar="False">
 
-    <Border Background="#FFFAFAFA"
+    <Border Background="{DynamicResource SurfaceBackground}"
             CornerRadius="16"
             Padding="28"
             BorderThickness="1"
-            BorderBrush="#FFE5E7EB">
+            BorderBrush="{DynamicResource Border}">
 
         <Grid>
             <Grid.RowDefinitions>
@@ -34,12 +34,12 @@
                            Text="Record History"
                            FontSize="23"
                            FontWeight="SemiBold"
-                           Foreground="#FF171717"/>
+                           Foreground="{DynamicResource PrimaryText}"/>
 
                 <TextBlock x:Name="SubtitleText"
                            Text="Review previous changes made to this record."
                            FontSize="13"
-                           Foreground="#FF737373"
+                           Foreground="{DynamicResource SecondaryText}"
                            TextWrapping="Wrap"
                            Margin="0,6,0,0"/>
             </StackPanel>
@@ -51,7 +51,7 @@
                            Text="No record history available."
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
-                           Foreground="#FF737373"
+                           Foreground="{DynamicResource SecondaryText}"
                            FontSize="13"
                            Visibility="Collapsed"/>
 
@@ -63,7 +63,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
 
-                                <Border BorderBrush="#FFE5E7EB"
+                                <Border BorderBrush="{DynamicResource Border}"
                                         BorderThickness="1"
                                         CornerRadius="10"
                                         Padding="16"
@@ -77,12 +77,12 @@
                                             <TextBlock Text="{Binding Username}"
                                                        FontSize="14"
                                                        FontWeight="SemiBold"
-                                                       Foreground="#FF171717"/>
+                                                       Foreground="{DynamicResource PrimaryText}"/>
 
                                             <TextBlock DockPanel.Dock="Right"
                                                        Text="{Binding ChangedAtDisplay}"
                                                        FontSize="12"
-                                                       Foreground="#FF737373"/>
+                                                       Foreground="{DynamicResource SecondaryText}"/>
                                         </DockPanel>
 
                                         <!-- Changed fields -->
@@ -96,7 +96,7 @@
                                                         <TextBlock Text="{Binding FieldName}"
                                                                    FontWeight="SemiBold"
                                                                    FontSize="13"
-                                                                   Foreground="#FF374151"
+                                                                   Foreground="{DynamicResource PrimaryText}"
                                                                    Margin="0,0,0,8"/>
 
                                                         <Grid>
@@ -107,7 +107,7 @@
 
                                                             <!-- Previous value -->
                                                             <Border Grid.Column="0"
-                                                                    Background="#FFF3EEEE"
+                                                                    Background="{DynamicResource AccentSurface}"
                                                                     CornerRadius="7"
                                                                     Padding="12"
                                                                     Margin="0,0,6,0">
@@ -116,11 +116,11 @@
                                                                     <TextBlock Text="PREVIOUS VALUE"
                                                                                FontSize="10"
                                                                                FontWeight="SemiBold"
-                                                                               Foreground="#FF8B5555"/>
+                                                                               Foreground="{DynamicResource StatusErrorAccent}"/>
 
                                                                     <TextBlock Text="{Binding PreviousValue}"
                                                                                FontSize="13"
-                                                                               Foreground="#FF374151"
+                                                                               Foreground="{DynamicResource PrimaryText}"
                                                                                TextWrapping="Wrap"
                                                                                Margin="0,5,0,0"/>
                                                                 </StackPanel>
@@ -128,7 +128,7 @@
 
                                                             <!-- New value -->
                                                             <Border Grid.Column="1"
-                                                                    Background="#FFEAF4EC"
+                                                                    Background="{DynamicResource AccentSurface}"
                                                                     CornerRadius="7"
                                                                     Padding="12"
                                                                     Margin="6,0,0,0">
@@ -137,11 +137,11 @@
                                                                     <TextBlock Text="NEW VALUE"
                                                                                FontSize="10"
                                                                                FontWeight="SemiBold"
-                                                                               Foreground="#FF367548"/>
+                                                                               Foreground="{DynamicResource StatusSuccessAccent}"/>
 
                                                                     <TextBlock Text="{Binding NewValue}"
                                                                                FontSize="13"
-                                                                               Foreground="#FF374151"
+                                                                               Foreground="{DynamicResource PrimaryText}"
                                                                                TextWrapping="Wrap"
                                                                                Margin="0,5,0,0"/>
                                                                 </StackPanel>
@@ -176,8 +176,8 @@
                         MinWidth="90"
                         MinHeight="40"
                         Padding="18,9"
-                        Background="#FFF3F4F6"
-                        Foreground="#FF374151"
+                        Background="{DynamicResource AccentSurface}"
+                        Foreground="{DynamicResource PrimaryText}"
                         BorderThickness="0"
                         FontWeight="SemiBold"
                         Cursor="Hand"

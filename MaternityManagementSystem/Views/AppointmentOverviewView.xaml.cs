@@ -164,12 +164,7 @@ public partial class AppointmentOverviewView : UserControl
             showCancel: false,
             showInput: false);
 
-        warningDialog.SetAppearance(
-            icon: "i",
-            iconColor: "#2563EB",
-            iconBackground: "#DBEAFE",
-            confirmBackground: new SolidColorBrush(
-                Color.FromRgb(37, 99, 235)));
+        warningDialog.SetSemanticAppearance("i", "StatusWarningAccent");
 
         warningDialog.ShowDialog();
     }

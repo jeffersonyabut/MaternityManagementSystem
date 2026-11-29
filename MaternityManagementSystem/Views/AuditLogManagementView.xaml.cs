@@ -35,12 +35,7 @@ public partial class AuditLogManagementView : UserControl
                 confirmText: "Understood",
                 showCancel: false);
 
-            warning.SetAppearance(
-                "!",
-                "#6554C0",
-                "#F0EEFA",
-                new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(101, 84, 192)));
+            warning.SetSemanticAppearance("!", "StatusWarningAccent");
 
             warning.ShowDialog();
             return;

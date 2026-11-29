@@ -100,6 +100,42 @@ public partial class CustomDialog : Window
             (Color)ColorConverter.ConvertFromString(iconBackground));
 
         ConfirmButton.Background = confirmBackground;
-        ConfirmButton.Foreground = Brushes.White;
+        ConfirmButton.Foreground = GetReadableForeground(confirmBackground);
+    }
+
+    private static Brush GetReadableForeground(Brush background)
+    {
+        if (background is not SolidColorBrush solidBrush)
+        {
+            return (Brush)Application.Current.FindResource("PrimaryButtonForeground");
+        }
+
+        static double Linearize(byte channel)
+        {
+            double value = channel / 255d;
+            return value <= 0.04045
+                ? value / 12.92
+                : Math.Pow((value + 0.055) / 1.055, 2.4);
+        }
+
+        Color color = solidBrush.Color;
+        double luminance = 0.2126 * Linearize(color.R)
+                         + 0.7152 * Linearize(color.G)
+                         + 0.0722 * Linearize(color.B);
+
+        return luminance > 0.179 ? Brushes.Black : Brushes.White;
+    }
+
+    public void SetSemanticAppearance(string icon, string accentResourceKey, bool destructive = false)
+    {
+        IconText.Text = icon;
+        IconText.Foreground = (Brush)Application.Current.FindResource(accentResourceKey);
+        IconContainer.Background = (Brush)Application.Current.FindResource("AccentSurface");
+        ConfirmButton.Background = destructive
+            ? (Brush)Application.Current.FindResource("StatusErrorAccent")
+            : (Brush)Application.Current.FindResource("PrimaryButtonBackground");
+        ConfirmButton.Foreground = destructive
+            ? Brushes.White
+            : (Brush)Application.Current.FindResource("PrimaryButtonForeground");
     }
 }

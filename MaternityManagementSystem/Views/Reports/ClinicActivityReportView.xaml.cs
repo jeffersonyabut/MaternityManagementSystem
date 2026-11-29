@@ -10,6 +10,7 @@ using MaternityManagementSystem.Models;
 using MaternityManagementSystem.Models.Reports;
 using MaternityManagementSystem.Repositories;
 using MaternityManagementSystem.Services;
+using MaternityManagementSystem.Themes;
 using MaternityManagementSystem.ViewModels.Reports;
 
 namespace MaternityManagementSystem.Views.Reports;
@@ -28,21 +29,55 @@ public partial class ClinicActivityReportView : UserControl
     private const int FirstPageRows = 5;
     private const int SubsequentPageRows = 19;
 
-    private readonly Brush PrimaryPurple =
-        new SolidColorBrush(Color.FromRgb(121, 82, 179));
+    private readonly Brush PrimaryReportBrush =
+        new SolidColorBrush(Color.FromRgb(38, 38, 38));
 
     private readonly Brush DarkText =
-        new SolidColorBrush(Color.FromRgb(41, 36, 59));
+        new SolidColorBrush(Color.FromRgb(38, 38, 38));
 
     private readonly Brush SecondaryText =
-        new SolidColorBrush(Color.FromRgb(119, 113, 132));
+        new SolidColorBrush(Color.FromRgb(102, 102, 102));
 
     private readonly Brush LightBackground =
-        new SolidColorBrush(Color.FromRgb(248, 246, 251));
+        new SolidColorBrush(Color.FromRgb(245, 245, 245));
 
     public ClinicActivityReportView()
     {
         InitializeComponent();
+        Loaded += ClinicActivityReportView_Loaded;
+        Unloaded += ClinicActivityReportView_Unloaded;
+    }
+
+    private void ClinicActivityReportView_Loaded(
+        object sender,
+        RoutedEventArgs e)
+    {
+        var themeService = ((App)Application.Current).ThemeService;
+        themeService.ThemeChanged -= ThemeService_ThemeChanged;
+        themeService.ThemeChanged += ThemeService_ThemeChanged;
+
+        if (DataContext is ClinicActivityReportViewModel viewModel)
+        {
+            viewModel.ApplyTheme(themeService.EffectiveTheme);
+        }
+    }
+
+    private void ClinicActivityReportView_Unloaded(
+        object sender,
+        RoutedEventArgs e)
+    {
+        ((App)Application.Current).ThemeService.ThemeChanged -=
+            ThemeService_ThemeChanged;
+    }
+
+    private void ThemeService_ThemeChanged(
+        object? sender,
+        ThemeChangedEventArgs e)
+    {
+        if (DataContext is ClinicActivityReportViewModel viewModel)
+        {
+            viewModel.ApplyTheme(e.EffectiveTheme);
+        }
     }
 
     public event EventHandler? BackRequested;
@@ -208,7 +243,7 @@ public partial class ClinicActivityReportView : UserControl
             400,
             18,
             10,
-            PrimaryPurple,
+            PrimaryReportBrush,
             FontWeights.Bold);
 
         AddText(
@@ -531,7 +566,7 @@ public partial class ClinicActivityReportView : UserControl
             PageWidth - LeftMargin - RightMargin,
             20,
             12,
-            PrimaryPurple,
+            PrimaryReportBrush,
             FontWeights.Bold);
     }
 
@@ -615,7 +650,7 @@ public partial class ClinicActivityReportView : UserControl
                     ? FontWeights.Bold
                     : FontWeights.Normal,
                 Foreground = isHeader
-                    ? PrimaryPurple
+                    ? PrimaryReportBrush
                     : DarkText,
                 TextAlignment = alignment,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -688,116 +723,20 @@ public partial class ClinicActivityReportView : UserControl
         FixedDocument document,
         string clinicName)
     {
-        var previewWindow = new Window
+        var previewWindow = new ReportPreviewWindow(
+            document,
+            $"{clinicName} | Clinic Activity Report - Print Preview",
+            $"{clinicName} - Clinic Activity Report",
+            PageOrientation.Landscape,
+            Window.GetWindow(this),
+            searchPdfQueueByName: true,
+            configurePdfPageTicket: false)
         {
-            Title = $"{clinicName} | Clinic Activity Report - Print Preview",
             Width = 1150,
             Height = 850,
             MinWidth = 850,
-            MinHeight = 600,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Owner = Window.GetWindow(this),
-            Background = new SolidColorBrush(
-                Color.FromRgb(245, 245, 250))
+            MinHeight = 600
         };
-
-        var root = new DockPanel();
-
-        var toolbar = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(12)
-        };
-
-        var printButton = new Button
-        {
-            Content = "Print",
-            Padding = new Thickness(20, 9, 20, 9),
-            Margin = new Thickness(0, 0, 10, 0)
-        };
-
-        var pdfButton = new Button
-        {
-            Content = "Save as PDF",
-            Padding = new Thickness(20, 9, 20, 9),
-            Background = PrimaryPurple,
-            Foreground = Brushes.White
-        };
-
-        var viewer = new DocumentViewer
-        {
-            Document = document,
-            Margin = new Thickness(12)
-        };
-
-        printButton.Click += (_, _) =>
-        {
-            var dialog = new PrintDialog();
-
-            if (dialog.ShowDialog() == true)
-            {
-                dialog.PrintDocument(
-                    document.DocumentPaginator,
-                    $"{clinicName} - Clinic Activity Report");
-            }
-        };
-
-        pdfButton.Click += (_, _) =>
-        {
-            try
-            {
-                var localServer = new LocalPrintServer();
-
-                var pdfQueue = localServer
-                    .GetPrintQueues()
-                    .FirstOrDefault(queue =>
-                        queue.Name.Contains(
-                            "Microsoft Print to PDF",
-                            StringComparison.OrdinalIgnoreCase));
-
-                if (pdfQueue is null)
-                {
-                    MessageBox.Show(
-                        "Microsoft Print to PDF is not available on this computer.",
-                        "PDF Export Unavailable",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
-
-                    return;
-                }
-
-                var dialog = new PrintDialog
-                {
-                    PrintQueue = pdfQueue
-                };
-
-                if (dialog.ShowDialog() == true)
-                {
-                    dialog.PrintDocument(
-                        document.DocumentPaginator,
-                        $"{clinicName} - Clinic Activity Report");
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    $"PDF export failed: {ex.Message}",
-                    "PDF Export Error",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
-            }
-        };
-
-        toolbar.Children.Add(printButton);
-        toolbar.Children.Add(pdfButton);
-
-        DockPanel.SetDock(toolbar, Dock.Top);
-
-        root.Children.Add(toolbar);
-        root.Children.Add(viewer);
-
-        previewWindow.Content = root;
 
         previewWindow.ShowDialog();
     }

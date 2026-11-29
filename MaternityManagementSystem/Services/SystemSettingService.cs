@@ -145,6 +145,38 @@ public sealed class SystemSettingService
         await _systemSettingRepository.UpsertManyWithAuditAsync(items);
     }
 
+    public static IReadOnlyDictionary<string, string> ValidateClinicProfile(
+        IReadOnlyDictionary<string, string> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+
+        string[] keys =
+        [
+            SystemSettingKeys.Clinic.Name,
+            SystemSettingKeys.Clinic.Address,
+            SystemSettingKeys.Clinic.ContactNumber,
+            SystemSettingKeys.Clinic.Email
+        ];
+
+        if (values.Count != keys.Length || keys.Any(key => !values.ContainsKey(key)))
+        {
+            throw new ArgumentException(
+                "Clinic information must contain the existing name, address, contact number, and email settings.",
+                nameof(values));
+        }
+
+        var validated = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (string key in keys)
+        {
+            string value = values[key]
+                ?? throw new ArgumentNullException(nameof(values));
+            ValidateValue(value);
+            validated.Add(key, value.Trim());
+        }
+
+        return validated;
+    }
+
     private static void ValidateSettingValue(
         string key,
         string value)

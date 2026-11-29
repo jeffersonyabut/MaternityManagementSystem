@@ -9,6 +9,72 @@ namespace MaternityManagementSystem.Tests;
 
 public class SystemSettingServiceTests
 {
+    [Fact]
+    public void ValidateClinicProfile_AcceptsExistingFieldsAndTrimsValues()
+    {
+        var values = new Dictionary<string, string>
+        {
+            [SystemSettingKeys.Clinic.Name] = "  North Clinic  ",
+            [SystemSettingKeys.Clinic.Address] = "  12 Example Road ",
+            [SystemSettingKeys.Clinic.ContactNumber] = "  555-0100 ",
+            [SystemSettingKeys.Clinic.Email] = " clinic@example.test "
+        };
+
+        IReadOnlyDictionary<string, string> validated =
+            SystemSettingService.ValidateClinicProfile(values);
+
+        Assert.Equal("North Clinic", validated[SystemSettingKeys.Clinic.Name]);
+        Assert.Equal("12 Example Road", validated[SystemSettingKeys.Clinic.Address]);
+        Assert.Equal("555-0100", validated[SystemSettingKeys.Clinic.ContactNumber]);
+        Assert.Equal("clinic@example.test", validated[SystemSettingKeys.Clinic.Email]);
+    }
+
+    [Fact]
+    public void ValidateClinicProfile_RejectsMissingOrOversizedExistingSetting()
+    {
+        var missing = new Dictionary<string, string>
+        {
+            [SystemSettingKeys.Clinic.Name] = "Clinic"
+        };
+        Assert.Throws<ArgumentException>(
+            () => SystemSettingService.ValidateClinicProfile(missing));
+
+        var oversized = new Dictionary<string, string>
+        {
+            [SystemSettingKeys.Clinic.Name] = new string('x', 2001),
+            [SystemSettingKeys.Clinic.Address] = string.Empty,
+            [SystemSettingKeys.Clinic.ContactNumber] = string.Empty,
+            [SystemSettingKeys.Clinic.Email] = string.Empty
+        };
+        Assert.Throws<ArgumentException>(
+            () => SystemSettingService.ValidateClinicProfile(oversized));
+    }
+
+    [Fact]
+    public async Task GetClinicProfileAsync_ReturnsDefaultsAndStoredValues()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var repository = new SystemSettingRepository(database.Factory);
+        await using (var db = await database.Factory.CreateDbContextAsync())
+        {
+            db.SystemSettings.Add(new SystemSetting
+            {
+                Key = SystemSettingKeys.Clinic.Name,
+                Value = "Existing Clinic"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        IReadOnlyDictionary<string, string> values =
+            await repository.GetClinicProfileAsync();
+
+        Assert.Equal("Existing Clinic", values[SystemSettingKeys.Clinic.Name]);
+        Assert.Equal(string.Empty, values[SystemSettingKeys.Clinic.Address]);
+        Assert.Equal(string.Empty, values[SystemSettingKeys.Clinic.ContactNumber]);
+        Assert.Equal(string.Empty, values[SystemSettingKeys.Clinic.Email]);
+        Assert.Equal(4, values.Count);
+    }
+
     private static async Task<SystemSettingService> CreateServiceAsync(
         TestDatabase testDatabase,
         string role = StaffRoles.Admin)

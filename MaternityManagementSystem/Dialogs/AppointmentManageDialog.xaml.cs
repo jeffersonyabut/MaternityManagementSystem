@@ -255,12 +255,7 @@ public partial class AppointmentManageDialog : Window
             inputPlaceholder: "Enter cancellation reason...",
             requireInput: true);
 
-        reasonDialog.SetAppearance(
-            icon: "!",
-            iconColor: "#DC2626",
-            iconBackground: "#FEE2E2",
-            confirmBackground: new SolidColorBrush(
-                Color.FromRgb(220, 38, 38)));
+        reasonDialog.SetSemanticAppearance("!", "StatusErrorAccent", destructive: true);
 
         if (reasonDialog.ShowDialog() != true)
         {
@@ -319,12 +314,7 @@ public partial class AppointmentManageDialog : Window
             inputPlaceholder: "Enter archive reason...",
             requireInput: true);
 
-        reasonDialog.SetAppearance(
-            icon: "!",
-            iconColor: "#D97706",
-            iconBackground: "#FEF3C7",
-            confirmBackground: new SolidColorBrush(
-                Color.FromRgb(217, 119, 6)));
+        reasonDialog.SetSemanticAppearance("!", "StatusWarningAccent");
 
         if (reasonDialog.ShowDialog() != true)
         {
@@ -368,12 +358,7 @@ public partial class AppointmentManageDialog : Window
             showCancel: false,
             showInput: false);
 
-        successDialog.SetAppearance(
-            icon: "✓",
-            iconColor: "#16A34A",
-            iconBackground: "#DCFCE7",
-            confirmBackground: new SolidColorBrush(
-                Color.FromRgb(22, 163, 74)));
+        successDialog.SetSemanticAppearance("✓", "StatusSuccessAccent");
 
         successDialog.ShowDialog();
     }

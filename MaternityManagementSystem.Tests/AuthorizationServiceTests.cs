@@ -13,7 +13,8 @@ public class AuthorizationServiceTests
         AuthorizationService Authorization,
         SessionService Session,
         int StaffId)> CreateAuthenticatedAuthorizationAsync(
-            TestDatabase testDatabase)
+            TestDatabase testDatabase,
+            string role = StaffRoles.Staff)
     {
         int staffId;
         string securityStamp;
@@ -25,7 +26,7 @@ public class AuthorizationServiceTests
             {
                 Username = "authorization-test-user",
                 PasswordHash = "test-password-hash",
-                Role = StaffRoles.Staff,
+                Role = role,
                 IsActive = true,
                 CreatedAtUtc = DateTime.UtcNow
             };
@@ -43,7 +44,7 @@ public class AuthorizationServiceTests
             new UserSession(
                 staffId,
                 "authorization-test-user",
-                StaffRoles.Staff,
+                role,
                 securityStamp));
 
         var authorizationService = new AuthorizationService(
@@ -54,6 +55,25 @@ public class AuthorizationServiceTests
             authorizationService,
             sessionService,
             staffId);
+    }
+
+    [Theory]
+    [InlineData(StaffRoles.Admin, true)]
+    [InlineData(StaffRoles.Staff, false)]
+    public async Task CanManageSystemSettings_OnlyAllowsAdminRole(
+        string role,
+        bool expectedAccess)
+    {
+        await using var testDatabase =
+            await TestDatabase.CreateAsync();
+
+        var result = await CreateAuthenticatedAuthorizationAsync(
+            testDatabase,
+            role);
+
+        Assert.Equal(
+            expectedAccess,
+            result.Authorization.CanManageSystemSettings);
     }
 
     [Fact]

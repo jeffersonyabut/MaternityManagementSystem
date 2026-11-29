@@ -3,6 +3,7 @@ using MaternityManagementSystem.Services;
 using MaternityManagementSystem.Repositories;
 using MaternityManagementSystem.Views;
 using MaternityManagementSystem.Data;
+using MaternityManagementSystem.Models;
 using MaternityManagementSystem.Themes;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -16,6 +17,7 @@ namespace MaternityManagementSystem;
 public partial class App : Application
 {
     private static readonly TimeSpan WorkerShutdownTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan DatabaseDrainShutdownTimeout = TimeSpan.FromSeconds(30);
     private CancellationTokenSource? _reminderWorkerCancellation;
     private Task? _reminderWorkerTask;
     private const string NormalizedUsernameColumnMigration =
@@ -41,6 +43,23 @@ public partial class App : Application
 
         try
         {
+            var startupAuthorization = new AuthorizationService(
+                SessionService,
+                new StaffRepository());
+            var startupValidation = new DatabaseBackupValidationService(
+                startupAuthorization);
+            var startupRestore = new DatabaseRestoreService(
+                startupAuthorization,
+                startupValidation);
+            DatabaseRestoreRecoveryResult recoveryResult = await startupRestore
+                .RecoverAtStartupAsync(ClinicDbContext.GetDefaultDatabasePath());
+            if (!recoveryResult.DatabaseAccessAllowed)
+            {
+                throw new InvalidOperationException(recoveryResult.Message);
+            }
+
+            DatabaseMaintenanceCoordinator.Shared.EnsureStartupAllowed();
+
             ThemeService = new ThemeService(
                 new ThemePreferenceStore(),
                 new WindowsSystemThemeMonitor(Dispatcher),
@@ -66,13 +85,62 @@ public partial class App : Application
             // Show initial admin setup if no staff exists.
             if (!hasStaff)
             {
-                var setupWindow = new AdminSetupWindow();
-                bool? setupCompleted = setupWindow.ShowDialog();
+                var setupService = new FirstAdminSetupService(repository);
+                FirstAdminSetupResult reservationResult =
+                    await setupService.AcquireReservationAsync();
 
-                if (setupCompleted != true)
+                switch (reservationResult.Status)
                 {
-                    Shutdown();
-                    return;
+                    case FirstAdminSetupStatus.ReservationAcquired:
+                    case FirstAdminSetupStatus.ReservationAcquiredAfterExpiration:
+                    {
+                        bool? setupCompleted = null;
+                        try
+                        {
+                            var setupWindow = new AdminSetupWindow(
+                                setupService,
+                                reservationResult.Reservation!,
+                                await new SystemSettingRepository()
+                                    .GetClinicProfileAsync());
+                            setupCompleted = setupWindow.ShowDialog();
+                            setupCompleted = setupCompleted == true ||
+                                setupWindow.SetupCompleted;
+                        }
+                        finally
+                        {
+                            await setupService.ReleaseReservationAsync(
+                                reservationResult.Reservation);
+                        }
+
+                        if (setupCompleted != true)
+                        {
+                            Shutdown();
+                            return;
+                        }
+
+                        break;
+                    }
+                    case FirstAdminSetupStatus.SetupAlreadyCompleted:
+                        // A different process completed setup after the initial
+                        // HasAnyStaffAsync check; continue to the normal Login.
+                        break;
+                    case FirstAdminSetupStatus.ReservationAlreadyOwnedByAnotherProcess:
+                        MessageBox.Show(
+                            "First-run setup is already open in another Goldi process. " +
+                            "Close this instance and sign in after setup finishes.",
+                            "Goldie Setup In Progress",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Information);
+                        Shutdown();
+                        return;
+                    case FirstAdminSetupStatus.PersistenceFailure:
+                        throw reservationResult.Error ??
+                            new InvalidOperationException(
+                                "Could not reserve first-run setup.");
+                    default:
+                        throw new InvalidOperationException(
+                            $"Unexpected first-run setup result: " +
+                            $"{reservationResult.Status}.");
                 }
             }
 
@@ -136,6 +204,9 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        DatabaseMaintenanceCoordinator coordinator =
+            DatabaseMaintenanceCoordinator.Shared;
+        coordinator.BeginShutdown();
         ThemeService?.Dispose();
 
         bool workerStopped = true;
@@ -151,6 +222,21 @@ public partial class App : Application
         {
             _reminderWorkerCancellation?.Dispose();
         }
+
+        bool maintenanceReleased = coordinator.WaitForMaintenanceToRelease(
+            DatabaseDrainShutdownTimeout);
+        bool databaseOperationsDrained = maintenanceReleased &&
+            coordinator.WaitForOperationsToDrain(DatabaseDrainShutdownTimeout);
+        if (databaseOperationsDrained)
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        }
+        else
+        {
+            System.Diagnostics.Debug.WriteLine(
+                "Goldi shutdown timed out while maintenance or database operations were still active. No database maintenance or replacement may proceed until all leases and connections are confirmed closed.");
+        }
+
         base.OnExit(e);
     }
 

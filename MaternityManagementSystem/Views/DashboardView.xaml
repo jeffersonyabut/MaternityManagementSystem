@@ -1,6 +1,8 @@
 <UserControl x:Class="MaternityManagementSystem.Views.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:MaternityManagementSystem.Themes"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF">
 
     <UserControl.Resources>
@@ -157,7 +159,7 @@
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="Visibility" Value="Visible"/>
-                            <Setter Property="Foreground" Value="#B42318"/>
+                            <Setter Property="Foreground" Value="{DynamicResource StatusErrorAccent}"/>
 
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding DataContext.IsDarkMode,
@@ -199,12 +201,9 @@
                                            VerticalAlignment="Center"/>
 
                                 <Border Style="{StaticResource SummaryIconContainerStyle}">
-                                    <TextBlock Text="&#xE77B;"
-                                               FontFamily="Segoe MDL2 Assets"
-                                               FontSize="17"
-                                               Foreground="{DynamicResource PrimaryAccent}"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"/>
+                                    <materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.Patients}"
+                                                             Style="{StaticResource DashboardMetricIconStyle}"
+                                                             Foreground="{DynamicResource MetricPatientAccent}"/>
                                 </Border>
                             </Grid>
 
@@ -232,12 +231,9 @@
                                            VerticalAlignment="Center"/>
 
                                 <Border Style="{StaticResource SummaryIconContainerStyle}">
-                                    <TextBlock Text="&#xE8D4;"
-                                               FontFamily="Segoe MDL2 Assets"
-                                               FontSize="17"
-                                               Foreground="{DynamicResource PrimaryAccent}"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"/>
+                                    <materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.Pregnancy}"
+                                                             Style="{StaticResource DashboardMetricIconStyle}"
+                                                             Foreground="{DynamicResource MetricPregnancyAccent}"/>
                                 </Border>
                             </Grid>
 
@@ -265,12 +261,9 @@
                                            VerticalAlignment="Center"/>
 
                                 <Border Style="{StaticResource SummaryIconContainerStyle}">
-                                    <TextBlock Text="&#xE787;"
-                                               FontFamily="Segoe MDL2 Assets"
-                                               FontSize="17"
-                                               Foreground="{DynamicResource PrimaryAccent}"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"/>
+                                    <materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.Appointments}"
+                                                             Style="{StaticResource DashboardMetricIconStyle}"
+                                                             Foreground="{DynamicResource MetricAppointmentAccent}"/>
                                 </Border>
                             </Grid>
 
@@ -298,12 +291,9 @@
                                            VerticalAlignment="Center"/>
 
                                 <Border Style="{StaticResource SummaryIconContainerStyle}">
-                                    <TextBlock Text="&#xE95E;"
-                                               FontFamily="Segoe MDL2 Assets"
-                                               FontSize="17"
-                                               Foreground="{DynamicResource PrimaryAccent}"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"/>
+                                    <materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.PrenatalVisits}"
+                                                             Style="{StaticResource DashboardMetricIconStyle}"
+                                                             Foreground="{DynamicResource MetricPrenatalAccent}"/>
                                 </Border>
                             </Grid>
 
@@ -535,16 +525,15 @@
                                           CanUserAddRows="False"
                                           CanUserDeleteRows="False"
                                           HeadersVisibility="Column"
-                                          GridLinesVisibility="None"
+                                          GridLinesVisibility="Horizontal"
                                           RowHeaderWidth="0"
-                                          Background="Transparent"
-                                          BorderThickness="0"
                                           MinHeight="180"
                                           MaxHeight="280"
                                           MouseDoubleClick="UpcomingAppointments_MouseDoubleClick">
 
                                     <DataGrid.Style>
-                                        <Style TargetType="{x:Type DataGrid}">
+                                        <Style TargetType="{x:Type DataGrid}"
+                                               BasedOn="{StaticResource GoldiDataGridStyle}">
                                             <Setter Property="Visibility" Value="Visible"/>
 
                                             <Style.Triggers>
@@ -559,7 +548,7 @@
                                     <DataGrid.Resources>
 
                                         <Style TargetType="{x:Type DataGridRow}"
-                                               BasedOn="{StaticResource {x:Type DataGridRow}}">
+                                               BasedOn="{StaticResource GoldiDataGridRowStyle}">
 
                                             <Style.Triggers>
 
@@ -568,8 +557,8 @@
                                                 </Trigger>
 
                                                 <Trigger Property="IsSelected" Value="True">
-                                                    <Setter Property="Background" Value="{DynamicResource SelectionBackground}"/>
-                                                    <Setter Property="Foreground" Value="{DynamicResource SelectionText}"/>
+                                                    <Setter Property="Background" Value="{DynamicResource TableSelectedBackground}"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource TableSelectedForeground}"/>
                                                 </Trigger>
 
                                             </Style.Triggers>
@@ -578,7 +567,7 @@
                                         <Style x:Key="AppointmentStatusBadgeStyle"
                                                TargetType="Border">
 
-                                            <Setter Property="Background" Value="#F0EDF4"/>
+                                            <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
                                             <Setter Property="CornerRadius" Value="6"/>
                                             <Setter Property="Padding" Value="7,2"/>
                                             <Setter Property="HorizontalAlignment" Value="Left"/>
@@ -587,23 +576,23 @@
                                             <Style.Triggers>
 
                                                 <DataTrigger Binding="{Binding Status}" Value="Scheduled">
-                                                    <Setter Property="Background" Value="#F1EAF8"/>
+                                                    <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
                                                 </DataTrigger>
 
                                                 <DataTrigger Binding="{Binding Status}" Value="Confirmed">
-                                                    <Setter Property="Background" Value="#E8F1FC"/>
+                                                    <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
                                                 </DataTrigger>
 
                                                 <DataTrigger Binding="{Binding Status}" Value="Completed">
-                                                    <Setter Property="Background" Value="#E8F5EC"/>
+                                                    <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
                                                 </DataTrigger>
 
                                                 <DataTrigger Binding="{Binding Status}" Value="Cancelled">
-                                                    <Setter Property="Background" Value="#FCEAEA"/>
+                                                    <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
                                                 </DataTrigger>
 
                                                 <DataTrigger Binding="{Binding Status}" Value="No-show">
-                                                    <Setter Property="Background" Value="#EEEEF0"/>
+                                                    <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
                                                 </DataTrigger>
 
                                                 <DataTrigger Binding="{Binding DataContext.IsDarkMode,
@@ -620,24 +609,24 @@
 
                                             <Setter Property="FontSize" Value="11"/>
                                             <Setter Property="FontWeight" Value="SemiBold"/>
-                                            <Setter Property="Foreground" Value="#7952B3"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource PrimaryAccent}"/>
 
                                             <Style.Triggers>
 
                                                 <DataTrigger Binding="{Binding Status}" Value="Confirmed">
-                                                    <Setter Property="Foreground" Value="#2864A5"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource StatusConfirmedAccent}"/>
                                                 </DataTrigger>
 
                                                 <DataTrigger Binding="{Binding Status}" Value="Completed">
-                                                    <Setter Property="Foreground" Value="#287A45"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource StatusSuccessAccent}"/>
                                                 </DataTrigger>
 
                                                 <DataTrigger Binding="{Binding Status}" Value="Cancelled">
-                                                    <Setter Property="Foreground" Value="#B42318"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource StatusErrorAccent}"/>
                                                 </DataTrigger>
 
                                                 <DataTrigger Binding="{Binding Status}" Value="No-show">
-                                                    <Setter Property="Foreground" Value="#686873"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
                                                 </DataTrigger>
 
                                                 <DataTrigger Binding="{Binding DataContext.IsDarkMode,
@@ -650,15 +639,15 @@
                                         </Style>
 
                                         <Style TargetType="{x:Type DataGridCell}"
-                                               BasedOn="{StaticResource {x:Type DataGridCell}}">
+                                               BasedOn="{StaticResource GoldiDataGridCellStyle}">
 
                                             <Style.Triggers>
 
                                                 <DataTrigger Binding="{Binding IsSelected,
                                                     RelativeSource={RelativeSource AncestorType=DataGridRow}}"
                                                              Value="True">
-                                                    <Setter Property="Background" Value="{DynamicResource SelectionBackground}"/>
-                                                    <Setter Property="Foreground" Value="{DynamicResource SelectionText}"/>
+                                                    <Setter Property="Background" Value="{DynamicResource TableSelectedBackground}"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource TableSelectedForeground}"/>
                                                 </DataTrigger>
 
                                             </Style.Triggers>

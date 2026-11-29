@@ -2,21 +2,16 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
-             Background="#F5F5FA">
+             Background="{DynamicResource ContentBackground}">
 
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
 
-        <Style x:Key="ReportLabelStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#555064"/>
-            <Setter Property="Margin" Value="0,0,0,7"/>
-        </Style>
+
 
         <Style x:Key="MetricCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="#EAE7F0"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="12"/>
             <Setter Property="Padding" Value="18"/>
@@ -25,14 +20,14 @@
 
         <Style x:Key="MetricLabelStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Foreground" Value="#777184"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
 
         <Style x:Key="MetricValueStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="28"/>
             <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Foreground" Value="#29243B"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
             <Setter Property="Margin" Value="0,7,0,0"/>
         </Style>
     </UserControl.Resources>
@@ -43,7 +38,7 @@
         <StackPanel Margin="28">
 
             <!-- Navigation -->
-            <Button Content="← Back to Reports"
+            <Button Style="{StaticResource GoldiSecondaryButtonStyle}" Content="← Back to Reports"
                     HorizontalAlignment="Left"
                     Padding="12,7"
                     Margin="0,0,0,24"
@@ -53,24 +48,19 @@
             <TextBlock Text="GOLDDIE · CLINIC MANAGEMENT"
                        FontSize="10"
                        FontWeight="SemiBold"
-                       Foreground="#7952B3"/>
+                       Foreground="{DynamicResource PrimaryText}"/>
 
             <TextBlock Text="Clinic Activity Report"
-                       FontSize="28"
-                       FontWeight="Bold"
-                       Foreground="#29243B"
+                       Style="{StaticResource GoldiPageTitleStyle}"
                        Margin="0,5,0,0"/>
 
             <TextBlock Text="A consolidated overview of patient registrations and clinic operations."
                        FontSize="13"
-                       Foreground="#777184"
+                       Foreground="{DynamicResource SecondaryText}"
                        Margin="0,5,0,24"/>
 
             <!-- Report Configuration -->
-            <Border Background="White"
-                    BorderBrush="#EAE7F0"
-                    BorderThickness="1"
-                    CornerRadius="14"
+            <Border Style="{StaticResource GoldiCardStyle}"
                     Padding="24"
                     Margin="0,0,0,20">
 
@@ -79,11 +69,11 @@
                     <TextBlock Text="Report Configuration"
                                FontSize="18"
                                FontWeight="SemiBold"
-                               Foreground="#29243B"/>
+                               Foreground="{DynamicResource PrimaryText}"/>
 
                     <TextBlock Text="Select an optional date range to review clinic activity. Leave both dates empty to include all recorded activity."
                                FontSize="13"
-                               Foreground="#777184"
+                               Foreground="{DynamicResource SecondaryText}"
                                TextWrapping="Wrap"
                                Margin="0,7,0,22"/>
 
@@ -96,7 +86,7 @@
 
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="Activity Date · From"
-                                       Style="{StaticResource ReportLabelStyle}"/>
+                                       Style="{StaticResource GoldiFormLabelStyle}"/>
 
                             <DatePicker SelectedDate="{Binding StartDate, UpdateSourceTrigger=PropertyChanged}"
                                         Margin="0,0,0,16"
@@ -105,7 +95,7 @@
 
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Activity Date · To"
-                                       Style="{StaticResource ReportLabelStyle}"/>
+                                       Style="{StaticResource GoldiFormLabelStyle}"/>
 
                             <DatePicker SelectedDate="{Binding EndDate, UpdateSourceTrigger=PropertyChanged}"
                                         Margin="0,0,0,16"
@@ -116,29 +106,27 @@
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Right">
 
-                        <Button Content="Clear Filters"
+                        <Button Style="{StaticResource GoldiSecondaryButtonStyle}" Content="Clear Filters"
                                 Command="{Binding ClearFiltersCommand}"
                                 Padding="18,10"
                                 Margin="0,0,10,0"/>
 
-                        <Button Content="Generate Report"
+                        <Button Style="{StaticResource GoldiPrimaryButtonStyle}" Content="Generate Report"
                                 Command="{Binding GenerateReportCommand}"
                                 Padding="18,10"
-                                Background="#7952B3"
-                                Foreground="White"
                                 IsEnabled="{Binding IsNotLoading}"/>
 
                     </StackPanel>
 
                     <TextBlock Text="Generating report..."
-                               Foreground="#7952B3"
+                               Foreground="{DynamicResource PrimaryText}"
                                FontSize="12"
                                Margin="0,14,0,0"
                                HorizontalAlignment="Right"
                                Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
                     <TextBlock Text="{Binding ErrorMessage}"
-                               Foreground="#C62828"
+                               Foreground="{DynamicResource StatusErrorAccent}"
                                FontSize="12"
                                TextWrapping="Wrap"
                                Margin="0,12,0,0"/>
@@ -147,8 +135,8 @@
             </Border>
 
             <!-- Report Preview -->
-            <Border Background="White"
-                    BorderBrush="#EAE7F0"
+            <Border Background="{DynamicResource SurfaceBackground}"
+                    BorderBrush="{DynamicResource Border}"
                     BorderThickness="1"
                     CornerRadius="14"
                     Padding="24">
@@ -165,21 +153,19 @@
                         <TextBlock Text="Report Preview"
                                    FontSize="18"
                                    FontWeight="SemiBold"
-                                   Foreground="#29243B"
+                                   Foreground="{DynamicResource PrimaryText}"
                                    VerticalAlignment="Center"/>
 
-                        <Button Grid.Column="1"
+                        <Button Style="{StaticResource GoldiPrimaryButtonStyle}" Grid.Column="1"
                                 Content="Print Preview"
                                 Padding="18,9"
-                                Background="#7952B3"
-                                Foreground="White"
                                 Click="PrintPreviewButton_Click"
                                 IsEnabled="{Binding HasGeneratedReport}"/>
                                         </Grid>
 
                     <!-- Initial Instruction -->
                     <TextBlock Text="Generate a report to display consolidated clinic activity."
-                               Foreground="#777184"
+                               Foreground="{DynamicResource SecondaryText}"
                                FontSize="13"
                                TextAlignment="Center"
                                TextWrapping="Wrap"
@@ -203,8 +189,8 @@
                     <StackPanel Visibility="{Binding HasGeneratedReport, Converter={StaticResource BooleanToVisibilityConverter}}">
 
                         <!-- Report Metadata -->
-                        <Border Background="#F8F6FB"
-                                BorderBrush="#EAE7F0"
+                        <Border Background="{DynamicResource SurfaceBackground}"
+                                BorderBrush="{DynamicResource Border}"
                                 BorderThickness="1"
                                 CornerRadius="10"
                                 Padding="16"
@@ -215,7 +201,7 @@
                                 <TextBlock Text="CLINIC ACTIVITY SUMMARY"
                                            FontSize="10"
                                            FontWeight="Bold"
-                                           Foreground="#7952B3"
+                                           Foreground="{DynamicResource PrimaryText}"
                                            Margin="0,0,0,12"/>
 
                                 <Grid>
@@ -228,11 +214,11 @@
                                                 Margin="0,0,12,0">
                                         <TextBlock Text="Activity Date Range"
                                                    FontSize="11"
-                                                   Foreground="#777184"/>
+                                                   Foreground="{DynamicResource SecondaryText}"/>
 
                                         <TextBlock FontSize="13"
                                                    FontWeight="SemiBold"
-                                                   Foreground="#29243B">
+                                                   Foreground="{DynamicResource PrimaryText}">
                                             <Run Text="{Binding StartDateDisplay, Mode=OneWay}"/>
                                             <Run Text=" — "/>           
                                             <Run Text="{Binding EndDateDisplay, Mode=OneWay}"/>
@@ -242,18 +228,18 @@
                                     <StackPanel Grid.Column="1">
                                         <TextBlock Text="Generated"
                                                    FontSize="11"
-                                                   Foreground="#777184"/>
+                                                   Foreground="{DynamicResource SecondaryText}"/>
 
                                         <TextBlock Text="{Binding GeneratedAtDisplay}"
                                                    FontSize="13"
                                                    FontWeight="SemiBold"
-                                                   Foreground="#29243B"/>
+                                                   Foreground="{DynamicResource PrimaryText}"/>
                                     </StackPanel>
                                 </Grid>
 
                                 <TextBlock Text="Appointment status reflects the current recorded status of appointments within the selected period."
                                            FontSize="11"
-                                           Foreground="#777184"
+                                           Foreground="{DynamicResource SecondaryText}"
                                            TextWrapping="Wrap"
                                            Margin="0,12,0,0"/>
 
@@ -264,7 +250,7 @@
                         <TextBlock Text="Clinic Activity Totals"
                                    FontSize="16"
                                    FontWeight="SemiBold"
-                                   Foreground="#29243B"
+                                   Foreground="{DynamicResource PrimaryText}"
                                    Margin="0,0,0,12"/>
 
                         <UniformGrid Columns="3">
@@ -276,7 +262,7 @@
 
                                     <TextBlock Text="{Binding Report.TotalPatientRegistrations}"
                                                Style="{StaticResource MetricValueStyle}"
-                                               Foreground="#7952B3"/>
+                                               Foreground="{DynamicResource PrimaryText}"/>
                                 </StackPanel>
                             </Border>
 
@@ -287,7 +273,7 @@
 
                                     <TextBlock Text="{Binding Report.TotalPregnancyRecords}"
                                                Style="{StaticResource MetricValueStyle}"
-                                               Foreground="#B879A8"/>
+                                               Foreground="{DynamicResource PrimaryText}"/>
                                 </StackPanel>
                             </Border>
 
@@ -298,7 +284,7 @@
 
                                     <TextBlock Text="{Binding Report.TotalPrenatalVisits}"
                                                Style="{StaticResource MetricValueStyle}"
-                                               Foreground="#3D8D9B"/>
+                                               Foreground="{DynamicResource StatusPendingAccent}"/>
                                 </StackPanel>
                             </Border>
 
@@ -309,7 +295,7 @@
 
                                     <TextBlock Text="{Binding Report.TotalLaboratoryResults}"
                                                Style="{StaticResource MetricValueStyle}"
-                                               Foreground="#C58A45"/>
+                                               Foreground="{DynamicResource StatusWarningAccent}"/>
                                 </StackPanel>
                             </Border>
 
@@ -320,7 +306,7 @@
 
                                     <TextBlock Text="{Binding Report.TotalAppointments}"
                                                Style="{StaticResource MetricValueStyle}"
-                                               Foreground="#568B72"/>
+                                               Foreground="{DynamicResource StatusSuccessAccent}"/>
                                 </StackPanel>
                             </Border>
 
@@ -331,7 +317,7 @@
 
                                     <TextBlock Text="{Binding Report.UniquePatientsServed}"
                                                Style="{StaticResource MetricValueStyle}"
-                                               Foreground="#7952B3"/>
+                                               Foreground="{DynamicResource PrimaryText}"/>
                                 </StackPanel>
                             </Border>
 
@@ -342,7 +328,7 @@
 
                                     <TextBlock Text="{Binding Report.UnassignedActivityDateCount}"
                                                Style="{StaticResource MetricValueStyle}"
-                                               Foreground="#64748B"/>
+                                               Foreground="{DynamicResource StatusInactiveAccent}"/>
                                 </StackPanel>
                             </Border>
 
@@ -350,7 +336,7 @@
 
                         <TextBlock Text="Unassigned Activity Date counts records without an applicable date only when no date range is selected. These records are not assigned to a month."
                                    FontSize="11"
-                                   Foreground="#777184"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    TextWrapping="Wrap"
                                    Margin="0,0,0,12"/>
 
@@ -358,11 +344,11 @@
                         <TextBlock Text="Appointment Status Breakdown"
                                    FontSize="16"
                                    FontWeight="SemiBold"
-                                   Foreground="#29243B"
+                                   Foreground="{DynamicResource PrimaryText}"
                                    Margin="0,14,0,12"/>
 
-                        <Border Background="#F8F6FB"
-                                BorderBrush="#EAE7F0"
+                        <Border Background="{DynamicResource SurfaceBackground}"
+                                BorderBrush="{DynamicResource Border}"
                                 BorderThickness="1"
                                 CornerRadius="10"
                                 Padding="18"
@@ -373,56 +359,56 @@
                                 <StackPanel>
                                     <TextBlock Text="Scheduled"
                                                FontSize="11"
-                                               Foreground="#777184"/>
+                                               Foreground="{DynamicResource SecondaryText}"/>
 
                                     <TextBlock Text="{Binding Report.ScheduledAppointments}"
                                                FontSize="22"
                                                FontWeight="Bold"
-                                               Foreground="#7952B3"/>
+                                               Foreground="{DynamicResource PrimaryText}"/>
                                 </StackPanel>
 
                                 <StackPanel>
                                     <TextBlock Text="Confirmed"
                                                FontSize="11"
-                                               Foreground="#777184"/>
+                                               Foreground="{DynamicResource SecondaryText}"/>
 
                                     <TextBlock Text="{Binding Report.ConfirmedAppointments}"
                                                FontSize="22"
                                                FontWeight="Bold"
-                                               Foreground="#3D8D9B"/>
+                                               Foreground="{DynamicResource StatusPendingAccent}"/>
                                 </StackPanel>
 
                                 <StackPanel>
                                     <TextBlock Text="Completed"
                                                FontSize="11"
-                                               Foreground="#777184"/>
+                                               Foreground="{DynamicResource SecondaryText}"/>
 
                                     <TextBlock Text="{Binding Report.CompletedAppointments}"
                                                FontSize="22"
                                                FontWeight="Bold"
-                                               Foreground="#568B72"/>
+                                               Foreground="{DynamicResource StatusSuccessAccent}"/>
                                 </StackPanel>
 
                                 <StackPanel>
                                     <TextBlock Text="Cancelled"
                                                FontSize="11"
-                                               Foreground="#777184"/>
+                                               Foreground="{DynamicResource SecondaryText}"/>
 
                                     <TextBlock Text="{Binding Report.CancelledAppointments}"
                                                FontSize="22"
                                                FontWeight="Bold"
-                                               Foreground="#C58A45"/>
+                                               Foreground="{DynamicResource StatusWarningAccent}"/>
                                 </StackPanel>
 
                                 <StackPanel>
                                     <TextBlock Text="No-show"
                                                FontSize="11"
-                                               Foreground="#777184"/>
+                                               Foreground="{DynamicResource SecondaryText}"/>
 
                                     <TextBlock Text="{Binding Report.NoShowAppointments}"
                                                FontSize="22"
                                                FontWeight="Bold"
-                                               Foreground="#C45C65"/>
+                                               Foreground="{DynamicResource StatusErrorAccent}"/>
                                 </StackPanel>
 
                             </UniformGrid>
@@ -432,17 +418,17 @@
                         <TextBlock Text="Monthly Clinic Activity"
                                    FontSize="16"
                                    FontWeight="SemiBold"
-                                   Foreground="#29243B"
+                                   Foreground="{DynamicResource PrimaryText}"
                                    Margin="0,0,0,5"/>
 
                         <TextBlock Text="Comparison of registrations and recorded clinic activities by month."
                                    FontSize="12"
-                                   Foreground="#777184"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    TextWrapping="Wrap"
                                    Margin="0,0,0,12"/>
 
-                        <Border Background="#FFFFFF"
-                                BorderBrush="#EAE7F0"
+                        <Border Background="{DynamicResource SurfaceBackground}"
+                                BorderBrush="{DynamicResource Border}"
                                 BorderThickness="1"
                                 CornerRadius="10"
                                 Padding="16"

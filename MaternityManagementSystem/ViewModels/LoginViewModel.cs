@@ -37,24 +37,49 @@ public partial class LoginViewModel : ObservableObject
     [ObservableProperty]
     private string message = "Please sign in to continue.";
 
+    [ObservableProperty]
+    private bool isSigningIn;
+
+    [ObservableProperty]
+    private bool isMessageError;
+
+    public bool CanEditCredentials => !IsSigningIn;
+
+    public string SignInButtonText => IsSigningIn ? "Signing in..." : "Sign In";
+
+    partial void OnIsSigningInChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanEditCredentials));
+        OnPropertyChanged(nameof(SignInButtonText));
+    }
+
     [RelayCommand]
     private async Task SignInAsync(string password)
     {
         if (string.IsNullOrWhiteSpace(Username))
         {
             Message = "Please enter your username.";
+            IsMessageError = true;
             return;
         }
 
         if (string.IsNullOrEmpty(password))
         {
             Message = "Please enter your password.";
+            IsMessageError = true;
             return;
         }
 
+        if (IsSigningIn)
+        {
+            return;
+        }
+
+        IsSigningIn = true;
         try
         {
             Message = "Signing in...";
+            IsMessageError = false;
 
             var staff = await _authenticationService.AuthenticateAsync(
                 Username,
@@ -63,6 +88,7 @@ public partial class LoginViewModel : ObservableObject
             if (staff is null)
             {
                 Message = "Invalid username or password.";
+                IsMessageError = true;
                 return;
             }
 
@@ -75,6 +101,7 @@ public partial class LoginViewModel : ObservableObject
             _sessionService.StartSession(session);
 
             Message = "Login successful!";
+            IsMessageError = false;
             LoginSucceeded?.Invoke();
         }
         catch (Exception ex)
@@ -83,6 +110,11 @@ public partial class LoginViewModel : ObservableObject
             Debug.WriteLine(ex.ToString());
 
             Message = "Unable to sign in. Please try again.";
+            IsMessageError = true;
+        }
+        finally
+        {
+            IsSigningIn = false;
         }
     }
 }

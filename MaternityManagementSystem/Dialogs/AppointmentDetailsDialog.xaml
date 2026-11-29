@@ -18,15 +18,10 @@
 
         <local:UtcToPhilippineTimeConverter x:Key="PhilippineTimeConverter"/>
 
-        <SolidColorBrush x:Key="PrimaryBrush" Color="#6554C0"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#25243A"/>
-        <SolidColorBrush x:Key="MutedBrush" Color="#85849A"/>
-        <SolidColorBrush x:Key="BorderBrush" Color="#EAEAF1"/>
-
         <Style x:Key="SectionCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="BorderBrush" Value="#EAEAF1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="18"/>
             <Setter Property="Margin" Value="0,0,0,14"/>
@@ -34,22 +29,22 @@
 
         <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Foreground" Value="#85849A"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
             <Setter Property="Margin" Value="0,0,0,5"/>
         </Style>
 
         <Style x:Key="FieldValueStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#25243A"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
 
     </Window.Resources>
 
-    <Border Background="#FFF6F7FB"
+    <Border Background="{DynamicResource ContentBackground}"
             CornerRadius="16"
-            BorderBrush="#FFEAEAF1"
+            BorderBrush="{DynamicResource Border}"
             BorderThickness="1">
 
         <Grid>
@@ -62,10 +57,10 @@
             <!-- HEADER -->
 
             <Border Grid.Row="0"
-                    Background="White"
+                    Background="{DynamicResource SurfaceBackground}"
                     CornerRadius="16,16,0,0"
                     Padding="24,20"
-                    BorderBrush="#FFEAEAF1"
+                    BorderBrush="{DynamicResource Border}"
                     BorderThickness="0,0,0,1">
 
                 <Grid>
@@ -78,11 +73,11 @@
                         <TextBlock Text="Appointment Details"
                                    FontSize="21"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource TextBrush}"/>
+                                   Foreground="{DynamicResource PrimaryText}"/>
 
                         <TextBlock Text="Review the complete appointment record."
                                    FontSize="12"
-                                   Foreground="{StaticResource MutedBrush}"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    Margin="0,5,0,0"/>
                     </StackPanel>
 
@@ -90,7 +85,7 @@
                                Text="GOLDDIE"
                                FontSize="11"
                                FontWeight="Bold"
-                               Foreground="{StaticResource PrimaryBrush}"
+                               Foreground="{DynamicResource PrimaryAccent}"
                                VerticalAlignment="Center"/>
                 </Grid>
             </Border>
@@ -110,7 +105,7 @@
                             <TextBlock Text="PATIENT INFORMATION"
                                        FontSize="11"
                                        FontWeight="Bold"
-                                       Foreground="{StaticResource PrimaryBrush}"
+                                       Foreground="{DynamicResource PrimaryAccent}"
                                        Margin="0,0,0,16"/>
 
                             <Grid>
@@ -178,7 +173,7 @@
                             <TextBlock Text="APPOINTMENT INFORMATION"
                                        FontSize="11"
                                        FontWeight="Bold"
-                                       Foreground="{StaticResource PrimaryBrush}"
+                                       Foreground="{DynamicResource PrimaryAccent}"
                                        Margin="0,0,0,16"/>
 
                             <Grid>
@@ -240,7 +235,7 @@
                                 </StackPanel>
                             </Grid>
 
-                            <Border Background="#FFF8F7FC"
+                            <Border Background="{DynamicResource AccentSurface}"
                                     CornerRadius="8"
                                     Padding="12"
                                     Margin="0,16,0,0">
@@ -254,7 +249,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Background="#FFFFF5F5"
+                            <Border Background="{DynamicResource AccentSurface}"
                                     CornerRadius="8"
                                     Padding="12"
                                     Margin="0,12,0,0">
@@ -291,7 +286,7 @@
                             <TextBlock Text="PREGNANCY INFORMATION"
                                        FontSize="11"
                                        FontWeight="Bold"
-                                       Foreground="{StaticResource PrimaryBrush}"
+                                       Foreground="{DynamicResource PrimaryAccent}"
                                        Margin="0,0,0,16"/>
 
                             <Grid>
@@ -353,7 +348,7 @@
                             <TextBlock Text="RECORD INFORMATION"
                                        FontSize="11"
                                        FontWeight="Bold"
-                                       Foreground="{StaticResource PrimaryBrush}"
+                                       Foreground="{DynamicResource PrimaryAccent}"
                                        Margin="0,0,0,16"/>
 
                             <Grid>
@@ -391,18 +386,18 @@
             <!-- FOOTER -->
 
             <Border Grid.Row="2"
-                    Background="White"
+                    Background="{DynamicResource SurfaceBackground}"
                     CornerRadius="0,0,16,16"
                     Padding="24,16"
-                    BorderBrush="#FFEAEAF1"
+                    BorderBrush="{DynamicResource Border}"
                     BorderThickness="0,1,0,0">
 
                 <Button Content="Close"
                         Width="100"
                         Height="40"
                         HorizontalAlignment="Right"
-                        Background="{StaticResource PrimaryBrush}"
-                        Foreground="White"
+                        Background="{DynamicResource PrimaryButtonBackground}"
+                        Foreground="{DynamicResource PrimaryButtonForeground}"
                         BorderThickness="0"
                         FontSize="12"
                         FontWeight="SemiBold"

@@ -1,5 +1,6 @@
 ﻿
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.Sqlite;
 using MaternityManagementSystem.Models;
 using MaternityManagementSystem.Repositories;
 using MaternityManagementSystem.Services;
@@ -10,12 +11,38 @@ namespace MaternityManagementSystem.Tests;
 
 public class SystemSettingsViewModelTests
 {
+    private sealed class TemporaryDirectory : IDisposable
+    {
+        public string Path { get; }
+
+        private TemporaryDirectory(string path) => Path = path;
+
+        public static TemporaryDirectory Create()
+        {
+            string path = System.IO.Path.Combine(
+                System.IO.Path.GetTempPath(),
+                $"GoldiSettingsBackupTests_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(path);
+            return new TemporaryDirectory(path);
+        }
+
+        public void Dispose()
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(Path))
+            {
+                Directory.Delete(Path, recursive: true);
+            }
+        }
+    }
+
     private static async Task<(
         SystemSettingsViewModel ViewModel,
         RegionalSettingsService RegionalSettings,
         SessionService Session,
         TestDatabase Database)> CreateViewModelAsync(
-            IEnumerable<SystemSetting>? initialSettings = null)
+            IEnumerable<SystemSetting>? initialSettings = null,
+            bool includeBackupService = false)
     {
         var database = await TestDatabase.CreateAsync();
 
@@ -83,13 +110,42 @@ public class SystemSettingsViewModelTests
 
         var viewModel = new SystemSettingsViewModel(
             settingService,
-            regionalSettings);
+            regionalSettings,
+            includeBackupService
+                ? new DatabaseBackupService(authorizationService, database.Factory)
+                : null);
 
         return (
             viewModel,
             regionalSettings,
             sessionService,
             database);
+    }
+
+    [Fact]
+    public async Task CreateDatabaseBackupAsync_PreventsDuplicateRequestAndMaintainsBusyState()
+    {
+        var result = await CreateViewModelAsync(includeBackupService: true);
+        await using var database = result.Database;
+        using var destination = TemporaryDirectory.Create();
+
+        await using (var context = await database.Factory.CreateDbContextAsync())
+        {
+            await context.Database.ExecuteSqlRawAsync(
+                "CREATE TABLE __EFMigrationsHistory (MigrationId TEXT NOT NULL PRIMARY KEY, ProductVersion TEXT NOT NULL); " +
+                "INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion) VALUES ('test-migration', '10.0.14');");
+        }
+
+        Task firstRequest = result.ViewModel.CreateDatabaseBackupAsync(destination.Path);
+        Assert.True(result.ViewModel.IsCreatingBackup);
+        Task duplicateRequest = result.ViewModel.CreateDatabaseBackupAsync(destination.Path);
+
+        await Task.WhenAll(firstRequest, duplicateRequest);
+
+        Assert.False(result.ViewModel.IsCreatingBackup);
+        Assert.StartsWith("Backup completed:", result.ViewModel.BackupStatusMessage);
+        Assert.Single(Directory.GetFiles(destination.Path, "*.db"));
+        Assert.Single(Directory.GetFiles(destination.Path, "*.manifest.json"));
     }
 
     [Fact]

@@ -219,6 +219,7 @@
                         <Button Content="Save Vital Signs"
                                 Padding="18,8"
                                 IsEnabled="{Binding CanSave}"
+                                Style="{StaticResource GoldiPrimaryButtonStyle}"
                                 Click="SaveButton_Click"/>
                     </StackPanel>
 

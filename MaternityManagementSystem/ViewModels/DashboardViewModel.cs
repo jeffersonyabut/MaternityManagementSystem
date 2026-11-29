@@ -11,16 +11,13 @@ using LiveChartsCore.SkiaSharpView.Painting;
 using MaternityManagementSystem.Services;
 using MaternityManagementSystem.Themes;
 using SkiaSharp;
+using System.Windows.Media;
 
 namespace MaternityManagementSystem.ViewModels;
 
 public partial class DashboardViewModel : ObservableObject
 {
     private readonly IDashboardAnalyticsService _analyticsService;
-
-    private static readonly SKColor PrimaryPurple = new(121, 82, 179);
-    private static readonly SKColor LightPurple = new(167, 139, 202);
-    private static readonly SKColor SoftPurple = new(216, 201, 234);
 
     [ObservableProperty]
     private int totalPatients;
@@ -173,15 +170,9 @@ public partial class DashboardViewModel : ObservableObject
     {
         RegistrationSeries.Clear();
 
-        SKColor seriesColor = IsDarkMode
-            ? new SKColor(163, 163, 163)
-            : PrimaryPurple;
-        SKColor labelColor = IsDarkMode
-            ? new SKColor(163, 163, 163)
-            : new SKColor(119, 113, 132);
-        SKColor gridColor = IsDarkMode
-            ? new SKColor(48, 48, 48)
-            : new SKColor(234, 231, 240);
+        SKColor seriesColor = GetSkiaColor(AccentColorRole.PatientChart);
+        SKColor labelColor = GetSkiaColor(AccentColorRole.ChartLabel);
+        SKColor gridColor = GetSkiaColor(AccentColorRole.ChartGrid);
 
         RegistrationSeries.Add(new LineSeries<int>
         {
@@ -194,9 +185,11 @@ public partial class DashboardViewModel : ObservableObject
             {
                 StrokeThickness = 3
             },
-            Fill = new SolidColorPaint(IsDarkMode
-                ? new SKColor(163, 163, 163, 30)
-                : new SKColor(121, 82, 179, 30)),
+            Fill = new SolidColorPaint(new SKColor(
+                seriesColor.Red,
+                seriesColor.Green,
+                seriesColor.Blue,
+                30)),
             GeometrySize = 10,
             GeometryFill = new SolidColorPaint(seriesColor),
             GeometryStroke = new SolidColorPaint(IsDarkMode
@@ -239,15 +232,9 @@ public partial class DashboardViewModel : ObservableObject
     {
         PrenatalVisitSeries.Clear();
 
-        SKColor seriesColor = IsDarkMode
-            ? new SKColor(163, 163, 163)
-            : PrimaryPurple;
-        SKColor labelColor = IsDarkMode
-            ? new SKColor(163, 163, 163)
-            : new SKColor(119, 113, 132);
-        SKColor gridColor = IsDarkMode
-            ? new SKColor(48, 48, 48)
-            : new SKColor(234, 231, 240);
+        SKColor seriesColor = GetSkiaColor(AccentColorRole.PrenatalChart);
+        SKColor labelColor = GetSkiaColor(AccentColorRole.ChartLabel);
+        SKColor gridColor = GetSkiaColor(AccentColorRole.ChartGrid);
 
         PrenatalVisitSeries.Add(new ColumnSeries<int>
         {
@@ -294,23 +281,14 @@ public partial class DashboardViewModel : ObservableObject
     {
         AppointmentStatusSeries.Clear();
 
-        var statuses = IsDarkMode
-            ? new[]
-            {
-                new { Name = "Scheduled", Color = new SKColor(163, 163, 163) },
-                new { Name = "Confirmed", Color = new SKColor(212, 212, 212) },
-                new { Name = "Completed", Color = new SKColor(138, 138, 138) },
-                new { Name = "Cancelled", Color = new SKColor(184, 184, 184) },
-                new { Name = "No-show", Color = new SKColor(115, 115, 115) }
-            }
-            : new[]
-            {
-                new { Name = "Scheduled", Color = PrimaryPurple },
-                new { Name = "Confirmed", Color = LightPurple },
-                new { Name = "Completed", Color = SoftPurple },
-                new { Name = "Cancelled", Color = new SKColor(180, 160, 195) },
-                new { Name = "No-show", Color = new SKColor(205, 145, 145) }
-            };
+        var statuses = new[]
+        {
+            (Name: "Scheduled", Accent: AccentColorRole.AppointmentScheduled),
+            (Name: "Confirmed", Accent: AccentColorRole.AppointmentConfirmed),
+            (Name: "Completed", Accent: AccentColorRole.AppointmentCompleted),
+            (Name: "Cancelled", Accent: AccentColorRole.AppointmentCancelled),
+            (Name: "No-show", Accent: AccentColorRole.AppointmentNoShow)
+        };
 
         foreach (var status in statuses)
         {
@@ -325,7 +303,7 @@ public partial class DashboardViewModel : ObservableObject
                 IsVisibleAtLegend = true,
                 InnerRadius = 65,
                 Pushout = 2,
-                Fill = new SolidColorPaint(status.Color),
+                Fill = new SolidColorPaint(GetSkiaColor(status.Accent)),
                 Stroke = new SolidColorPaint(IsDarkMode
                     ? new SKColor(20, 20, 20)
                     : SKColors.White)
@@ -347,5 +325,14 @@ public partial class DashboardViewModel : ObservableObject
         {
             collection.Add(item);
         }
+    }
+
+    private SKColor GetSkiaColor(AccentColorRole role)
+    {
+        Color color = AccentColorCatalog.GetColor(
+            role,
+            IsDarkMode ? EffectiveTheme.Dark : EffectiveTheme.Light);
+
+        return new SKColor(color.R, color.G, color.B, color.A);
     }
 }

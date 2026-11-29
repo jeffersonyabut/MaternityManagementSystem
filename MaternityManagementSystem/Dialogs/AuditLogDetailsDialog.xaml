@@ -8,19 +8,15 @@
         MinHeight="600"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResize"
-        Background="#F6F7FB"
+        Background="{DynamicResource ContentBackground}"
         ShowInTaskbar="False">
 
     <Window.Resources>
-        <SolidColorBrush x:Key="PrimaryBrush" Color="#6554C0"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#25243A"/>
-        <SolidColorBrush x:Key="MutedBrush" Color="#85849A"/>
-        <SolidColorBrush x:Key="BorderBrush" Color="#EAEAF1"/>
 
         <Style x:Key="SectionCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="BorderBrush" Value="#EAEAF1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="18"/>
         </Style>
@@ -28,12 +24,12 @@
         <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="10"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#85849A"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
         </Style>
 
         <Style x:Key="FieldValueStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Foreground" Value="#25243A"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
     </Window.Resources>
@@ -47,8 +43,8 @@
 
         <!-- HEADER -->
         <Border Grid.Row="0"
-                Background="White"
-                BorderBrush="#EAEAF1"
+                Background="{DynamicResource SurfaceBackground}"
+                BorderBrush="{DynamicResource Border}"
                 BorderThickness="0,0,0,1"
                 Padding="24,20">
 
@@ -56,11 +52,11 @@
                 <TextBlock Text="Activity Details"
                            FontSize="21"
                            FontWeight="Bold"
-                           Foreground="{StaticResource TextBrush}"/>
+                           Foreground="{DynamicResource PrimaryText}"/>
 
                 <TextBlock Text="Review the complete details of this recorded system activity."
                            FontSize="12"
-                           Foreground="{StaticResource MutedBrush}"
+                           Foreground="{DynamicResource SecondaryText}"
                            Margin="0,6,0,0"/>
             </StackPanel>
         </Border>
@@ -84,12 +80,12 @@
                         <TextBlock x:Name="ActionText"
                                    FontSize="22"
                                    FontWeight="Bold"
-                                   Foreground="#6554C0"
+                                   Foreground="{DynamicResource PrimaryAccent}"
                                    TextWrapping="Wrap"/>
 
                         <TextBlock x:Name="TimestampText"
                                    FontSize="12"
-                                   Foreground="{StaticResource MutedBrush}"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    Margin="0,8,0,0"/>
                     </StackPanel>
                 </Border>
@@ -102,7 +98,7 @@
                         <TextBlock Text="RECORD INFORMATION"
                                    FontSize="11"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource PrimaryBrush}"
+                                   Foreground="{DynamicResource PrimaryAccent}"
                                    Margin="0,0,0,18"/>
 
                         <Grid>
@@ -173,7 +169,7 @@
                         <TextBlock Text="ACTIVITY DETAILS"
                                    FontSize="11"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource PrimaryBrush}"
+                                   Foreground="{DynamicResource PrimaryAccent}"
                                    Margin="0,0,0,12"/>
 
                         <TextBlock x:Name="DetailsText"
@@ -191,7 +187,7 @@
                         <TextBlock Text="REASON"
                                    FontSize="11"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource PrimaryBrush}"
+                                   Foreground="{DynamicResource PrimaryAccent}"
                                    Margin="0,0,0,12"/>
 
                         <TextBlock x:Name="ReasonText"
@@ -205,8 +201,8 @@
 
         <!-- FOOTER -->
         <Border Grid.Row="2"
-                Background="White"
-                BorderBrush="#EAEAF1"
+                Background="{DynamicResource SurfaceBackground}"
+                BorderBrush="{DynamicResource Border}"
                 BorderThickness="0,1,0,0"
                 Padding="24,14">
 
@@ -214,15 +210,15 @@
                 <TextBlock Text="READ-ONLY AUDIT RECORD"
                            FontSize="10"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource MutedBrush}"
+                           Foreground="{DynamicResource SecondaryText}"
                            VerticalAlignment="Center"/>
 
                 <Button Content="Close"
                         Width="100"
                         Height="36"
                         HorizontalAlignment="Right"
-                        Background="#6554C0"
-                        Foreground="White"
+                        Background="{DynamicResource PrimaryButtonBackground}"
+                        Foreground="{DynamicResource PrimaryButtonForeground}"
                         BorderThickness="0"
                         FontWeight="SemiBold"
                         Cursor="Hand"

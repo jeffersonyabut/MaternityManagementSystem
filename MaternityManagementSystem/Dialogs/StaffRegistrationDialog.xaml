@@ -18,9 +18,9 @@
             <Setter Property="MinHeight" Value="44"/>
             <Setter Property="Padding" Value="12,10"/>
             <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Foreground" Value="#FF171717"/>
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="#FFD1D5DB"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
@@ -30,15 +30,16 @@
             <Setter Property="MinHeight" Value="44"/>
             <Setter Property="Padding" Value="12,10"/>
             <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Foreground" Value="#FF171717"/>
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="#FFD1D5DB"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
 
         <Style x:Key="RegistrationButtonStyle"
-               TargetType="Button">
+               TargetType="Button"
+               BasedOn="{StaticResource GoldiSecondaryButtonStyle}">
             <Setter Property="MinWidth" Value="110"/>
             <Setter Property="MinHeight" Value="42"/>
             <Setter Property="Padding" Value="18,9"/>
@@ -46,25 +47,25 @@
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Background" Value="#FFF3F4F6"/>
-            <Setter Property="Foreground" Value="#FF374151"/>
+            <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
         </Style>
 
         <Style x:Key="FieldLabelStyle"
                TargetType="TextBlock">
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#FF374151"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
             <Setter Property="Margin" Value="0,0,0,7"/>
         </Style>
 
     </Window.Resources>
 
-    <Border Background="#FFFAFAFA"
+    <Border Background="{DynamicResource SurfaceBackground}"
             CornerRadius="16"
             Padding="28"
             BorderThickness="1"
-            BorderBrush="#FFE5E7EB">
+            BorderBrush="{DynamicResource Border}">
 
         <StackPanel>
 
@@ -72,14 +73,14 @@
             <Border Width="52"
                     Height="52"
                     CornerRadius="26"
-                    Background="#FFEDE9FE"
+                    Background="{DynamicResource AccentSurface}"
                     HorizontalAlignment="Left"
                     Margin="0,0,0,18">
 
                 <TextBlock Text="+"
                            FontSize="30"
                            FontWeight="Medium"
-                           Foreground="#FF6554C0"
+                           Foreground="{DynamicResource PrimaryAccent}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"/>
             </Border>
@@ -87,12 +88,12 @@
             <TextBlock Text="Create Staff Account"
                        FontSize="21"
                        FontWeight="SemiBold"
-                       Foreground="#FF171717"
+                       Foreground="{DynamicResource PrimaryText}"
                        Margin="0,0,0,7"/>
 
             <TextBlock Text="Add a new account to the clinic management system."
                        FontSize="13"
-                       Foreground="#FF6B7280"
+                       Foreground="{DynamicResource SecondaryText}"
                        TextWrapping="Wrap"
                        Margin="0,0,0,24"/>
 
@@ -126,7 +127,7 @@
 
             <TextBlock Text="Password must contain at least 8 characters."
                        FontSize="11"
-                       Foreground="#FF85849A"
+                       Foreground="{DynamicResource SecondaryText}"
                        Margin="0,0,0,17"/>
 
             <!-- Role -->
@@ -150,7 +151,7 @@
 
             <!-- Validation -->
             <TextBlock x:Name="ValidationText"
-                       Foreground="#FFDC2626"
+                       Foreground="{DynamicResource StatusErrorAccent}"
                        FontSize="12"
                        TextWrapping="Wrap"
                        Margin="0,0,0,18"
@@ -169,8 +170,8 @@
                 <Button x:Name="CreateButton"
                         Content="Create Account"
                         Style="{StaticResource RegistrationButtonStyle}"
-                        Background="#FF6554C0"
-                        Foreground="White"
+                        Background="{DynamicResource PrimaryButtonBackground}"
+                        Foreground="{DynamicResource PrimaryButtonForeground}"
                         IsDefault="True"/>
 
             </StackPanel>

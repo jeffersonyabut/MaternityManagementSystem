@@ -1,5 +1,7 @@
 
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Data.Sqlite;
 using MaternityManagementSystem.Data;
 using MaternityManagementSystem.Models;
@@ -9,17 +11,23 @@ namespace MaternityManagementSystem.Repositories;
 
 public class StaffRepository
 {
+    private const string FirstAdminReservationSettingKey =
+        "Internal.FirstAdminSetup.Reservation";
+
     private readonly IDbContextFactory<ClinicDbContext>? _contextFactory;
+    private readonly TimeProvider _timeProvider = TimeProvider.System;
 
     public StaffRepository()
     {
     }
 
     public StaffRepository(
-        IDbContextFactory<ClinicDbContext> contextFactory)
+        IDbContextFactory<ClinicDbContext> contextFactory,
+        TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(contextFactory);
         _contextFactory = contextFactory;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     private ClinicDbContext CreateDbContext()
@@ -94,51 +102,325 @@ public class StaffRepository
     }
 
 
-    public async Task<bool> TryCreateFirstAdminAsync(Staff admin)
+    public async Task<FirstAdminSetupStatus>
+        TryAcquireFirstAdminSetupReservationAsync(
+            string ownerToken,
+            TimeSpan leaseDuration)
+    {
+        if (!IsValidOwnerToken(ownerToken))
+        {
+            return FirstAdminSetupStatus.ReservationLostOrInvalid;
+        }
+
+        if (leaseDuration <= TimeSpan.Zero)
+        {
+            return FirstAdminSetupStatus.ReservationExpired;
+        }
+
+        await using var db = CreateDbContext();
+        await using var transaction =
+            await BeginImmediateSqliteTransactionAsync(db);
+
+        try
+        {
+            DateTimeOffset nowUtc = _timeProvider.GetUtcNow();
+            DateTimeOffset expiresAtUtc = nowUtc + leaseDuration;
+
+            if (await db.StaffMembers.AnyAsync())
+            {
+                await transaction.DatabaseTransaction.CommitAsync();
+                return FirstAdminSetupStatus.SetupAlreadyCompleted;
+            }
+
+            SystemSetting? reservation =
+                await db.SystemSettings.FirstOrDefaultAsync(setting =>
+                    setting.Key == FirstAdminReservationSettingKey);
+
+            if (reservation is null)
+            {
+                db.SystemSettings.Add(new SystemSetting
+                {
+                    Key = FirstAdminReservationSettingKey,
+                    Value = FormatReservation(ownerToken, expiresAtUtc),
+                    UpdatedAtUtc = nowUtc.UtcDateTime
+                });
+
+                await db.SaveChangesAsync();
+                await transaction.DatabaseTransaction.CommitAsync();
+                return FirstAdminSetupStatus.ReservationAcquired;
+            }
+
+            if (!TryParseReservation(
+                    reservation.Value,
+                    out _,
+                    out DateTimeOffset currentExpiration))
+            {
+                return FirstAdminSetupStatus.ReservationLostOrInvalid;
+            }
+
+            if (currentExpiration > nowUtc)
+            {
+                await transaction.DatabaseTransaction.CommitAsync();
+                return FirstAdminSetupStatus
+                    .ReservationAlreadyOwnedByAnotherProcess;
+            }
+
+            reservation.Value = FormatReservation(ownerToken, expiresAtUtc);
+            reservation.UpdatedAtUtc = nowUtc.UtcDateTime;
+
+            await db.SaveChangesAsync();
+            await transaction.DatabaseTransaction.CommitAsync();
+            return FirstAdminSetupStatus.ReservationAcquiredAfterExpiration;
+        }
+        catch
+        {
+            await transaction.DatabaseTransaction.RollbackAsync();
+            throw;
+        }
+    }
+
+    public async Task<FirstAdminSetupStatus>
+        RenewFirstAdminSetupReservationAsync(
+            string ownerToken,
+            TimeSpan leaseDuration)
+    {
+        if (!IsValidOwnerToken(ownerToken))
+        {
+            return FirstAdminSetupStatus.ReservationLostOrInvalid;
+        }
+
+        if (leaseDuration <= TimeSpan.Zero)
+        {
+            return FirstAdminSetupStatus.ReservationExpired;
+        }
+
+        await using var db = CreateDbContext();
+        await using var transaction =
+            await BeginImmediateSqliteTransactionAsync(db);
+
+        try
+        {
+            DateTimeOffset nowUtc = _timeProvider.GetUtcNow();
+            DateTimeOffset expiresAtUtc = nowUtc + leaseDuration;
+
+            if (await db.StaffMembers.AnyAsync())
+            {
+                await transaction.DatabaseTransaction.CommitAsync();
+                return FirstAdminSetupStatus.SetupAlreadyCompleted;
+            }
+
+            SystemSetting? reservation =
+                await db.SystemSettings.FirstOrDefaultAsync(setting =>
+                    setting.Key == FirstAdminReservationSettingKey);
+
+            if (reservation is null ||
+                !TryParseReservation(
+                    reservation.Value,
+                    out string currentOwnerToken,
+                    out DateTimeOffset currentExpiration) ||
+                !string.Equals(
+                    currentOwnerToken,
+                    ownerToken,
+                    StringComparison.Ordinal))
+            {
+                await transaction.DatabaseTransaction.CommitAsync();
+                return FirstAdminSetupStatus.ReservationLostOrInvalid;
+            }
+
+            if (currentExpiration <= nowUtc)
+            {
+                await transaction.DatabaseTransaction.CommitAsync();
+                return FirstAdminSetupStatus.ReservationExpired;
+            }
+
+            reservation.Value = FormatReservation(ownerToken, expiresAtUtc);
+            reservation.UpdatedAtUtc = nowUtc.UtcDateTime;
+            await db.SaveChangesAsync();
+            await transaction.DatabaseTransaction.CommitAsync();
+
+            return FirstAdminSetupStatus.ReservationRenewed;
+        }
+        catch
+        {
+            await transaction.DatabaseTransaction.RollbackAsync();
+            throw;
+        }
+    }
+
+    public async Task<FirstAdminSetupStatus>
+        ReleaseFirstAdminSetupReservationAsync(
+            string ownerToken)
+    {
+        if (!IsValidOwnerToken(ownerToken))
+        {
+            return FirstAdminSetupStatus.ReservationLostOrInvalid;
+        }
+
+        await using var db = CreateDbContext();
+        await using var transaction =
+            await BeginImmediateSqliteTransactionAsync(db);
+
+        try
+        {
+            DateTimeOffset nowUtc = _timeProvider.GetUtcNow();
+
+            if (await db.StaffMembers.AnyAsync())
+            {
+                await transaction.DatabaseTransaction.CommitAsync();
+                return FirstAdminSetupStatus.SetupAlreadyCompleted;
+            }
+
+            SystemSetting? reservation =
+                await db.SystemSettings.FirstOrDefaultAsync(setting =>
+                    setting.Key == FirstAdminReservationSettingKey);
+
+            if (reservation is null ||
+                !TryParseReservation(
+                    reservation.Value,
+                    out string currentOwnerToken,
+                    out DateTimeOffset currentExpiration) ||
+                !string.Equals(
+                    currentOwnerToken,
+                    ownerToken,
+                    StringComparison.Ordinal))
+            {
+                await transaction.DatabaseTransaction.CommitAsync();
+                return FirstAdminSetupStatus.ReservationLostOrInvalid;
+            }
+
+            db.SystemSettings.Remove(reservation);
+            await db.SaveChangesAsync();
+            await transaction.DatabaseTransaction.CommitAsync();
+
+            return currentExpiration <= nowUtc
+                ? FirstAdminSetupStatus.ReservationExpired
+                : FirstAdminSetupStatus.ReservationReleased;
+        }
+        catch
+        {
+            await transaction.DatabaseTransaction.RollbackAsync();
+            throw;
+        }
+    }
+
+    public async Task<FirstAdminSetupStatus> TryCreateFirstAdminAsync(
+        Staff admin,
+        string reservationOwnerToken,
+        IReadOnlyDictionary<string, string> clinicProfile)
     {
         PrepareUsername(admin);
         ArgumentException.ThrowIfNullOrWhiteSpace(admin.PasswordHash);
+        ArgumentNullException.ThrowIfNull(clinicProfile);
 
-        // This operation is specifically for creating the first administrator.
+        if (!IsValidOwnerToken(reservationOwnerToken))
+        {
+            return FirstAdminSetupStatus.ReservationLostOrInvalid;
+        }
+
         admin.Role = StaffRoles.Admin;
         admin.IsActive = true;
 
         await using var db = CreateDbContext();
-
-        var connection =
-            (SqliteConnection)db.Database.GetDbConnection();
-
-        await connection.OpenAsync();
-
-        // Acquire the SQLite write reservation before checking for accounts.
-        await using var sqliteTransaction =
-            connection.BeginTransaction(deferred: false);
-
         await using var transaction =
-            await db.Database.UseTransactionAsync(sqliteTransaction)
-            ?? throw new InvalidOperationException(
-                "Could not initialize the database transaction.");
+            await BeginImmediateSqliteTransactionAsync(db);
 
         try
         {
-            // Another setup attempt may have already created an account.
-            if (await db.StaffMembers.AnyAsync())
+            DateTimeOffset nowUtc = _timeProvider.GetUtcNow();
+            SystemSetting? reservation =
+                await db.SystemSettings.FirstOrDefaultAsync(setting =>
+                    setting.Key == FirstAdminReservationSettingKey);
+
+            if (reservation is null ||
+                !TryParseReservation(
+                    reservation.Value,
+                    out string currentOwnerToken,
+                    out DateTimeOffset currentExpiration) ||
+                !string.Equals(
+                    currentOwnerToken,
+                    reservationOwnerToken,
+                    StringComparison.Ordinal))
             {
-                return false;
+                await transaction.DatabaseTransaction.CommitAsync();
+                return FirstAdminSetupStatus.ReservationLostOrInvalid;
             }
 
+            if (currentExpiration <= nowUtc)
+            {
+                await transaction.DatabaseTransaction.CommitAsync();
+                return FirstAdminSetupStatus.ReservationExpired;
+            }
+
+            // Keep the zero-staff rule authoritative even for a valid lease.
+            if (await db.StaffMembers.AnyAsync())
+            {
+                await transaction.DatabaseTransaction.CommitAsync();
+                return FirstAdminSetupStatus.SetupAlreadyCompleted;
+            }
+
+            IReadOnlyDictionary<string, string> validatedClinicProfile =
+                SystemSettingService.ValidateClinicProfile(clinicProfile);
+
             db.StaffMembers.Add(admin);
+            await db.SaveChangesAsync();
+
+            var auditLogs = new List<AuditLog>();
+            var createdSettings = new List<(SystemSetting Setting, AuditLog AuditLog)>();
+            foreach ((string key, string value) in validatedClinicProfile)
+            {
+                SystemSetting? existingSetting =
+                    await db.SystemSettings.FirstOrDefaultAsync(setting =>
+                        setting.Key == key);
+
+                bool isNew = existingSetting is null;
+                SystemSetting setting = existingSetting ?? new SystemSetting
+                {
+                    Key = key
+                };
+
+                setting.Value = value;
+                setting.UpdatedAtUtc = nowUtc.UtcDateTime;
+                setting.UpdatedByStaffId = admin.Id;
+                if (isNew)
+                {
+                    db.SystemSettings.Add(setting);
+                }
+
+                var auditLog = new AuditLog
+                {
+                    StaffId = admin.Id,
+                    Username = admin.Username,
+                    Action = isNew ? "Create" : "Update",
+                    EntityType = "SystemSetting",
+                    EntityId = isNew ? null : setting.Id,
+                    Details = isNew
+                        ? $"Created system setting '{key}' during initial setup."
+                        : $"Updated system setting '{key}' during initial setup.",
+                    OccurredAtUtc = nowUtc.UtcDateTime
+                };
+
+                auditLogs.Add(auditLog);
+                createdSettings.Add((setting, auditLog));
+            }
 
             await db.SaveChangesAsync();
 
-            await transaction.CommitAsync();
+            foreach ((SystemSetting setting, AuditLog auditLog) in createdSettings)
+            {
+                auditLog.EntityId = setting.Id;
+            }
 
-            return true;
+            db.AuditLogs.AddRange(auditLogs);
+            db.SystemSettings.Remove(reservation);
+            await db.SaveChangesAsync();
+            await transaction.DatabaseTransaction.CommitAsync();
+
+            return FirstAdminSetupStatus.InitialAdminCreated;
         }
         catch (DbUpdateException ex)
             when (IsUsernameUniqueConstraintViolation(ex))
         {
-            await transaction.RollbackAsync();
+            await transaction.DatabaseTransaction.RollbackAsync();
 
             throw new InvalidOperationException(
                 "This username is already taken.",
@@ -146,8 +428,97 @@ public class StaffRepository
         }
         catch
         {
-            await transaction.RollbackAsync();
+            await transaction.DatabaseTransaction.RollbackAsync();
             throw;
+        }
+    }
+
+    private static bool IsValidOwnerToken(string ownerToken)
+    {
+        return Guid.TryParseExact(ownerToken, "N", out _);
+    }
+
+    private static string FormatReservation(
+        string ownerToken,
+        DateTimeOffset expiresAtUtc)
+    {
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{ownerToken}|{expiresAtUtc.ToUnixTimeMilliseconds()}");
+    }
+
+    private static bool TryParseReservation(
+        string value,
+        out string ownerToken,
+        out DateTimeOffset expiresAtUtc)
+    {
+        ownerToken = string.Empty;
+        expiresAtUtc = default;
+
+        string[] parts = value.Split('|');
+        if (parts.Length != 2 ||
+            !IsValidOwnerToken(parts[0]) ||
+            !long.TryParse(
+                parts[1],
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out long expirationUnixMilliseconds))
+        {
+            return false;
+        }
+
+        try
+        {
+            expiresAtUtc =
+                DateTimeOffset.FromUnixTimeMilliseconds(
+                    expirationUnixMilliseconds);
+            ownerToken = parts[0];
+            return true;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return false;
+        }
+    }
+
+    private static async Task<ImmediateSqliteTransaction>
+        BeginImmediateSqliteTransactionAsync(ClinicDbContext db)
+    {
+        var connection =
+            (SqliteConnection)db.Database.GetDbConnection();
+        await connection.OpenAsync();
+
+        var sqliteTransaction = connection.BeginTransaction(deferred: false);
+
+        try
+        {
+            IDbContextTransaction transaction =
+                await db.Database.UseTransactionAsync(sqliteTransaction)
+                ?? throw new InvalidOperationException(
+                    "Could not initialize the database transaction.");
+
+            return new ImmediateSqliteTransaction(
+                sqliteTransaction,
+                transaction);
+        }
+        catch
+        {
+            await sqliteTransaction.DisposeAsync();
+            throw;
+        }
+    }
+
+    private sealed class ImmediateSqliteTransaction(
+        SqliteTransaction sqliteTransaction,
+        IDbContextTransaction databaseTransaction) : IAsyncDisposable
+    {
+        public IDbContextTransaction DatabaseTransaction =>
+            databaseTransaction;
+
+        public async ValueTask DisposeAsync()
+        {
+            await databaseTransaction.DisposeAsync();
+            await sqliteTransaction.DisposeAsync();
         }
     }
 

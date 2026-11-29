@@ -8,20 +8,17 @@
         x:Key="RegionalDateOnlyConverter"/>
     </UserControl.Resources>
 
-    <Grid Background="#F5F5FA">
+    <Grid Background="{DynamicResource ContentBackground}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="28">
 
                 <!-- Header -->
                 <StackPanel Margin="0,0,0,24">
 
-                    <Button Content="←  Back to Reports"
+                    <Button Style="{StaticResource GoldiSecondaryButtonStyle}" Content="←  Back to Reports"
                             HorizontalAlignment="Left"
                             Padding="14,8"
                             Margin="0,0,0,18"
-                            Background="White"
-                            Foreground="#7952B3"
-                            BorderBrush="#EAE7F0"
                             BorderThickness="1"
                             FontWeight="SemiBold"
                             Click="BackButton_Click"/>
@@ -29,24 +26,22 @@
                     <TextBlock Text="GOLDDIE · CLINIC MANAGEMENT"
                                FontSize="10"
                                FontWeight="SemiBold"
-                               Foreground="#7952B3"/>
+                               Foreground="{DynamicResource PrimaryText}"/>
 
                     <TextBlock Text="Individual Patient Record"
-                               FontSize="28"
-                               FontWeight="Bold"
-                               Foreground="#29243B"
+                               Style="{StaticResource GoldiPageTitleStyle}"
                                Margin="0,5,0,0"/>
 
                     <TextBlock Text="Select a registered patient to generate their complete individual record."
                                FontSize="13"
-                               Foreground="#777184"
+                               Foreground="{DynamicResource SecondaryText}"
                                TextWrapping="Wrap"
                                Margin="0,5,0,0"/>
                 </StackPanel>
 
                 <!-- Patient Search -->
-                <Border Background="White"
-                        BorderBrush="#EAE7F0"
+                <Border Background="{DynamicResource SurfaceBackground}"
+                        BorderBrush="{DynamicResource Border}"
                         BorderThickness="1"
                         CornerRadius="12"
                         Padding="18"
@@ -57,7 +52,7 @@
                         <TextBlock Text="Find Patient"
                                    FontSize="15"
                                    FontWeight="SemiBold"
-                                   Foreground="#29243B"
+                                   Foreground="{DynamicResource PrimaryText}"
                                    Margin="0,0,0,12"/>
 
                         <TextBox Padding="12,10"
@@ -68,14 +63,14 @@
 
                         <TextBlock Text="Search by patient number, name, or contact number."
                                    FontSize="11"
-                                   Foreground="#777184"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    Margin="2,7,0,0"/>
                     </StackPanel>
                 </Border>
 
                 <!-- Patient Selection -->
-                <Border Background="White"
-                        BorderBrush="#EAE7F0"
+                <Border Background="{DynamicResource SurfaceBackground}"
+                        BorderBrush="{DynamicResource Border}"
                         BorderThickness="1"
                         CornerRadius="12"
                         Padding="16">
@@ -94,11 +89,11 @@
                             <TextBlock Text="Registered Patients"
                                        FontSize="16"
                                        FontWeight="SemiBold"
-                                       Foreground="#29243B"/>
+                                       Foreground="{DynamicResource PrimaryText}"/>
 
                             <TextBlock Text="Select one patient from the list."
                                        FontSize="12"
-                                       Foreground="#777184"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        Margin="0,5,0,0"/>
                         </StackPanel>
 
@@ -161,7 +156,7 @@
                                        Text="{Binding StatusMessage}"
                                        VerticalAlignment="Center"
                                        TextWrapping="Wrap"
-                                       Foreground="#777184"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        Margin="0,0,12,0"/>
 
                             <StackPanel Grid.Column="1"
@@ -195,8 +190,8 @@
                 </Border>
 
                 <!-- Generate Report -->
-                <Border Background="White"
-                        BorderBrush="#EAE7F0"
+                <Border Background="{DynamicResource SurfaceBackground}"
+                        BorderBrush="{DynamicResource Border}"
                         BorderThickness="1"
                         CornerRadius="12"
                         Padding="18"
@@ -214,31 +209,28 @@
                             <TextBlock Text="Generate Patient Report"
                                        FontSize="15"
                                        FontWeight="SemiBold"
-                                       Foreground="#29243B"/>
+                                       Foreground="{DynamicResource PrimaryText}"/>
 
                             <TextBlock Text="Select a patient above to prepare their individual record."
                                        FontSize="12"
-                                       Foreground="#777184"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        TextWrapping="Wrap"
                                        Margin="0,5,12,0"/>
 
                             <TextBlock Text="{Binding ErrorMessage}"
                                        FontSize="12"
-                                       Foreground="#C62828"
+                                       Foreground="{DynamicResource StatusErrorAccent}"
                                        TextWrapping="Wrap"
                                        Margin="0,8,12,0"/>
 
                         </StackPanel>
 
-                        <Button Grid.Column="1"
+                        <Button Style="{StaticResource GoldiPrimaryButtonStyle}" Grid.Column="1"
                                 Content="Generate Report"
                                 Command="{Binding GenerateReportCommand}"
                                 IsEnabled="{Binding CanGenerateReport}"
                                 Padding="20,12"
-                                VerticalAlignment="Center"
-                                Background="#7952B3"
-                                Foreground="White"
-                                BorderThickness="0"/>
+                                VerticalAlignment="Center"/>
 
                     </Grid>
                 </Border>

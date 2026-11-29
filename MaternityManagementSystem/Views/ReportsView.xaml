@@ -5,8 +5,9 @@
     <UserControl.Resources>
         <Style x:Key="ReportCardButtonStyle"
                TargetType="{x:Type Button}">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="#EAE7F0"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="20"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -21,29 +22,41 @@
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="12"
                                 Padding="{TemplateBinding Padding}">
-                            <ContentPresenter/>
+                            <ContentPresenter x:Name="CardContent"/>
                         </Border>
 
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="CardBorder"
                                         Property="Background"
-                                        Value="#F7F3FC"/>
+                                        Value="{DynamicResource InteractiveSurfaceHover}"/>
                                 <Setter TargetName="CardBorder"
                                         Property="BorderBrush"
-                                        Value="#B99AD9"/>
+                                        Value="{DynamicResource Border}"/>
                             </Trigger>
 
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="CardBorder"
                                         Property="Background"
-                                        Value="#EEE6F7"/>
+                                        Value="{DynamicResource InteractiveSurfaceHover}"/>
+                            </Trigger>
+
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="CardBorder"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource FocusBorder}"/>
                             </Trigger>
 
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="CardBorder"
-                                        Property="Opacity"
-                                        Value="0.5"/>
+                                        Property="Background"
+                                        Value="{DynamicResource DisabledButtonBackground}"/>
+                                <Setter TargetName="CardBorder"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource DisabledButtonBackground}"/>
+                                <Setter TargetName="CardContent"
+                                        Property="TextElement.Foreground"
+                                        Value="{DynamicResource DisabledButtonForeground}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -52,7 +65,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Background="#F5F5FA">
+    <Grid Background="{DynamicResource ContentBackground}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="28">
 
@@ -61,23 +74,23 @@
                     <TextBlock Text="GOLDDIE · CLINIC MANAGEMENT"
                                FontSize="10"
                                FontWeight="SemiBold"
-                               Foreground="#7952B3"/>
+                               Foreground="{DynamicResource PrimaryAccent}"/>
 
                     <TextBlock Text="Reports"
                                FontSize="28"
                                FontWeight="Bold"
-                               Foreground="#29243B"
+                               Foreground="{DynamicResource PrimaryText}"
                                Margin="0,5,0,0"/>
 
                     <TextBlock Text="Generate, preview, and print clinic reports."
                                FontSize="13"
-                               Foreground="#777184"
+                               Foreground="{DynamicResource SecondaryText}"
                                Margin="0,5,0,0"/>
                 </StackPanel>
 
                 <!-- Report Introduction -->
-                <Border Background="White"
-                        BorderBrush="#EAE7F0"
+                <Border Background="{DynamicResource SurfaceBackground}"
+                        BorderBrush="{DynamicResource Border}"
                         BorderThickness="1"
                         CornerRadius="14"
                         Padding="24">
@@ -86,11 +99,11 @@
                         <TextBlock Text="Report Management"
                                    FontSize="18"
                                    FontWeight="SemiBold"
-                                   Foreground="#29243B"/>
+                                   Foreground="{DynamicResource PrimaryText}"/>
 
                         <TextBlock Text="Access organized clinic records and generate printable reports from your existing data."
                                    FontSize="13"
-                                   Foreground="#777184"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    TextWrapping="Wrap"
                                    Margin="0,8,0,0"/>
                     </StackPanel>
@@ -100,7 +113,7 @@
                 <TextBlock Text="Available Reports"
                            FontSize="17"
                            FontWeight="SemiBold"
-                           Foreground="#29243B"
+                           Foreground="{DynamicResource PrimaryText}"
                            Margin="0,28,0,14"/>
 
                 <UniformGrid Columns="2">
@@ -114,11 +127,11 @@
                             <TextBlock Text="Patient Master List"
                                        FontSize="15"
                                        FontWeight="SemiBold"
-                                       Foreground="#29243B"/>
+                                       Foreground="{DynamicResource PrimaryText}"/>
 
                             <TextBlock Text="View registered patients and their basic information."
                                        FontSize="12"
-                                       Foreground="#777184"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        TextWrapping="Wrap"
                                        Margin="0,7,0,0"/>
                         </StackPanel>
@@ -133,11 +146,11 @@
                             <TextBlock Text="Individual Patient Record"
                                        FontSize="15"
                                        FontWeight="SemiBold"
-                                       Foreground="#29243B"/>
+                                       Foreground="{DynamicResource PrimaryText}"/>
 
                             <TextBlock Text="View a patient's personal, pregnancy, and obstetric information."
                                        FontSize="12"
-                                       Foreground="#777184"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        TextWrapping="Wrap"
                                        Margin="0,7,0,0"/>
                         </StackPanel>
@@ -153,11 +166,11 @@
                             <TextBlock Text="Prenatal Care Report"
                                        FontSize="15"
                                        FontWeight="SemiBold"
-                                       Foreground="#29243B"/>
+                                       Foreground="{DynamicResource PrimaryText}"/>
 
                             <TextBlock Text="Review prenatal visits and recorded vital signs."
                                        FontSize="12"
-                                       Foreground="#777184"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        TextWrapping="Wrap"
                                        Margin="0,7,0,0"/>
                         </StackPanel>
@@ -172,11 +185,11 @@
                             <TextBlock Text="Laboratory Results Report"
                                        FontSize="15"
                                        FontWeight="SemiBold"
-                                       Foreground="#29243B"/>
+                                       Foreground="{DynamicResource PrimaryText}"/>
 
                             <TextBlock Text="Review recorded laboratory results and findings."
                                        FontSize="12"
-                                       Foreground="#777184"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        TextWrapping="Wrap"
                                        Margin="0,7,0,0"/>
                         </StackPanel>
@@ -191,11 +204,11 @@
                             <TextBlock Text="Appointment Report"
                                        FontSize="15"
                                        FontWeight="SemiBold"
-                                       Foreground="#29243B"/>
+                                       Foreground="{DynamicResource PrimaryText}"/>
 
                             <TextBlock Text="Review clinic schedules and appointment statuses."
                                        FontSize="12"
-                                       Foreground="#777184"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        TextWrapping="Wrap"
                                        Margin="0,7,0,0"/>
                         </StackPanel>
@@ -210,11 +223,11 @@
                             <TextBlock Text="Pregnancy Summary"
                                        FontSize="15"
                                        FontWeight="SemiBold"
-                                       Foreground="#29243B"/>
+                                       Foreground="{DynamicResource PrimaryText}"/>
 
                             <TextBlock Text="Review pregnancy records, outcomes, and obstetric history."
                                        FontSize="12"
-                                       Foreground="#777184"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        TextWrapping="Wrap"
                                        Margin="0,7,0,0"/>
                         </StackPanel>
@@ -229,11 +242,11 @@
                             <TextBlock Text="Clinic Activity Report"
                                        FontSize="15"
                                        FontWeight="SemiBold"
-                                       Foreground="#29243B"/>
+                                       Foreground="{DynamicResource PrimaryText}"/>
 
                             <TextBlock Text="View overall clinic activity, patient registrations, clinical services, and appointment statistics."
                                        FontSize="12"
-                                       Foreground="#777184"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        TextWrapping="Wrap"
                                        Margin="0,7,0,0"/>
                         </StackPanel>

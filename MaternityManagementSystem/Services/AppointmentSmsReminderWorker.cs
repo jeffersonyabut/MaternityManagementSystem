@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using MaternityManagementSystem.Data;
 
 namespace MaternityManagementSystem.Services;
 
@@ -9,25 +10,31 @@ public sealed class AppointmentSmsReminderWorker
 
     private readonly Func<CancellationToken, Task> _dispatchCycle;
     private readonly TimeSpan _interval;
+    private readonly DatabaseMaintenanceCoordinator _maintenanceCoordinator;
 
     public AppointmentSmsReminderWorker(
         AppointmentSmsReminderDispatchService dispatchService,
-        TimeSpan? interval = null)
+        TimeSpan? interval = null,
+        DatabaseMaintenanceCoordinator? maintenanceCoordinator = null)
         : this(
             cancellationToken => dispatchService.DispatchDueRemindersAsync(
                 cancellationToken: cancellationToken),
-            interval)
+            interval,
+            maintenanceCoordinator)
     {
         ArgumentNullException.ThrowIfNull(dispatchService);
     }
 
     public AppointmentSmsReminderWorker(
         Func<CancellationToken, Task> dispatchCycle,
-        TimeSpan? interval = null)
+        TimeSpan? interval = null,
+        DatabaseMaintenanceCoordinator? maintenanceCoordinator = null)
     {
         ArgumentNullException.ThrowIfNull(dispatchCycle);
         _dispatchCycle = dispatchCycle;
         _interval = interval ?? DefaultInterval;
+        _maintenanceCoordinator = maintenanceCoordinator ??
+            DatabaseMaintenanceCoordinator.Shared;
         if (_interval <= TimeSpan.Zero)
         {
             throw new ArgumentOutOfRangeException(nameof(interval));
@@ -40,11 +47,42 @@ public sealed class AppointmentSmsReminderWorker
         {
             try
             {
+                await _maintenanceCoordinator.WaitUntilAvailableAsync(
+                    cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (OperationCanceledException)
+            {
+                if (_maintenanceCoordinator.GetDiagnostics().ShuttingDown)
+                {
+                    break;
+                }
+
+                continue;
+            }
+            catch (DatabaseRecoveryRequiredException)
+            {
+                Debug.WriteLine(
+                    "Appointment reminder worker stopped because database recovery is required.");
+                break;
+            }
+
+            try
+            {
+                using var operation = _maintenanceCoordinator.EnterOperation(
+                    "Appointment SMS reminder dispatch cycle");
                 await _dispatchCycle(cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 break;
+            }
+            catch (DatabaseMaintenanceInProgressException)
+            {
+                continue;
             }
             catch (Exception)
             {

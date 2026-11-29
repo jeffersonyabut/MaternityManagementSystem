@@ -14,15 +14,11 @@
         ShowInTaskbar="False">
 
     <Window.Resources>
-        <SolidColorBrush x:Key="PrimaryBrush" Color="#6554C0"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#25243A"/>
-        <SolidColorBrush x:Key="MutedBrush" Color="#85849A"/>
-        <SolidColorBrush x:Key="BorderBrush" Color="#EAEAF1"/>
 
         <Style x:Key="SectionCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="BorderBrush" Value="#EAEAF1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="18"/>
             <Setter Property="Margin" Value="0,0,0,14"/>
@@ -30,7 +26,7 @@
 
         <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Foreground" Value="#85849A"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
             <Setter Property="Margin" Value="0,0,0,6"/>
         </Style>
 
@@ -39,9 +35,9 @@
             <Setter Property="Padding" Value="10,8"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="BorderBrush" Value="#E4E3EB"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
         </Style>
 
         <Style x:Key="FieldComboBoxStyle" TargetType="ComboBox">
@@ -49,15 +45,15 @@
             <Setter Property="Padding" Value="8,5"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="BorderBrush" Value="#E4E3EB"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
         </Style>
 
-        <Style x:Key="SecondaryButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="Foreground" Value="#55546A"/>
-            <Setter Property="BorderBrush" Value="#E4E3EB"/>
+        <Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource GoldiOutlinedButtonStyle}">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="15,9"/>
             <Setter Property="FontSize" Value="12"/>
@@ -66,9 +62,9 @@
         </Style>
     </Window.Resources>
 
-    <Border Background="#FFF6F7FB"
+    <Border Background="{DynamicResource ContentBackground}"
             CornerRadius="16"
-            BorderBrush="#FFEAEAF1"
+            BorderBrush="{DynamicResource Border}"
             BorderThickness="1">
 
         <Grid>
@@ -81,10 +77,10 @@
             <!-- HEADER -->
 
             <Border Grid.Row="0"
-                    Background="White"
+                    Background="{DynamicResource SurfaceBackground}"
                     CornerRadius="16,16,0,0"
                     Padding="24,20"
-                    BorderBrush="#FFEAEAF1"
+                    BorderBrush="{DynamicResource Border}"
                     BorderThickness="0,0,0,1">
 
                 <Grid>
@@ -97,11 +93,11 @@
                         <TextBlock Text="Manage Appointment"
                                    FontSize="21"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource TextBrush}"/>
+                                   Foreground="{DynamicResource PrimaryText}"/>
 
                         <TextBlock Text="Update appointment details, schedule, and status."
                                    FontSize="12"
-                                   Foreground="{StaticResource MutedBrush}"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    Margin="0,5,0,0"/>
                     </StackPanel>
 
@@ -109,7 +105,7 @@
                                Text="GOLDDIE"
                                FontSize="11"
                                FontWeight="Bold"
-                               Foreground="{StaticResource PrimaryBrush}"
+                               Foreground="{DynamicResource PrimaryAccent}"
                                VerticalAlignment="Center"/>
                 </Grid>
             </Border>
@@ -129,17 +125,17 @@
                             <TextBlock Text="PATIENT INFORMATION"
                                        FontSize="11"
                                        FontWeight="Bold"
-                                       Foreground="{StaticResource PrimaryBrush}"
+                                       Foreground="{DynamicResource PrimaryAccent}"
                                        Margin="0,0,0,14"/>
 
                             <TextBlock x:Name="PatientNameText"
                                        FontSize="15"
                                        FontWeight="Bold"
-                                       Foreground="{StaticResource TextBrush}"/>
+                                       Foreground="{DynamicResource PrimaryText}"/>
 
                             <TextBlock x:Name="PatientNumberText"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        Margin="0,5,0,0"/>
                         </StackPanel>
                     </Border>
@@ -151,7 +147,7 @@
                             <TextBlock Text="APPOINTMENT DETAILS"
                                        FontSize="11"
                                        FontWeight="Bold"
-                                       Foreground="{StaticResource PrimaryBrush}"
+                                       Foreground="{DynamicResource PrimaryAccent}"
                                        Margin="0,0,0,16"/>
 
                             <TextBlock Text="Appointment Date"
@@ -206,9 +202,9 @@
                                      TextWrapping="Wrap"
                                      AcceptsReturn="True"
                                      VerticalScrollBarVisibility="Auto"
-                                     BorderBrush="#E4E3EB"
+                                     BorderBrush="{DynamicResource InputBorder}"
                                      BorderThickness="1"
-                                     Background="White"/>
+                                     Background="{DynamicResource SurfaceBackground}"/>
                         </StackPanel>
                     </Border>
 
@@ -219,7 +215,7 @@
                             <TextBlock Text="APPOINTMENT STATUS"
                                        FontSize="11"
                                        FontWeight="Bold"
-                                       Foreground="{StaticResource PrimaryBrush}"
+                                       Foreground="{DynamicResource PrimaryAccent}"
                                        Margin="0,0,0,14"/>
 
                             <TextBlock Text="Current / New Status"
@@ -233,7 +229,7 @@
 
                     <!-- ACTION INFORMATION -->
 
-                    <Border Background="#FFF8F7FC"
+                    <Border Background="{DynamicResource AccentSurface}"
                             CornerRadius="10"
                             Padding="14"
                             Margin="0,0,0,14">
@@ -242,12 +238,12 @@
                             <TextBlock Text="IMPORTANT"
                                        FontSize="10"
                                        FontWeight="Bold"
-                                       Foreground="{StaticResource PrimaryBrush}"
+                                       Foreground="{DynamicResource PrimaryAccent}"
                                        Margin="0,0,0,6"/>
 
                             <TextBlock Text="Cancelling or archiving an appointment requires a reason. These actions are handled separately from saving ordinary appointment changes."
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
@@ -258,10 +254,10 @@
             <!-- FOOTER -->
 
             <Border Grid.Row="2"
-                    Background="White"
+                    Background="{DynamicResource SurfaceBackground}"
                     CornerRadius="0,0,16,16"
                     Padding="20,16"
-                    BorderBrush="#FFEAEAF1"
+                    BorderBrush="{DynamicResource Border}"
                     BorderThickness="0,1,0,0">
 
                 <Grid>
@@ -276,13 +272,13 @@
 
                         <Button Content="Cancel Appointment"
                                 Style="{StaticResource SecondaryButtonStyle}"
-                                Foreground="#C44958"
+                                Foreground="{DynamicResource StatusErrorAccent}"
                                 Margin="0,0,8,0"
                                 Click="CancelAppointment_Click"/>
 
                         <Button Content="Archive"
                                 Style="{StaticResource SecondaryButtonStyle}"
-                                Foreground="#77768B"
+                                Foreground="{DynamicResource SecondaryText}"
                                 Click="ArchiveAppointment_Click"/>
                     </WrapPanel>
 
@@ -301,12 +297,7 @@
                         <Button Content="Save Changes"
                                 Width="120"
                                 Height="38"
-                                Background="{StaticResource PrimaryBrush}"
-                                Foreground="White"
-                                BorderThickness="0"
-                                FontSize="12"
-                                FontWeight="SemiBold"
-                                Cursor="Hand"
+                                Style="{StaticResource GoldiPrimaryButtonStyle}"
                                 Click="SaveChanges_Click"/>
                     </StackPanel>
                 </Grid>

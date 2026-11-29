@@ -20,22 +20,12 @@ public partial class AppointmentReportView : UserControl
 {
     private readonly AppointmentReportViewModel _viewModel;
 
-    private const double PageWidth = 1056;
-    private const double PageHeight = 816;
-    private const double MarginSize = 40;
-    private const double ContentWidth = PageWidth - (MarginSize * 2);
-    private const double FooterTop = PageHeight - 42;
-    private const double ContentBottom = FooterTop - 18;
-
-
-    private static readonly Brush PrimaryBrush =
-        new SolidColorBrush(Color.FromRgb(121, 82, 179));
-
-    private static readonly Brush LightPurpleBrush =
-        new SolidColorBrush(Color.FromRgb(245, 242, 250));
-
-    private static readonly Brush BorderBrush =
-        new SolidColorBrush(Color.FromRgb(225, 221, 233));
+    private const double PageWidth = ReportPrintComponents.LandscapePageWidth;
+    private const double PageHeight = ReportPrintComponents.LandscapePageHeight;
+    private const double MarginSize = ReportPrintComponents.LandscapeMargin;
+    private const double ContentWidth = ReportPrintComponents.LandscapeContentWidth;
+    private const double FooterTop = ReportPrintComponents.LandscapeFooterTop;
+    private const double ContentBottom = ReportPrintComponents.LandscapeContentBottom;
 
     public event Action? BackRequested;
 
@@ -89,122 +79,16 @@ public partial class AppointmentReportView : UserControl
                 clinicName,
                 app.RegionalSettings);
 
-            var viewer = new DocumentViewer
+            var previewWindow = new ReportPreviewWindow(
+                document,
+                "Appointment Report - Print Preview",
+                $"{clinicName} - Appointment Report",
+                PageOrientation.Landscape,
+                Window.GetWindow(this))
             {
-                Document = document,
-                Background = Brushes.White
-            };
-
-            var printButton = new Button
-            {
-                Content = "Print",
-                Padding = new Thickness(16, 8, 16, 8),
-                Margin = new Thickness(10),
-                Background = Brushes.DarkSlateBlue,
-                Foreground = Brushes.White,
-                FontWeight = FontWeights.SemiBold,
-                Cursor = Cursors.Hand
-            };
-
-            printButton.Click += (_, _) =>
-            {
-                var printDialog = new PrintDialog();
-
-                if (printDialog.ShowDialog() == true)
-                {
-                    printDialog.PrintDocument(
-                        document.DocumentPaginator,
-                        $"{clinicName} - Appointment Report");
-                }
-            };
-
-            var pdfButton = new Button
-            {
-                Content = "Save as PDF",
-                Padding = new Thickness(16, 8, 16, 8),
-                Margin = new Thickness(10),
-                Background = Brushes.White,
-                Foreground = Brushes.DarkSlateBlue,
-                BorderBrush = Brushes.DarkSlateBlue,
-                BorderThickness = new Thickness(1),
-                FontWeight = FontWeights.SemiBold,
-                Cursor = Cursors.Hand
-            };
-
-            pdfButton.Click += (_, _) =>
-            {
-                try
-                {
-                    var printServer = new LocalPrintServer();
-
-                    var pdfQueue = printServer.GetPrintQueue(
-                        "Microsoft Print to PDF");
-
-                    pdfQueue.Refresh();
-
-                    var printDialog = new PrintDialog
-                    {
-                        PrintQueue = pdfQueue
-                    };
-
-                    var printTicket = pdfQueue.DefaultPrintTicket
-                        ?? new PrintTicket();
-
-                    printTicket.PageMediaSize =
-                        new PageMediaSize(
-                            PageMediaSizeName.NorthAmericaLetter);
-
-                    printTicket.PageOrientation =
-                        PageOrientation.Landscape;
-
-                    printDialog.PrintTicket = printTicket;
-
-                    printDialog.PrintDocument(
-                        document.DocumentPaginator,
-                        $"{clinicName} - Appointment Report");
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(
-                        "Unable to export using Microsoft Print to PDF.\n\n" +
-                        "Make sure Microsoft Print to PDF is installed and enabled.\n\n" +
-                        ex.Message,
-                        "PDF Export Error",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Error);
-                }
-            };
-
-            var toolbar = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Right
-            };
-
-            toolbar.Children.Add(pdfButton);
-            toolbar.Children.Add(printButton);
-
-            var layout = new DockPanel();
-
-            DockPanel.SetDock(toolbar, Dock.Top);
-
-            layout.Children.Add(toolbar);
-            layout.Children.Add(viewer);
-
-            var owner = Window.GetWindow(this);
-
-            var previewWindow = new Window
-            {
-                Title = "Appointment Report - Print Preview",
-                Content = layout,
                 Width = 1100,
-                Height = 750,
-                WindowStartupLocation = owner is null
-                    ? WindowStartupLocation.CenterScreen
-                    : WindowStartupLocation.CenterOwner,
-                Owner = owner
+                Height = 750
             };
-
             previewWindow.ShowDialog();
         }
         catch (Exception ex)
@@ -239,7 +123,7 @@ public partial class AppointmentReportView : UserControl
             "END OF APPOINTMENT REPORT",
             11,
             FontWeights.Bold,
-            PrimaryBrush,
+            ReportPrintComponents.PrimaryTextBrush,
             TextAlignment.Center,
             25);
 
@@ -247,7 +131,7 @@ public partial class AppointmentReportView : UserControl
 
         for (var i = 0; i < pages.Count; i++)
         {
-            AddPageFooter(
+            ReportPrintComponents.AddPageFooter(
                 pages[i],
                 i + 1,
                 pages.Count,
@@ -261,80 +145,6 @@ public partial class AppointmentReportView : UserControl
         }
 
         return document;
-    }
-
-    private static void AddPageFooter(
-        FixedPage page,
-        int pageNumber,
-        int totalPages,
-        string clinicName)
-    {
-        var separator = new Border
-        {
-            Width = ContentWidth,
-            Height = 0.7,
-            Background = Brushes.LightGray
-        };
-
-        FixedPage.SetLeft(separator, MarginSize);
-        FixedPage.SetTop(separator, FooterTop);
-
-        page.Children.Add(separator);
-
-        AddTextToPage(
-            page,
-            clinicName,
-            MarginSize,
-            FooterTop + 5,
-            ContentWidth / 2,
-            18,
-            8,
-            Brushes.Gray,
-            FontWeights.Normal);
-
-        AddTextToPage(
-            page,
-            $"Page {pageNumber} of {totalPages}",
-            MarginSize + ContentWidth / 2,
-            FooterTop + 5,
-            ContentWidth / 2,
-            18,
-            8,
-            Brushes.Gray,
-            FontWeights.Normal,
-            TextAlignment.Right);
-    }
-
-    private static void AddTextToPage(
-        FixedPage page,
-        string text,
-        double left,
-        double top,
-        double width,
-        double height,
-        double fontSize,
-        Brush foreground,
-        FontWeight fontWeight,
-        TextAlignment alignment = TextAlignment.Left)
-    {
-        var textBlock = new TextBlock
-        {
-            Text = text,
-            Width = width,
-            Height = height,
-            FontFamily = new FontFamily("Arial"),
-            FontSize = fontSize,
-            FontWeight = fontWeight,
-            Foreground = foreground,
-            TextAlignment = alignment,
-            VerticalAlignment = VerticalAlignment.Center,
-            TextTrimming = TextTrimming.CharacterEllipsis
-        };
-
-        FixedPage.SetLeft(textBlock, left);
-        FixedPage.SetTop(textBlock, top);
-
-        page.Children.Add(textBlock);
     }
 
     private static string Display(string? value)
@@ -382,7 +192,10 @@ public partial class AppointmentReportView : UserControl
             166
         ];
 
-        private const double TableRowHeight = 42;
+        private const double CellFontSize = 7.5;
+        private const double CellHorizontalPadding = 8;
+        private const double CellVerticalPadding = 4;
+        private const double MinimumRowHeight = 24;
 
         public List<FixedPage> Pages { get; } = [];
 
@@ -407,49 +220,18 @@ public partial class AppointmentReportView : UserControl
 
         private void CreateNewPage()
         {
-            _currentPage = new FixedPage
-            {
-                Width = PageWidth,
-                Height = PageHeight,
-                Background = Brushes.White
-            };
+            _currentPage = ReportPrintComponents.CreateLandscapePage();
 
             Pages.Add(_currentPage);
 
-            AddTextToPage(
+            ReportPrintComponents.AddReportHeader(
                 _currentPage,
                 _clinicName,
-                MarginSize,
-                24,
-                ContentWidth,
-                18,
-                10,
-                PrimaryBrush,
-                FontWeights.Bold);
-
-            AddTextToPage(
-                _currentPage,
                 "APPOINTMENT REPORT",
-                MarginSize,
-                45,
-                ContentWidth,
-                25,
-                16,
-                Brushes.Black,
-                FontWeights.Bold);
-
-            AddTextToPage(
-                _currentPage,
                 $"Generated: {_regionalSettingsService.FormatDateTime(_report.GeneratedAtUtc)}",
-                MarginSize,
-                73,
-                ContentWidth,
-                18,
-                9,
-                Brushes.Gray,
-                FontWeights.Normal);
+                9);
 
-            _currentTop = 110;
+            _currentTop = ReportPrintComponents.LandscapeHeaderContentTop;
         }
 
         private void EnsureSpace(double requiredHeight)
@@ -470,7 +252,7 @@ public partial class AppointmentReportView : UserControl
         {
             EnsureSpace(height + 5);
 
-            AddTextToPage(
+            ReportPrintComponents.AddText(
                 _currentPage,
                 text,
                 MarginSize,
@@ -488,31 +270,7 @@ public partial class AppointmentReportView : UserControl
         private void AddSectionTitle(string title)
         {
             EnsureSpace(42);
-
-            var border = new Border
-            {
-                Width = ContentWidth,
-                Height = 30,
-                Background = LightPurpleBrush,
-                BorderBrush = BorderBrush,
-                BorderThickness = new Thickness(0.5),
-                Padding = new Thickness(8, 4, 8, 4),
-                Child = new TextBlock
-                {
-                    Text = title,
-                    FontFamily = new FontFamily("Arial"),
-                    FontSize = 11,
-                    FontWeight = FontWeights.Bold,
-                    Foreground = PrimaryBrush,
-                    VerticalAlignment = VerticalAlignment.Center
-                }
-            };
-
-            FixedPage.SetLeft(border, MarginSize);
-            FixedPage.SetTop(border, _currentTop);
-
-            _currentPage.Children.Add(border);
-
+            ReportPrintComponents.AddSectionHeading(_currentPage, title, MarginSize, _currentTop, ContentWidth);
             _currentTop += 38;
         }
 
@@ -560,6 +318,7 @@ public partial class AppointmentReportView : UserControl
 
         public void AddAppointments()
         {
+            EnsureSpace(98); // Keep section heading, table header, and at least one row together.
             AddSectionTitle("APPOINTMENT RECORDS");
 
             AddTableHeader();
@@ -570,7 +329,7 @@ public partial class AppointmentReportView : UserControl
                     "NO APPOINTMENTS FOUND",
                     13,
                     FontWeights.Bold,
-                    PrimaryBrush,
+                    ReportPrintComponents.PrimaryTextBrush,
                     TextAlignment.Center,
                     35);
 
@@ -579,15 +338,6 @@ public partial class AppointmentReportView : UserControl
 
             foreach (var appointment in _report.Appointments)
             {
-                if (_currentTop + TableRowHeight > ContentBottom)
-                {
-                    CreateNewPage();
-
-                    AddSectionTitle("APPOINTMENT RECORDS · CONTINUED");
-
-                    AddTableHeader();
-                }
-
                 var patient = appointment.Patient;
 
                 var patientName = patient is null
@@ -613,10 +363,65 @@ public partial class AppointmentReportView : UserControl
                     Display(appointment.Status)
                 };
 
-                AddTableRow(values, TableRowHeight);
+                AddMeasuredAppointment(values);
             }
 
             _currentTop += 14;
+        }
+
+        private void AddMeasuredAppointment(string[] values)
+        {
+            var rowHeight = Math.Max(MinimumRowHeight, values.Select((value, index) =>
+                ReportPrintComponents.MeasureWrappedTextHeight(value,
+                    ColumnWidths[index] - CellHorizontalPadding, CellFontSize, FontWeights.Normal)
+                + CellVerticalPadding).Max());
+            if (rowHeight <= ContentBottom - 180)
+            {
+                if (_currentTop + rowHeight > ContentBottom) StartAppointmentContinuation();
+                DrawAppointmentRow(values, rowHeight);
+                return;
+            }
+
+            var remaining = values.ToArray();
+            var continued = false;
+            while (remaining.Any(value => value.Length > 0))
+            {
+                if (continued || _currentTop + MinimumRowHeight > ContentBottom) StartAppointmentContinuation();
+                var chunkHeight = ContentBottom - _currentTop;
+                var chunks = new string[remaining.Length];
+                for (var i = 0; i < remaining.Length; i++)
+                {
+                    chunks[i] = remaining[i].Length == 0 ? string.Empty : ReportPrintComponents.TakeFittingTextPrefix(
+                        remaining[i], ColumnWidths[i] - CellHorizontalPadding,
+                        chunkHeight - CellVerticalPadding, CellFontSize, FontWeights.Normal);
+                    remaining[i] = remaining[i][chunks[i].Length..];
+                }
+                if (continued)
+                {
+                    chunks[0] = values[0] + " (continued)";
+                    chunks[1] = values[1]; chunks[2] = values[2]; chunks[3] = values[3];
+                }
+                var actualHeight = Math.Max(MinimumRowHeight, chunks.Select((value, index) =>
+                    ReportPrintComponents.MeasureWrappedTextHeight(value,
+                        ColumnWidths[index] - CellHorizontalPadding, CellFontSize, FontWeights.Normal)
+                    + CellVerticalPadding).Max());
+                DrawAppointmentRow(chunks, actualHeight);
+                continued = true;
+            }
+        }
+
+        private void StartAppointmentContinuation()
+        {
+            CreateNewPage();
+            EnsureSpace(98);
+            AddSectionTitle("APPOINTMENT RECORDS · CONTINUED");
+            AddTableHeader();
+        }
+
+        private void DrawAppointmentRow(string[] values, double height)
+        {
+            if (_currentTop + height > ContentBottom) StartAppointmentContinuation();
+            AddTableRow(values, height);
         }
 
         private void AddTable(
@@ -658,7 +463,7 @@ public partial class AppointmentReportView : UserControl
                     _currentTop,
                     columnWidths[i],
                     30,
-                    PrimaryBrush,
+                    ReportPrintComponents.PrimaryTextBrush,
                     Brushes.White,
                     true);
 
@@ -707,7 +512,7 @@ public partial class AppointmentReportView : UserControl
                     _currentTop,
                     ColumnWidths[i],
                     32,
-                    PrimaryBrush,
+                    ReportPrintComponents.PrimaryTextBrush,
                     Brushes.White,
                     true);
 
@@ -755,16 +560,13 @@ public partial class AppointmentReportView : UserControl
             {
                 Text = text,
                 FontFamily = new FontFamily("Arial"),
-                FontSize = isHeader ? 8 : 7.5,
-                FontWeight = isHeader
-                    ? FontWeights.Bold
-                    : FontWeights.Normal,
+                FontSize = isHeader ? 8 : CellFontSize,
+                FontWeight = isHeader ? FontWeights.Bold : FontWeights.Normal,
                 Foreground = foreground,
                 TextWrapping = TextWrapping.Wrap,
-                TextTrimming = TextTrimming.CharacterEllipsis,
+                TextTrimming = TextTrimming.None,
                 VerticalAlignment = VerticalAlignment.Center
             };
-
             var border = new Border
             {
                 Width = width,
@@ -775,10 +577,8 @@ public partial class AppointmentReportView : UserControl
                 Padding = new Thickness(4, 2, 4, 2),
                 Child = textBlock
             };
-
             FixedPage.SetLeft(border, left);
             FixedPage.SetTop(border, top);
-
             _currentPage.Children.Add(border);
         }
     }

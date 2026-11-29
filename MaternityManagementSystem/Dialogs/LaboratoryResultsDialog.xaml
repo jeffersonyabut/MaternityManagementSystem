@@ -19,11 +19,11 @@
         <converters:RegionalDateOnlyConverter x:Key="RegionalDateOnlyConverter"/>
     </Window.Resources>
 
-    <Border Background="#FFFAFAFA"
+    <Border Background="{DynamicResource SurfaceBackground}"
             CornerRadius="16"
             Padding="28"
             BorderThickness="1"
-            BorderBrush="#FFE5E7EB">
+            BorderBrush="{DynamicResource Border}">
 
         <Grid>
             <Grid.RowDefinitions>
@@ -39,11 +39,11 @@
                 <TextBlock Text="Laboratory Results"
                            FontSize="23"
                            FontWeight="SemiBold"
-                           Foreground="#FF171717"/>
+                           Foreground="{DynamicResource PrimaryText}"/>
 
                 <TextBlock Text="{Binding Patient.FirstName}"
                            FontSize="13"
-                           Foreground="#FF737373"
+                           Foreground="{DynamicResource SecondaryText}"
                            TextWrapping="Wrap"
                            Margin="0,6,0,0"/>
             </StackPanel>
@@ -55,7 +55,7 @@
                 <TextBlock Text="{Binding StatusMessage}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
-                           Foreground="#FF737373"
+                           Foreground="{DynamicResource SecondaryText}"
                            FontSize="13"
                            TextWrapping="Wrap"
                            TextAlignment="Center"
@@ -70,12 +70,12 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
 
-                                <Border BorderBrush="#FFE5E7EB"
+                                <Border BorderBrush="{DynamicResource Border}"
                                         BorderThickness="1"
                                         CornerRadius="10"
                                         Padding="16"
                                         Margin="0,0,0,14"
-                                        Background="#FFFFFFFF">
+                                        Background="{DynamicResource SurfaceBackground}">
 
                                     <StackPanel>
 
@@ -85,12 +85,12 @@
                                             <TextBlock Text="{Binding TestName}"
                                                        FontSize="15"
                                                        FontWeight="SemiBold"
-                                                       Foreground="#FF171717"
+                                                       Foreground="{DynamicResource PrimaryText}"
                                                        TextWrapping="Wrap"/>
 
                                             <TextBlock DockPanel.Dock="Right"
                                                        FontSize="12"
-                                                       Foreground="#FF737373"
+                                                       Foreground="{DynamicResource SecondaryText}"
                                                        Margin="12,0,0,0">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
@@ -116,7 +116,7 @@
 
                                         <!-- Requested Date -->
                                         <TextBlock FontSize="12"
-                                                   Foreground="#FF737373"
+                                                   Foreground="{DynamicResource SecondaryText}"
                                                    Margin="0,0,0,8">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
@@ -152,7 +152,7 @@
 
                                         <!-- Test Date -->
                                         <TextBlock FontSize="12"
-                                                   Foreground="#FF737373"
+                                                   Foreground="{DynamicResource SecondaryText}"
                                                    Margin="0,0,0,10">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
@@ -181,7 +181,7 @@
                                         <!-- Awaiting Result Message -->
                                         <TextBlock Text="Result not yet available"
                                                    FontSize="13"
-                                                   Foreground="#FF737373"
+                                                   Foreground="{DynamicResource SecondaryText}"
                                                    TextWrapping="Wrap"
                                                    Margin="0,0,0,12">
                                             <TextBlock.Style>
@@ -201,7 +201,7 @@
                                         <TextBlock Text="RESULT"
                                                    FontSize="10"
                                                    FontWeight="SemiBold"
-                                                   Foreground="#FF737373">
+                                                   Foreground="{DynamicResource SecondaryText}">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -217,7 +217,7 @@
 
                                         <TextBlock Text="{Binding Result}"
                                                    FontSize="14"
-                                                   Foreground="#FF374151"
+                                                   Foreground="{DynamicResource PrimaryText}"
                                                    TextWrapping="Wrap"
                                                    Margin="0,5,0,12">
                                             <TextBlock.Style>
@@ -236,7 +236,7 @@
                                         <!-- Unit -->
                                         <TextBlock Text="{Binding Unit, StringFormat=Unit: {0}}"
                                                    FontSize="12"
-                                                   Foreground="#FF737373"
+                                                   Foreground="{DynamicResource SecondaryText}"
                                                    TextWrapping="Wrap"
                                                    Margin="0,0,0,5">
                                             <TextBlock.Style>
@@ -255,7 +255,7 @@
                                         <!-- Reference Range -->
                                         <TextBlock Text="{Binding ReferenceRange, StringFormat=Reference Range: {0}}"
                                                    FontSize="12"
-                                                   Foreground="#FF737373"
+                                                   Foreground="{DynamicResource SecondaryText}"
                                                    TextWrapping="Wrap"
                                                    Margin="0,0,0,10">
                                             <TextBlock.Style>
@@ -272,7 +272,7 @@
                                         </TextBlock>
 
                                         <!-- Notes -->
-                                        <Border Background="#FFF9FAFB"
+                                        <Border Background="{DynamicResource AccentSurface}"
                                                 CornerRadius="7"
                                                 Padding="12">
 
@@ -280,11 +280,11 @@
                                                 <TextBlock Text="NOTES"
                                                            FontSize="10"
                                                            FontWeight="SemiBold"
-                                                           Foreground="#FF737373"/>
+                                                           Foreground="{DynamicResource SecondaryText}"/>
 
                                                 <TextBlock Text="{Binding Notes, TargetNullValue=No additional notes.}"
                                                            FontSize="12"
-                                                           Foreground="#FF374151"
+                                                           Foreground="{DynamicResource PrimaryText}"
                                                            TextWrapping="Wrap"
                                                            Margin="0,5,0,0"/>
                                             </StackPanel>
@@ -332,8 +332,8 @@
                         MinWidth="90"
                         MinHeight="40"
                         Padding="18,9"
-                        Background="#FFF3F4F6"
-                        Foreground="#FF374151"
+                        Background="{DynamicResource AccentSurface}"
+                        Foreground="{DynamicResource PrimaryText}"
                         BorderThickness="0"
                         FontWeight="SemiBold"
                         Cursor="Hand"

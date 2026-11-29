@@ -84,6 +84,22 @@ public sealed class ThemeService : IDisposable
             _preferenceStore.TrySave(_staffId.Value, preference);
     }
 
+    /// <summary>
+    /// Applies a theme choice before a staff account is authenticated without
+    /// saving it to the previously active staff member's preference.
+    /// </summary>
+    public void SetTemporaryPreference(ThemePreference preference)
+    {
+        if (!Enum.IsDefined(preference))
+        {
+            throw new ArgumentOutOfRangeException(nameof(preference));
+        }
+
+        _staffId = null;
+        Preference = preference;
+        ApplyPreference();
+    }
+
     public void Dispose()
     {
         if (_isDisposed)

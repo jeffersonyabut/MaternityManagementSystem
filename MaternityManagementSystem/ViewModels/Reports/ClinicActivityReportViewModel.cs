@@ -9,7 +9,9 @@ using LiveChartsCore.SkiaSharpView.Painting;
 using MaternityManagementSystem.Models.Reports;
 using MaternityManagementSystem.Services;
 using MaternityManagementSystem.Services.Reports;
+using MaternityManagementSystem.Themes;
 using SkiaSharp;
+using System.Windows.Media;
 
 namespace MaternityManagementSystem.ViewModels.Reports;
 
@@ -18,11 +20,7 @@ public partial class ClinicActivityReportViewModel : ObservableObject
     private readonly ClinicActivityReportService _reportService;
     private readonly RegionalSettingsService _regionalSettingsService;
 
-    private static readonly SKColor PrimaryPurple = new(121, 82, 179);
-    private static readonly SKColor LightPurple = new(167, 139, 202);
-    private static readonly SKColor SoftPurple = new(216, 201, 234);
-    private static readonly SKColor PalePurple = new(238, 231, 246);
-    private static readonly SKColor DarkPurple = new(91, 61, 137);
+    private EffectiveTheme _effectiveTheme = EffectiveTheme.Light;
 
     [ObservableProperty]
     private DateTime? startDate;
@@ -122,7 +120,7 @@ public partial class ClinicActivityReportViewModel : ObservableObject
         {
             Name = "Patient Registrations",
             Values = monthlyData.Select(x => x.PatientRegistrations).ToArray(),
-            Fill = new SolidColorPaint(PrimaryPurple),
+            Fill = new SolidColorPaint(GetSkiaColor(AccentColorRole.PatientChart)),
             Stroke = null,
             Padding = 5,
             Rx = 4,
@@ -133,7 +131,7 @@ public partial class ClinicActivityReportViewModel : ObservableObject
         {
             Name = "Pregnancy Records",
             Values = monthlyData.Select(x => x.PregnancyRecords).ToArray(),
-            Fill = new SolidColorPaint(LightPurple),
+            Fill = new SolidColorPaint(GetSkiaColor(AccentColorRole.ActivePregnancyMetric)),
             Stroke = null,
             Padding = 5,
             Rx = 4,
@@ -144,7 +142,7 @@ public partial class ClinicActivityReportViewModel : ObservableObject
         {
             Name = "Prenatal Visits",
             Values = monthlyData.Select(x => x.PrenatalVisits).ToArray(),
-            Fill = new SolidColorPaint(SoftPurple),
+            Fill = new SolidColorPaint(GetSkiaColor(AccentColorRole.PrenatalChart)),
             Stroke = null,
             Padding = 5,
             Rx = 4,
@@ -155,7 +153,7 @@ public partial class ClinicActivityReportViewModel : ObservableObject
         {
             Name = "Laboratory Records",
             Values = monthlyData.Select(x => x.LaboratoryResults).ToArray(),
-            Fill = new SolidColorPaint(PalePurple),
+            Fill = new SolidColorPaint(GetSkiaColor(AccentColorRole.AppointmentCompleted)),
             Stroke = null,
             Padding = 5,
             Rx = 4,
@@ -166,7 +164,7 @@ public partial class ClinicActivityReportViewModel : ObservableObject
         {
             Name = "Appointments",
             Values = monthlyData.Select(x => x.Appointments).ToArray(),
-            Fill = new SolidColorPaint(DarkPurple),
+            Fill = new SolidColorPaint(GetSkiaColor(AccentColorRole.AppointmentScheduled)),
             Stroke = null,
             Padding = 5,
             Rx = 4,
@@ -182,7 +180,7 @@ public partial class ClinicActivityReportViewModel : ObservableObject
                     .ToArray(),
 
                 LabelsPaint = new SolidColorPaint(
-                    new SKColor(119, 113, 132)),
+                    GetSkiaColor(AccentColorRole.ChartLabel)),
 
                 TextSize = 11,
                 SeparatorsPaint = null
@@ -196,17 +194,33 @@ public partial class ClinicActivityReportViewModel : ObservableObject
                 MinLimit = 0,
 
                 LabelsPaint = new SolidColorPaint(
-                    new SKColor(119, 113, 132)),
+                    GetSkiaColor(AccentColorRole.ChartLabel)),
 
                 TextSize = 11,
 
                 SeparatorsPaint = new SolidColorPaint(
-                    new SKColor(234, 231, 240))
+                    GetSkiaColor(AccentColorRole.ChartGrid))
                 {
                     StrokeThickness = 1
                 }
             }
         };
+    }
+
+    public void ApplyTheme(EffectiveTheme effectiveTheme)
+    {
+        _effectiveTheme = effectiveTheme;
+
+        if (Report is not null)
+        {
+            UpdateMonthlyActivityChart();
+        }
+    }
+
+    private SKColor GetSkiaColor(AccentColorRole role)
+    {
+        Color color = AccentColorCatalog.GetColor(role, _effectiveTheme);
+        return new SKColor(color.R, color.G, color.B, color.A);
     }
 
     [RelayCommand]

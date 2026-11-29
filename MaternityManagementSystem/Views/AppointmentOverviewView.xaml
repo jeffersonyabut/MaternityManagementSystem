@@ -7,24 +7,18 @@
         <converters:RegionalDateOnlyConverter
             x:Key="RegionalDateOnlyConverter"/>
 
-        <SolidColorBrush x:Key="PrimaryBrush" Color="#6554C0"/>
-        <SolidColorBrush x:Key="PageBrush" Color="#F6F7FB"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#25243A"/>
-        <SolidColorBrush x:Key="MutedBrush" Color="#85849A"/>
-        <SolidColorBrush x:Key="BorderBrush" Color="#EAEAF1"/>
-
         <Style x:Key="SummaryCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="CornerRadius" Value="12"/>
             <Setter Property="Padding" Value="20"/>
-            <Setter Property="BorderBrush" Value="#EAEAF1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
 
-        <Style x:Key="FilterButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="Foreground" Value="#55546A"/>
-            <Setter Property="BorderBrush" Value="#E4E3EB"/>
+        <Style x:Key="FilterButtonStyle" TargetType="Button" BasedOn="{StaticResource GoldiOutlinedButtonStyle}">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="14,9"/>
             <Setter Property="FontSize" Value="12"/>
@@ -32,11 +26,11 @@
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
 
-        <Style x:Key="AppointmentDataGridStyle" TargetType="DataGrid">
-            <Setter Property="Background" Value="White"/>
+        <Style x:Key="AppointmentDataGridStyle" TargetType="DataGrid" BasedOn="{StaticResource GoldiDataGridStyle}">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="RowHeight" Value="58"/>
-            <Setter Property="ColumnHeaderHeight" Value="44"/>
+            <Setter Property="RowHeight" Value="44"/>
+            <Setter Property="ColumnHeaderHeight" Value="40"/>
             <Setter Property="GridLinesVisibility" Value="None"/>
             <Setter Property="HeadersVisibility" Value="Column"/>
             <Setter Property="CanUserAddRows" Value="False"/>
@@ -46,44 +40,44 @@
             <Setter Property="SelectionMode" Value="Single"/>
             <Setter Property="SelectionUnit" Value="FullRow"/>
             <Setter Property="IsReadOnly" Value="True"/>
-            <Setter Property="HorizontalGridLinesBrush" Value="#F0F0F4"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Border}"/>
         </Style>
 
-        <Style TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#FAFAFC"/>
-            <Setter Property="Foreground" Value="#77768B"/>
+        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GoldiDataGridHeaderStyle}">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="14,0"/>
             <Setter Property="BorderThickness" Value="0,0,0,1"/>
-            <Setter Property="BorderBrush" Value="#EAEAF1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
         </Style>
 
-        <Style TargetType="DataGridCell">
+        <Style TargetType="DataGridCell" BasedOn="{StaticResource GoldiDataGridCellStyle}">
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="14,0"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Foreground" Value="#343348"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
         </Style>
 
-        <Style TargetType="DataGridRow">
-            <Setter Property="Background" Value="White"/>
+        <Style TargetType="DataGridRow" BasedOn="{StaticResource GoldiDataGridRowStyle}">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="BorderThickness" Value="0,0,0,1"/>
-            <Setter Property="BorderBrush" Value="#F0F0F4"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#F8F7FD"/>
+                    <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
                 </Trigger>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#F0EEFA"/>
-                    <Setter Property="Foreground" Value="#25243A"/>
+                    <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
 
     </UserControl.Resources>
 
-    <Grid Background="{StaticResource PageBrush}">
+    <Grid Background="{DynamicResource ContentBackground}">
 
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
@@ -102,18 +96,18 @@
                         <TextBlock Text="Appointment Management"
                                    FontSize="27"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource TextBrush}"/>
+                                   Foreground="{DynamicResource PrimaryText}"/>
 
                         <TextBlock Text="Manage, monitor, and organize clinic appointments."
                                    FontSize="13"
-                                   Foreground="{StaticResource MutedBrush}"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    Margin="0,7,0,0"/>
                     </StackPanel>
 
                     <Button Grid.Column="1"
                             Content="+  Schedule Appointment"
-                            Background="{StaticResource PrimaryBrush}"
-                            Foreground="White"
+                            Background="{DynamicResource PrimaryButtonBackground}"
+                            Foreground="{DynamicResource PrimaryButtonForeground}"
                             BorderThickness="0"
                             Padding="18,12"
                             FontWeight="SemiBold"
@@ -133,17 +127,17 @@
                             <TextBlock Text="TODAY'S APPOINTMENTS"
                                        FontSize="10"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding TodayCount}"
                                        FontSize="29"
                                        FontWeight="Bold"
-                                       Foreground="{StaticResource TextBrush}"
+                                       Foreground="{DynamicResource PrimaryText}"
                                        Margin="0,12,0,4"/>
 
                             <TextBlock Text="Scheduled for today"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
                         </StackPanel>
                     </Border>
 
@@ -153,17 +147,17 @@
                             <TextBlock Text="UPCOMING"
                                        FontSize="10"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding UpcomingCount}"
                                        FontSize="29"
                                        FontWeight="Bold"
-                                       Foreground="#6554C0"
+                                       Foreground="{DynamicResource PrimaryAccent}"
                                        Margin="0,12,0,4"/>
 
                             <TextBlock Text="Future appointments"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
                         </StackPanel>
                     </Border>
 
@@ -173,17 +167,17 @@
                             <TextBlock Text="COMPLETED"
                                        FontSize="10"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding CompletedCount}"
                                        FontSize="29"
                                        FontWeight="Bold"
-                                       Foreground="#24966B"
+                                       Foreground="{DynamicResource StatusSuccessAccent}"
                                        Margin="0,12,0,4"/>
 
                             <TextBlock Text="Completed appointments"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
                         </StackPanel>
                     </Border>
 
@@ -193,17 +187,17 @@
                             <TextBlock Text="CANCELLED"
                                        FontSize="10"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding CancelledCount}"
                                        FontSize="29"
                                        FontWeight="Bold"
-                                       Foreground="#D65A68"
+                                       Foreground="{DynamicResource StatusErrorAccent}"
                                        Margin="0,12,0,4"/>
 
                             <TextBlock Text="Cancelled appointments"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
                         </StackPanel>
                     </Border>
 
@@ -211,9 +205,9 @@
 
                 <!-- APPOINTMENT TABLE CONTAINER -->
 
-                <Border Background="White"
+                <Border Background="{DynamicResource SurfaceBackground}"
                         CornerRadius="12"
-                        BorderBrush="#EAEAF1"
+                        BorderBrush="{DynamicResource Border}"
                         BorderThickness="1">
 
                     <StackPanel>
@@ -230,11 +224,11 @@
                                 <TextBlock Text="Appointment Records"
                                            FontSize="17"
                                            FontWeight="Bold"
-                                           Foreground="{StaticResource TextBrush}"/>
+                                           Foreground="{DynamicResource PrimaryText}"/>
 
                                 <TextBlock Text="View and manage all scheduled appointments."
                                            FontSize="11"
-                                           Foreground="{StaticResource MutedBrush}"
+                                           Foreground="{DynamicResource SecondaryText}"
                                            Margin="0,5,0,0"/>
                             </StackPanel>
 
@@ -242,12 +236,12 @@
                                        Text="ALL APPOINTMENTS"
                                        FontSize="10"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource PrimaryBrush}"
+                                       Foreground="{DynamicResource PrimaryAccent}"
                                        VerticalAlignment="Center"/>
                         </Grid>
 
                         <Border Height="1"
-                                Background="#EAEAF1"/>
+                                Background="{DynamicResource Border}"/>
 
                         <!-- SEARCH AND FILTERS -->
 
@@ -263,9 +257,9 @@
                                      FontSize="12"
                                      Padding="12,9"
                                      VerticalContentAlignment="Center"
-                                     BorderBrush="#E4E3EB"
+                                     BorderBrush="{DynamicResource InputBorder}"
                                      BorderThickness="1"
-                                     Background="#FFFFFF"
+                                     Background="{DynamicResource SurfaceBackground}"
                                      ToolTip="Search patient or appointment purpose"
                                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
 
@@ -304,7 +298,7 @@
                                         <DataTemplate>
                                             <StackPanel VerticalAlignment="Center">
                                                 <TextBlock FontWeight="SemiBold"
-                                                           Foreground="#343348">
+                                                           Foreground="{DynamicResource PrimaryText}">
                                                     <Run Text="{Binding Patient.FirstName}"/>
                                                     <Run Text=" "/>
                                                     <Run Text="{Binding Patient.MiddleName}"/>
@@ -350,7 +344,7 @@
 
                         <!-- TABLE FOOTER -->
 
-                        <Border BorderBrush="#EAEAF1"
+                        <Border BorderBrush="{DynamicResource Border}"
                                 BorderThickness="0,1,0,0"
                                 Padding="22,15">
 
@@ -363,7 +357,7 @@
                                 <TextBlock Text="{Binding Appointments.Count,
                                     StringFormat='Showing {0} appointment(s)'}"
                                            FontSize="11"
-                                           Foreground="{StaticResource MutedBrush}"
+                                           Foreground="{DynamicResource SecondaryText}"
                                            VerticalAlignment="Center"/>
 
                                 <StackPanel Grid.Column="1"
@@ -376,8 +370,8 @@
                                             Click="ViewAppointment_Click"/>
 
                                     <Button Content="Manage"
-                                            Background="{StaticResource PrimaryBrush}"
-                                            Foreground="White"
+                                            Background="{DynamicResource PrimaryButtonBackground}"
+                                            Foreground="{DynamicResource PrimaryButtonForeground}"
                                             BorderThickness="0"
                                             Padding="16,9"
                                             FontSize="12"

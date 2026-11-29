@@ -5,28 +5,23 @@
              xmlns:models="clr-namespace:MaternityManagementSystem.Models">
 
     <UserControl.Resources>
-        <SolidColorBrush x:Key="PrimaryBrush" Color="#6554C0"/>
-        <SolidColorBrush x:Key="PageBrush" Color="#F6F7FB"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#25243A"/>
-        <SolidColorBrush x:Key="MutedBrush" Color="#85849A"/>
-        <SolidColorBrush x:Key="BorderBrush" Color="#EAEAF1"/>
 
         <local:DateOnlyDateTimeConverter x:Key="DateOnlyDateTimeConverter"/>
         <local:RegionalDateTimeConverter x:Key="RegionalDateTimeConverter"/>
 
         <Style x:Key="SummaryCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="CornerRadius" Value="12"/>
             <Setter Property="Padding" Value="16"/>
-            <Setter Property="BorderBrush" Value="#EAEAF1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
 
-        <Style x:Key="MonitoringDataGridStyle" TargetType="DataGrid">
-            <Setter Property="Background" Value="White"/>
+        <Style x:Key="MonitoringDataGridStyle" TargetType="DataGrid" BasedOn="{StaticResource GoldiDataGridStyle}">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="RowHeight" Value="48"/>
-            <Setter Property="ColumnHeaderHeight" Value="42"/>
+            <Setter Property="RowHeight" Value="44"/>
+            <Setter Property="ColumnHeaderHeight" Value="40"/>
             <Setter Property="GridLinesVisibility" Value="None"/>
             <Setter Property="HeadersVisibility" Value="Column"/>
             <Setter Property="CanUserAddRows" Value="False"/>
@@ -34,39 +29,39 @@
             <Setter Property="CanUserResizeRows" Value="False"/>
             <Setter Property="AutoGenerateColumns" Value="False"/>
             <Setter Property="IsReadOnly" Value="True"/>
-            <Setter Property="HorizontalGridLinesBrush" Value="#F0F0F4"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Border}"/>
         </Style>
 
-        <Style TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#FAFAFC"/>
-            <Setter Property="Foreground" Value="#77768B"/>
-            <Setter Property="FontSize" Value="11"/>
+        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GoldiDataGridHeaderStyle}">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
+            <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="12,0"/>
             <Setter Property="BorderThickness" Value="0,0,0,1"/>
-            <Setter Property="BorderBrush" Value="#EAEAF1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
         </Style>
 
-        <Style TargetType="DataGridCell">
+        <Style TargetType="DataGridCell" BasedOn="{StaticResource GoldiDataGridCellStyle}">
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="12,0"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Foreground" Value="#343348"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
         </Style>
 
-        <Style TargetType="DataGridRow">
-            <Setter Property="Background" Value="White"/>
+        <Style TargetType="DataGridRow" BasedOn="{StaticResource GoldiDataGridRowStyle}">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="BorderThickness" Value="0,0,0,1"/>
-            <Setter Property="BorderBrush" Value="#F0F0F4"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#F8F7FD"/>
+                    <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
 
-    <Grid Background="{StaticResource PageBrush}">
+    <Grid Background="{DynamicResource ContentBackground}">
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="28">
@@ -80,19 +75,19 @@
                         <TextBlock Text="SMS Reminder Monitoring"
                                    FontSize="27"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource TextBrush}"/>
+                                   Foreground="{DynamicResource PrimaryText}"/>
                         <TextBlock Text="Review locally recorded appointment reminder activity and status."
                                    FontSize="13"
-                                   Foreground="{StaticResource MutedBrush}"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    Margin="0,7,0,0"/>
                     </StackPanel>
 
                     <Button Grid.Column="1"
                             Content="Refresh"
                             Command="{Binding RefreshCommand}"
-                            Background="White"
-                            Foreground="#6554C0"
-                            BorderBrush="#6554C0"
+                            Background="{DynamicResource SurfaceBackground}"
+                            Foreground="{DynamicResource PrimaryAccent}"
+                            BorderBrush="{DynamicResource FocusBorder}"
                             BorderThickness="1"
                             Padding="18,8"
                             MinHeight="40"
@@ -102,14 +97,14 @@
                             VerticalAlignment="Center"/>
                 </Grid>
 
-                <Border Background="#F0EEFA"
-                        BorderBrush="#D9D3F0"
+                <Border Background="{DynamicResource AccentSurface}"
+                        BorderBrush="{DynamicResource Border}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="12"
                         Margin="0,0,0,16">
                     <TextBlock Text="ProviderAccepted means the SMS provider accepted the request. It does not confirm that the recipient received the message."
-                               Foreground="#4B4380"
+                               Foreground="{DynamicResource PrimaryAccent}"
                                FontSize="12"
                                TextWrapping="Wrap"/>
                 </Border>
@@ -133,12 +128,12 @@
                                     <TextBlock Text="{Binding Status}"
                                                FontSize="11"
                                                FontWeight="SemiBold"
-                                               Foreground="{StaticResource MutedBrush}"
+                                               Foreground="{DynamicResource SecondaryText}"
                                                TextWrapping="Wrap"/>
                                     <TextBlock Text="{Binding Count}"
                                                FontSize="25"
                                                FontWeight="Bold"
-                                               Foreground="{StaticResource TextBrush}"
+                                               Foreground="{DynamicResource PrimaryText}"
                                                Margin="0,7,0,0"/>
                                 </StackPanel>
                             </Border>
@@ -146,8 +141,8 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <Border Background="White"
-                        BorderBrush="#EAEAF1"
+                <Border Background="{DynamicResource SurfaceBackground}"
+                        BorderBrush="{DynamicResource Border}"
                         BorderThickness="1"
                         CornerRadius="12"
                         Padding="16"
@@ -168,7 +163,7 @@
                         <StackPanel Grid.Row="0" Grid.Column="0" Margin="4,0,10,12">
                             <TextBlock Text="Patient search"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        Margin="0,0,0,5"/>
                             <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                      MinHeight="38"
@@ -179,7 +174,7 @@
                         <StackPanel Grid.Row="0" Grid.Column="1" Margin="4,0,10,12">
                             <TextBlock Text="Status"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        Margin="0,0,0,5"/>
                             <ComboBox SelectedValuePath="Tag"
                                       SelectedValue="{Binding SelectedStatus, UpdateSourceTrigger=PropertyChanged}"
@@ -199,7 +194,7 @@
                         <StackPanel Grid.Row="0" Grid.Column="2" Margin="4,0,10,12">
                             <TextBlock Text="Reminder type"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        Margin="0,0,0,5"/>
                             <ComboBox SelectedValuePath="Tag"
                                       SelectedValue="{Binding SelectedReminderType, UpdateSourceTrigger=PropertyChanged}"
@@ -214,7 +209,7 @@
                         <StackPanel Grid.Row="0" Grid.Column="3" Margin="4,0,10,12">
                             <TextBlock Text="Appointment from"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        Margin="0,0,0,5"/>
                             <DatePicker SelectedDate="{Binding AppointmentDateFrom, Converter={StaticResource DateOnlyDateTimeConverter}, UpdateSourceTrigger=PropertyChanged}"
                                         MinHeight="38"/>
@@ -223,7 +218,7 @@
                         <StackPanel Grid.Row="0" Grid.Column="4" Margin="4,0,4,12">
                             <TextBlock Text="Appointment to"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        Margin="0,0,0,5"/>
                             <DatePicker SelectedDate="{Binding AppointmentDateTo, Converter={StaticResource DateOnlyDateTimeConverter}, UpdateSourceTrigger=PropertyChanged}"
                                         MinHeight="38"/>
@@ -241,8 +236,8 @@
                                     MinHeight="38"/>
                             <Button Content="Apply Filters"
                                     Command="{Binding ApplyFiltersCommand}"
-                                    Background="#6554C0"
-                                    Foreground="White"
+                                    Background="{DynamicResource PrimaryButtonBackground}"
+                                    Foreground="{DynamicResource PrimaryButtonForeground}"
                                     Padding="18,8"
                                     MinHeight="38"/>
                         </StackPanel>
@@ -264,8 +259,8 @@
                     </ProgressBar.Style>
                 </ProgressBar>
 
-                <Border Background="#FFF1F0"
-                        BorderBrush="#F0C7C3"
+                <Border Background="{DynamicResource ValidationErrorBackground}"
+                        BorderBrush="{DynamicResource Border}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="12"
@@ -284,7 +279,7 @@
                         </Style>
                     </Border.Style>
                     <TextBlock Text="{Binding ErrorMessage}"
-                               Foreground="#9D3029"
+                               Foreground="{DynamicResource StatusErrorAccent}"
                                TextWrapping="Wrap"/>
                 </Border>
 
@@ -316,7 +311,7 @@
                                         <TextBlock Text="{Binding AppointmentDate, StringFormat={}{0:dd/MM/yyyy}}"/>
                                         <TextBlock Text="{Binding AppointmentStartTime, StringFormat={}{0:hh:mm tt}}"
                                                    FontSize="11"
-                                                   Foreground="{StaticResource MutedBrush}"/>
+                                                   Foreground="{DynamicResource SecondaryText}"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -352,7 +347,7 @@
                     </Grid.ColumnDefinitions>
 
                     <TextBlock VerticalAlignment="Center"
-                               Foreground="{StaticResource MutedBrush}">
+                               Foreground="{DynamicResource SecondaryText}">
                         <Run Text="Page "/>
                         <Run Text="{Binding CurrentPageNumber}"/>
                         <Run Text=" of "/>

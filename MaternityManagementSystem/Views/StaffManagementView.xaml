@@ -4,25 +4,19 @@
 
     <UserControl.Resources>
 
-        <SolidColorBrush x:Key="PrimaryBrush" Color="#6554C0"/>
-        <SolidColorBrush x:Key="PageBrush" Color="#F6F7FB"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#25243A"/>
-        <SolidColorBrush x:Key="MutedBrush" Color="#85849A"/>
-        <SolidColorBrush x:Key="BorderBrush" Color="#EAEAF1"/>
-
         <Style x:Key="SummaryCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="CornerRadius" Value="12"/>
             <Setter Property="Padding" Value="20"/>
-            <Setter Property="BorderBrush" Value="#EAEAF1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
 
-        <Style x:Key="StaffDataGridStyle" TargetType="DataGrid">
-            <Setter Property="Background" Value="White"/>
+        <Style x:Key="StaffDataGridStyle" TargetType="DataGrid" BasedOn="{StaticResource GoldiDataGridStyle}">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="RowHeight" Value="58"/>
-            <Setter Property="ColumnHeaderHeight" Value="44"/>
+            <Setter Property="RowHeight" Value="44"/>
+            <Setter Property="ColumnHeaderHeight" Value="40"/>
             <Setter Property="GridLinesVisibility" Value="None"/>
             <Setter Property="HeadersVisibility" Value="Column"/>
             <Setter Property="CanUserAddRows" Value="False"/>
@@ -32,44 +26,44 @@
             <Setter Property="SelectionMode" Value="Single"/>
             <Setter Property="SelectionUnit" Value="FullRow"/>
             <Setter Property="IsReadOnly" Value="True"/>
-            <Setter Property="HorizontalGridLinesBrush" Value="#F0F0F4"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Border}"/>
         </Style>
 
-        <Style TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#FAFAFC"/>
-            <Setter Property="Foreground" Value="#77768B"/>
+        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GoldiDataGridHeaderStyle}">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="14,0"/>
             <Setter Property="BorderThickness" Value="0,0,0,1"/>
-            <Setter Property="BorderBrush" Value="#EAEAF1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
         </Style>
 
-        <Style TargetType="DataGridCell">
+        <Style TargetType="DataGridCell" BasedOn="{StaticResource GoldiDataGridCellStyle}">
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="14,0"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Foreground" Value="#343348"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
         </Style>
 
-        <Style TargetType="DataGridRow">
-            <Setter Property="Background" Value="White"/>
+        <Style TargetType="DataGridRow" BasedOn="{StaticResource GoldiDataGridRowStyle}">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="BorderThickness" Value="0,0,0,1"/>
-            <Setter Property="BorderBrush" Value="#F0F0F4"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#F8F7FD"/>
+                    <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
                 </Trigger>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#F0EEFA"/>
-                    <Setter Property="Foreground" Value="#25243A"/>
+                    <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
 
     </UserControl.Resources>
 
-    <Grid Background="{StaticResource PageBrush}">
+    <Grid Background="{DynamicResource ContentBackground}">
 
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
@@ -88,11 +82,11 @@
                         <TextBlock Text="Staff Management"
                                    FontSize="27"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource TextBrush}"/>
+                                   Foreground="{DynamicResource PrimaryText}"/>
 
                         <TextBlock Text="Manage clinic staff accounts, roles, and access status."
                                    FontSize="13"
-                                   Foreground="{StaticResource MutedBrush}"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    Margin="0,7,0,0"/>
                     </StackPanel>
 
@@ -101,9 +95,9 @@
                                 VerticalAlignment="Center">
 
                         <Button Content="Edit Selected"
-                                Background="White"
-                                Foreground="#6554C0"
-                                BorderBrush="#6554C0"
+                                Background="{DynamicResource SurfaceBackground}"
+                                Foreground="{DynamicResource PrimaryAccent}"
+                                BorderBrush="{DynamicResource FocusBorder}"
                                 BorderThickness="1"
                                 Padding="18,8"
                                 MinHeight="40"
@@ -114,9 +108,9 @@
                                 Click="EditStaffButton_Click"/>
 
                         <Button Content="Change Status"
-                                Background="White"
-                                Foreground="#D65A68"
-                                BorderBrush="#D65A68"
+                                Background="{DynamicResource SurfaceBackground}"
+                                Foreground="{DynamicResource StatusErrorAccent}"
+                                BorderBrush="{DynamicResource StatusErrorAccent}"
                                 BorderThickness="1"
                                 Padding="18,8"
                                 MinHeight="40"
@@ -127,9 +121,9 @@
                                 Click="ChangeStaffStatusButton_Click"/>
 
                         <Button Content="Reset Password"
-                                Background="White"
-                                Foreground="#D18B35"
-                                BorderBrush="#D18B35"
+                                Background="{DynamicResource SurfaceBackground}"
+                                Foreground="{DynamicResource StatusWarningAccent}"
+                                BorderBrush="{DynamicResource StatusWarningAccent}"
                                 BorderThickness="1"
                                 Padding="18,8"
                                 MinHeight="40"
@@ -140,8 +134,8 @@
                                 Click="ResetStaffPasswordButton_Click"/>
                         
                         <Button Content="+  Add Staff Account"
-                                Background="{StaticResource PrimaryBrush}"
-                                Foreground="White"
+                                Background="{DynamicResource PrimaryButtonBackground}"
+                                Foreground="{DynamicResource PrimaryButtonForeground}"
                                 BorderThickness="0"
                                 Padding="18,8"
                                 MinHeight="40"
@@ -164,17 +158,17 @@
                             <TextBlock Text="TOTAL ACCOUNTS"
                                        FontSize="10"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding TotalStaffCount}"
                                        FontSize="29"
                                        FontWeight="Bold"
-                                       Foreground="{StaticResource TextBrush}"
+                                       Foreground="{DynamicResource PrimaryText}"
                                        Margin="0,12,0,4"/>
 
                             <TextBlock Text="Registered accounts"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
                         </StackPanel>
                     </Border>
 
@@ -184,17 +178,17 @@
                             <TextBlock Text="ACTIVE ACCOUNTS"
                                        FontSize="10"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding ActiveStaffCount}"
                                        FontSize="29"
                                        FontWeight="Bold"
-                                       Foreground="#24966B"
+                                       Foreground="{DynamicResource StatusSuccessAccent}"
                                        Margin="0,12,0,4"/>
 
                             <TextBlock Text="Currently active"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
                         </StackPanel>
                     </Border>
 
@@ -204,17 +198,17 @@
                             <TextBlock Text="INACTIVE ACCOUNTS"
                                        FontSize="10"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding InactiveStaffCount}"
                                        FontSize="29"
                                        FontWeight="Bold"
-                                       Foreground="#D65A68"
+                                       Foreground="{DynamicResource StatusErrorAccent}"
                                        Margin="0,12,0,4"/>
 
                             <TextBlock Text="Deactivated accounts"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
                         </StackPanel>
                     </Border>
 
@@ -224,17 +218,17 @@
                             <TextBlock Text="ADMINISTRATORS"
                                        FontSize="10"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding AdminCount}"
                                        FontSize="29"
                                        FontWeight="Bold"
-                                       Foreground="#6554C0"
+                                       Foreground="{DynamicResource PrimaryAccent}"
                                        Margin="0,12,0,4"/>
 
                             <TextBlock Text="Administrator accounts"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
                         </StackPanel>
                     </Border>
 
@@ -242,9 +236,9 @@
 
                 <!-- STAFF TABLE -->
 
-                <Border Background="White"
+                <Border Background="{DynamicResource SurfaceBackground}"
                         CornerRadius="12"
-                        BorderBrush="#EAEAF1"
+                        BorderBrush="{DynamicResource Border}"
                         BorderThickness="1">
 
                     <StackPanel>
@@ -259,11 +253,11 @@
                                 <TextBlock Text="Staff Accounts"
                                            FontSize="17"
                                            FontWeight="Bold"
-                                           Foreground="{StaticResource TextBrush}"/>
+                                           Foreground="{DynamicResource PrimaryText}"/>
 
                                 <TextBlock Text="View and manage registered clinic accounts."
                                            FontSize="11"
-                                           Foreground="{StaticResource MutedBrush}"
+                                           Foreground="{DynamicResource SecondaryText}"
                                            Margin="0,5,0,0"/>
                             </StackPanel>
 
@@ -271,12 +265,12 @@
                                        Text="ACCOUNT DIRECTORY"
                                        FontSize="10"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource PrimaryBrush}"
+                                       Foreground="{DynamicResource PrimaryAccent}"
                                        VerticalAlignment="Center"/>
                         </Grid>
 
                         <Border Height="1"
-                                Background="#EAEAF1"/>
+                                Background="{DynamicResource Border}"/>
 
                         <!-- SEARCH AND FILTERS -->
 
@@ -293,9 +287,9 @@
                                      FontSize="12"
                                      Padding="12,9"
                                      VerticalContentAlignment="Center"
-                                     BorderBrush="#E4E3EB"
+                                     BorderBrush="{DynamicResource InputBorder}"
                                      BorderThickness="1"
-                                     Background="White"
+                                     Background="{DynamicResource SurfaceBackground}"
                                      ToolTip="Search username"
                                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
 
@@ -322,9 +316,9 @@
                                     Height="38"
                                     Margin="10,0,0,0"
                                     Padding="16,0"
-                                    Background="White"
-                                    Foreground="#55546A"
-                                    BorderBrush="#E4E3EB"
+                                    Background="{DynamicResource SurfaceBackground}"
+                                    Foreground="{DynamicResource SecondaryText}"
+                                    BorderBrush="{DynamicResource InputBorder}"
                                     BorderThickness="1"
                                     FontSize="12"
                                     FontWeight="SemiBold"
@@ -360,7 +354,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border x:Name="StatusBadge"
-                                                    Background="#E5F5EE"
+                                                    Background="{DynamicResource AccentSurface}"
                                                     CornerRadius="12"
                                                     Padding="10,5"
                                                     HorizontalAlignment="Left"
@@ -368,7 +362,7 @@
 
                                                 <TextBlock x:Name="StatusText"
                                                            Text="Active"
-                                                           Foreground="#24966B"
+                                                           Foreground="{DynamicResource StatusSuccessAccent}"
                                                            FontSize="11"
                                                            FontWeight="SemiBold"
                                                            VerticalAlignment="Center"/>
@@ -380,7 +374,7 @@
 
                                                     <Setter TargetName="StatusBadge"
                                                             Property="Background"
-                                                            Value="#FCEAEC"/>
+                                                            Value="{DynamicResource AccentSurface}"/>
 
                                                     <Setter TargetName="StatusText"
                                                             Property="Text"
@@ -388,7 +382,7 @@
 
                                                     <Setter TargetName="StatusText"
                                                             Property="Foreground"
-                                                            Value="#D65A68"/>
+                                                            Value="{DynamicResource StatusErrorAccent}"/>
 
                                                 </DataTrigger>
                                             </DataTemplate.Triggers>
@@ -408,7 +402,7 @@
 
                         <!-- FOOTER -->
 
-                        <Border BorderBrush="#EAEAF1"
+                        <Border BorderBrush="{DynamicResource Border}"
                                 BorderThickness="0,1,0,0"
                                 Padding="22,15">
 
@@ -421,13 +415,13 @@
                                 <TextBlock Text="{Binding StaffMembers.Count,
                                     StringFormat='Showing {0} account(s)'}"
                                            FontSize="11"
-                                           Foreground="{StaticResource MutedBrush}"
+                                           Foreground="{DynamicResource SecondaryText}"
                                            VerticalAlignment="Center"/>
 
                                 <TextBlock Grid.Column="1"
                                            Text="{Binding StatusMessage}"
                                            FontSize="11"
-                                           Foreground="{StaticResource MutedBrush}"
+                                           Foreground="{DynamicResource SecondaryText}"
                                            VerticalAlignment="Center"/>
                             </Grid>
 

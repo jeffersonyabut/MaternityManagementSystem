@@ -313,15 +313,7 @@ public partial class PatientProfileView : UserControl
             requireInput: true
         );
 
-        dialog.SetAppearance(
-            icon: "!",
-            iconColor: "#FFDC2626",
-            iconBackground: "#FFFEE2E2",
-            confirmBackground: new System.Windows.Media.SolidColorBrush(
-                (System.Windows.Media.Color)
-                System.Windows.Media.ColorConverter.ConvertFromString(
-                    "#FFDC2626")!)
-        );
+        dialog.SetSemanticAppearance("!", "StatusErrorAccent", destructive: true);
 
         if (dialog.ShowDialog() != true)
         {

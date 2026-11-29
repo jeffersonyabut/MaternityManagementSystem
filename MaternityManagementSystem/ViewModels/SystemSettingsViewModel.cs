@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MaternityManagementSystem.Models;
 using MaternityManagementSystem.Services;
+using MaternityManagementSystem.Data;
 
 namespace MaternityManagementSystem.ViewModels;
 
@@ -16,6 +17,8 @@ public partial class SystemSettingsViewModel : ObservableObject
     private readonly DatabaseBackupService? _databaseBackupService;
     private readonly UniSmsCredentialService? _uniSmsCredentialService;
     private readonly IUniSmsClient? _uniSmsClient;
+    private readonly DatabaseBackupValidationService? _backupValidationService;
+    private readonly DatabaseRestoreService? _databaseRestoreService;
 
     private readonly Dictionary<string, string> _originalValues =
         new(StringComparer.OrdinalIgnoreCase);
@@ -25,7 +28,9 @@ public partial class SystemSettingsViewModel : ObservableObject
         RegionalSettingsService regionalSettingsService,
         DatabaseBackupService? databaseBackupService = null,
         UniSmsCredentialService? uniSmsCredentialService = null,
-        IUniSmsClient? uniSmsClient = null)
+        IUniSmsClient? uniSmsClient = null,
+        DatabaseBackupValidationService? backupValidationService = null,
+        DatabaseRestoreService? databaseRestoreService = null)
     {
         ArgumentNullException.ThrowIfNull(systemSettingService);
         ArgumentNullException.ThrowIfNull(regionalSettingsService);
@@ -35,6 +40,8 @@ public partial class SystemSettingsViewModel : ObservableObject
         _databaseBackupService = databaseBackupService;
         _uniSmsCredentialService = uniSmsCredentialService;
         _uniSmsClient = uniSmsClient;
+        _backupValidationService = backupValidationService;
+        _databaseRestoreService = databaseRestoreService;
     }
 
     [ObservableProperty]
@@ -80,6 +87,23 @@ public partial class SystemSettingsViewModel : ObservableObject
         {
             BackupStatusMessage = "Database backup was cancelled.";
         }
+        catch (DatabaseBackupInProgressException)
+        {
+            BackupStatusMessage = "A database backup is already in progress.";
+        }
+        catch (DatabaseBackupAuditException exception)
+        {
+            string metadataWarning = exception.ManifestCreated
+                ? string.Empty
+                : " Compatibility metadata is also unavailable.";
+            BackupStatusMessage =
+                $"Backup file '{System.IO.Path.GetFileName(exception.BackupPath)}' was created, but its audit entry could not be saved.{metadataWarning} Keep the file and contact an administrator.";
+        }
+        catch (DatabaseBackupMetadataException exception)
+        {
+            BackupStatusMessage =
+                $"Backup file '{System.IO.Path.GetFileName(exception.BackupPath)}' was created, but its compatibility metadata could not be saved. Keep the file and contact an administrator.";
+        }
         catch (Exception)
         {
             BackupStatusMessage =
@@ -88,6 +112,154 @@ public partial class SystemSettingsViewModel : ObservableObject
         finally
         {
             IsCreatingBackup = false;
+        }
+    }
+
+    [ObservableProperty]
+    private bool isValidatingRestoreBackup;
+
+    [ObservableProperty]
+    private bool isRestoringDatabase;
+
+    [ObservableProperty]
+    private string selectedRestoreBackupPath = string.Empty;
+
+    [ObservableProperty]
+    private DatabaseBackupValidationResult? restoreValidation;
+
+    [ObservableProperty]
+    private bool acknowledgeUnverifiedAuthenticity;
+
+    [ObservableProperty]
+    private string restoreStatusMessage = string.Empty;
+
+    public bool CanAcknowledgeUnverifiedAuthenticity =>
+        RestoreWorkflowPolicy.CanAcknowledge(RestoreValidation);
+
+    public bool CanSelectOrValidateRestoreBackup =>
+        !IsValidatingRestoreBackup && !IsRestoringDatabase;
+
+    public bool CanRestore => RestoreWorkflowPolicy.CanRequestRestore(
+        RestoreValidation,
+        AcknowledgeUnverifiedAuthenticity,
+        finalConfirmation: true,
+        IsValidatingRestoreBackup || IsRestoringDatabase);
+
+    partial void OnRestoreValidationChanged(DatabaseBackupValidationResult? value)
+    {
+        AcknowledgeUnverifiedAuthenticity = false;
+        OnPropertyChanged(nameof(CanAcknowledgeUnverifiedAuthenticity));
+        OnPropertyChanged(nameof(CanRestore));
+    }
+
+    partial void OnAcknowledgeUnverifiedAuthenticityChanged(bool value) =>
+        OnPropertyChanged(nameof(CanRestore));
+
+    partial void OnIsValidatingRestoreBackupChanged(bool value) =>
+        NotifyRestoreBusyStateChanged();
+
+    partial void OnIsRestoringDatabaseChanged(bool value) =>
+        NotifyRestoreBusyStateChanged();
+
+    private void NotifyRestoreBusyStateChanged()
+    {
+        OnPropertyChanged(nameof(CanRestore));
+        OnPropertyChanged(nameof(CanSelectOrValidateRestoreBackup));
+    }
+
+    public async Task ValidateRestoreBackupAsync(string backupPath)
+    {
+        if (IsValidatingRestoreBackup || IsRestoringDatabase)
+        {
+            return;
+        }
+
+        SelectedRestoreBackupPath = backupPath ?? string.Empty;
+        RestoreValidation = null;
+        RestoreStatusMessage = string.Empty;
+        if (_backupValidationService is null)
+        {
+            RestoreStatusMessage = "Backup validation is unavailable in this context.";
+            return;
+        }
+
+        IsValidatingRestoreBackup = true;
+        RestoreStatusMessage = "Inspecting metadata and validating the backup. This may take several minutes...";
+        try
+        {
+            RestoreValidation = await _backupValidationService.ValidateAsync(backupPath ?? string.Empty);
+            RestoreStatusMessage = RestoreValidation.Message;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            RestoreStatusMessage = "Administrator access is required to validate a backup.";
+        }
+        catch (OperationCanceledException)
+        {
+            RestoreStatusMessage = "Backup validation was cancelled.";
+        }
+        catch (Exception)
+        {
+            RestoreStatusMessage = "Backup validation failed unexpectedly. The file is not eligible for restore.";
+        }
+        finally
+        {
+            IsValidatingRestoreBackup = false;
+        }
+    }
+
+    public async Task RestoreDatabaseAsync(bool finalConfirmation)
+    {
+        if (IsRestoringDatabase || IsValidatingRestoreBackup ||
+            !RestoreWorkflowPolicy.CanRequestRestore(
+                RestoreValidation,
+                AcknowledgeUnverifiedAuthenticity,
+                finalConfirmation,
+                isBusy: false))
+        {
+            return;
+        }
+
+        if (_databaseRestoreService is null)
+        {
+            RestoreStatusMessage = "Database restore is unavailable in this context.";
+            return;
+        }
+
+        IsRestoringDatabase = true;
+        RestoreStatusMessage = "Preparing restore. Goldi will acquire maintenance, create and verify a separate safety backup, then replace and verify the clinic database...";
+        try
+        {
+            DatabaseRestoreResult result = await _databaseRestoreService.RestoreAsync(
+                ClinicDbContext.GetDefaultDatabasePath(),
+                SelectedRestoreBackupPath,
+                new DatabaseRestoreOptions
+                {
+                    AcknowledgeUnverifiedBackup = AcknowledgeUnverifiedAuthenticity
+                });
+
+            RestoreStatusMessage = result.Outcome switch
+            {
+                DatabaseRestoreOutcome.Completed when result.State == DatabaseRestoreState.Completed =>
+                    $"Restore completed and verified. Safety backup: {result.SafetyBackupPath}",
+                DatabaseRestoreOutcome.RecoveryRequired =>
+                    $"RECOVERY REQUIRED. Normal database operations are unavailable until recovery is resolved. {result.Message} Journal: {result.RecoveryJournalPath}",
+                DatabaseRestoreOutcome.RolledBack => $"Restore did not complete. The original database was restored and verified. {result.Message}",
+                DatabaseRestoreOutcome.Rejected => $"Restore was rejected. {result.Message}",
+                _ => $"Restore failed. {result.Message}"
+            };
+        }
+        catch (UnauthorizedAccessException)
+        {
+            RestoreStatusMessage = "Administrator access is required to restore the database.";
+        }
+        catch (Exception)
+        {
+            RestoreStatusMessage = "Restore ended unexpectedly. Do not start another restore until the database and recovery journal have been reviewed.";
+        }
+        finally
+        {
+            IsRestoringDatabase = false;
         }
     }
 

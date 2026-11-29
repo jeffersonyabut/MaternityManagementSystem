@@ -48,6 +48,31 @@ public class SystemSettingRepository
             .ToListAsync();
     }
 
+    public async Task<IReadOnlyDictionary<string, string>> GetClinicProfileAsync()
+    {
+        string[] keys =
+        [
+            SystemSettingKeys.Clinic.Name,
+            SystemSettingKeys.Clinic.Address,
+            SystemSettingKeys.Clinic.ContactNumber,
+            SystemSettingKeys.Clinic.Email
+        ];
+
+        await using var db = CreateDbContext();
+
+        var values = await db.SystemSettings
+            .AsNoTracking()
+            .Where(setting => keys.Contains(setting.Key))
+            .ToDictionaryAsync(setting => setting.Key, setting => setting.Value);
+
+        return keys.ToDictionary(
+            key => key,
+            key => values.TryGetValue(key, out string? value)
+                ? value
+                : SystemSettingDefaults.Values[key],
+            StringComparer.Ordinal);
+    }
+
     public async Task UpsertWithAuditAsync(
         SystemSetting setting,
         AuditLog auditLog)

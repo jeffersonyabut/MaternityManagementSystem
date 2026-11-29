@@ -54,7 +54,7 @@
                         Content="Search"
                         Command="{Binding SearchPatientsCommand}"
                         Padding="20,10"
-                        Style="{StaticResource MaterialDesignRaisedButton}"/>
+                        Style="{StaticResource GoldiPrimaryButtonStyle}"/>
             </Grid>
         </Border>
 

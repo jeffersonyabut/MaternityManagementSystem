@@ -186,6 +186,7 @@ public partial class DashboardWindow : Window
         ThemeChangedEventArgs e)
     {
         IsDarkMode = e.EffectiveTheme == EffectiveTheme.Dark;
+        UpdateThemePreferenceSelector(e.Preference);
     }
 
     private async void DashboardWindow_Loaded(
@@ -697,6 +698,11 @@ public partial class DashboardWindow : Window
         var authorizationService = new AuthorizationService(
             sessionService);
 
+        if (!authorizationService.CanManageSystemSettings)
+        {
+            return;
+        }
+
         var systemSettingRepository = new SystemSettingRepository();
 
         var systemSettingService = new SystemSettingService(
@@ -712,7 +718,11 @@ public partial class DashboardWindow : Window
             app.RegionalSettings,
             new DatabaseBackupService(authorizationService),
             uniSmsCredentialService,
-            new UniSmsClient(uniSmsCredentialService));
+            new UniSmsClient(uniSmsCredentialService),
+            new DatabaseBackupValidationService(authorizationService),
+            new DatabaseRestoreService(
+                authorizationService,
+                new DatabaseBackupValidationService(authorizationService)));
 
         var view = new SystemSettingsView
         {
@@ -773,6 +783,13 @@ public partial class DashboardWindow : Window
         }
 
         _themeService.SetPreference(preference);
+    }
+
+    private void UpdateThemePreferenceSelector(ThemePreference preference)
+    {
+        _isInitializingThemeSelector = true;
+        ThemePreferenceComboBox.SelectedValue = preference;
+        _isInitializingThemeSelector = false;
     }
 
     private void SystemSettingsButton_Click(

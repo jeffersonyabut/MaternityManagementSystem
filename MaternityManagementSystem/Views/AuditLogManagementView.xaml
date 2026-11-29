@@ -4,25 +4,19 @@
 
     <UserControl.Resources>
 
-        <SolidColorBrush x:Key="PrimaryBrush" Color="#6554C0"/>
-        <SolidColorBrush x:Key="PageBrush" Color="#F6F7FB"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#25243A"/>
-        <SolidColorBrush x:Key="MutedBrush" Color="#85849A"/>
-        <SolidColorBrush x:Key="BorderBrush" Color="#EAEAF1"/>
-
         <Style x:Key="SummaryCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="CornerRadius" Value="12"/>
             <Setter Property="Padding" Value="20"/>
-            <Setter Property="BorderBrush" Value="#EAEAF1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
 
-        <Style x:Key="AuditDataGridStyle" TargetType="DataGrid">
-            <Setter Property="Background" Value="White"/>
+        <Style x:Key="AuditDataGridStyle" TargetType="DataGrid" BasedOn="{StaticResource GoldiDataGridStyle}">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="RowHeight" Value="58"/>
-            <Setter Property="ColumnHeaderHeight" Value="44"/>
+            <Setter Property="RowHeight" Value="44"/>
+            <Setter Property="ColumnHeaderHeight" Value="40"/>
             <Setter Property="GridLinesVisibility" Value="None"/>
             <Setter Property="HeadersVisibility" Value="Column"/>
             <Setter Property="CanUserAddRows" Value="False"/>
@@ -32,44 +26,44 @@
             <Setter Property="SelectionMode" Value="Single"/>
             <Setter Property="SelectionUnit" Value="FullRow"/>
             <Setter Property="IsReadOnly" Value="True"/>
-            <Setter Property="HorizontalGridLinesBrush" Value="#F0F0F4"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Border}"/>
         </Style>
 
-        <Style TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#FAFAFC"/>
-            <Setter Property="Foreground" Value="#77768B"/>
+        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GoldiDataGridHeaderStyle}">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="14,0"/>
             <Setter Property="BorderThickness" Value="0,0,0,1"/>
-            <Setter Property="BorderBrush" Value="#EAEAF1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
         </Style>
 
-        <Style TargetType="DataGridCell">
+        <Style TargetType="DataGridCell" BasedOn="{StaticResource GoldiDataGridCellStyle}">
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="14,0"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Foreground" Value="#343348"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
         </Style>
 
-        <Style TargetType="DataGridRow">
-            <Setter Property="Background" Value="White"/>
+        <Style TargetType="DataGridRow" BasedOn="{StaticResource GoldiDataGridRowStyle}">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="BorderThickness" Value="0,0,0,1"/>
-            <Setter Property="BorderBrush" Value="#F0F0F4"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#F8F7FD"/>
+                    <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
                 </Trigger>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#F0EEFA"/>
-                    <Setter Property="Foreground" Value="#25243A"/>
+                    <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
 
     </UserControl.Resources>
 
-    <Grid Background="{StaticResource PageBrush}">
+    <Grid Background="{DynamicResource ContentBackground}">
 
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
@@ -88,20 +82,20 @@
                         <TextBlock Text="Audit Log Management"
                                    FontSize="27"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource TextBrush}"/>
+                                   Foreground="{DynamicResource PrimaryText}"/>
 
                         <TextBlock Text="Monitor and review recorded clinic system activities."
                                    FontSize="13"
-                                   Foreground="{StaticResource MutedBrush}"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    Margin="0,7,0,0"/>
                     </StackPanel>
 
                     <Button Grid.Column="1"
                             Content="Refresh"
                             Command="{Binding RefreshCommand}"
-                            Background="White"
-                            Foreground="#6554C0"
-                            BorderBrush="#6554C0"
+                            Background="{DynamicResource SurfaceBackground}"
+                            Foreground="{DynamicResource PrimaryAccent}"
+                            BorderBrush="{DynamicResource FocusBorder}"
                             BorderThickness="1"
                             Padding="18,8"
                             MinHeight="40"
@@ -121,17 +115,17 @@
                             <TextBlock Text="TOTAL ACTIVITIES"
                                        FontSize="10"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding TotalActivities}"
                                        FontSize="29"
                                        FontWeight="Bold"
-                                       Foreground="{StaticResource TextBrush}"
+                                       Foreground="{DynamicResource PrimaryText}"
                                        Margin="0,12,0,4"/>
 
                             <TextBlock Text="All recorded actions"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
                         </StackPanel>
                     </Border>
 
@@ -141,17 +135,17 @@
                             <TextBlock Text="TODAY'S ACTIVITIES"
                                        FontSize="10"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding TodayActivities}"
                                        FontSize="29"
                                        FontWeight="Bold"
-                                       Foreground="#24966B"
+                                       Foreground="{DynamicResource StatusSuccessAccent}"
                                        Margin="0,12,0,4"/>
 
                             <TextBlock Text="Activities recorded today"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
                         </StackPanel>
                     </Border>
 
@@ -161,20 +155,20 @@
                             <TextBlock Text="LATEST ACTION"
                                        FontSize="10"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding LatestActivity.Action,
                                                      TargetNullValue=No activity yet}"
                                        FontSize="23"
                                        FontWeight="Bold"
-                                       Foreground="#6554C0"
+                                       Foreground="{DynamicResource PrimaryAccent}"
                                        Margin="0,12,0,4"
                                        TextTrimming="CharacterEllipsis"/>
 
                             <TextBlock Text="{Binding LatestActivity.Username,
                                                      TargetNullValue=No recorded activity}"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"/>
+                                       Foreground="{DynamicResource SecondaryText}"/>
                         </StackPanel>
                     </Border>
 
@@ -182,9 +176,9 @@
 
                 <!-- ACTIVITY TABLE -->
 
-                <Border Background="White"
+                <Border Background="{DynamicResource SurfaceBackground}"
                         CornerRadius="12"
-                        BorderBrush="#EAEAF1"
+                        BorderBrush="{DynamicResource Border}"
                         BorderThickness="1">
 
                     <StackPanel>
@@ -201,11 +195,11 @@
                                 <TextBlock Text="Activity Records"
                                            FontSize="17"
                                            FontWeight="Bold"
-                                           Foreground="{StaticResource TextBrush}"/>
+                                           Foreground="{DynamicResource PrimaryText}"/>
 
                                 <TextBlock Text="Review recorded actions performed within the clinic system."
                                            FontSize="11"
-                                           Foreground="{StaticResource MutedBrush}"
+                                           Foreground="{DynamicResource SecondaryText}"
                                            Margin="0,5,0,0"/>
                             </StackPanel>
 
@@ -213,11 +207,11 @@
                                        Text="READ-ONLY RECORDS"
                                        FontSize="10"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource PrimaryBrush}"
+                                       Foreground="{DynamicResource PrimaryAccent}"
                                        VerticalAlignment="Center"/>
                         </Grid>
 
-                        <Border Height="1" Background="#EAEAF1"/>
+                        <Border Height="1" Background="{DynamicResource Border}"/>
 
                         <!-- SEARCH -->
 
@@ -226,9 +220,9 @@
                                      FontSize="12"
                                      Padding="12,9"
                                      VerticalContentAlignment="Center"
-                                     BorderBrush="#E4E3EB"
+                                     BorderBrush="{DynamicResource InputBorder}"
                                      BorderThickness="1"
-                                     Background="White"
+                                     Background="{DynamicResource SurfaceBackground}"
                                      ToolTip="Search username, action, entity, or details"
                                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
                         </Grid>
@@ -287,8 +281,8 @@
                             <Button Grid.Column="5"
                                     Content="Apply"
                                     Command="{Binding ApplyFiltersCommand}"
-                                    Background="{StaticResource PrimaryBrush}"
-                                    Foreground="White"
+                                    Background="{DynamicResource PrimaryButtonBackground}"
+                                    Foreground="{DynamicResource PrimaryButtonForeground}"
                                     BorderThickness="0"
                                     Padding="16,0"
                                     MinHeight="38"
@@ -307,16 +301,16 @@
 
                             <TextBlock Text="{Binding StatusMessage}"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis"/>
 
                             <Button Grid.Column="1"
                                     Content="Clear Filters"
                                     Command="{Binding ClearFiltersCommand}"
-                                    Background="White"
-                                    Foreground="#55546A"
-                                    BorderBrush="#E4E3EB"
+                                    Background="{DynamicResource SurfaceBackground}"
+                                    Foreground="{DynamicResource SecondaryText}"
+                                    BorderBrush="{DynamicResource InputBorder}"
                                     BorderThickness="1"
                                     Padding="14,7"
                                     FontSize="11"
@@ -365,8 +359,8 @@
                             <Button Content="View Details"
                                     Click="ViewDetailsButton_Click"
                                     HorizontalAlignment="Right"
-                                    Background="#6554C0"
-                                    Foreground="White"
+                                    Background="{DynamicResource PrimaryButtonBackground}"
+                                    Foreground="{DynamicResource PrimaryButtonForeground}"
                                     BorderThickness="0"
                                     Padding="18,9"
                                     MinHeight="38"
@@ -379,7 +373,7 @@
 
                         <!-- FOOTER / PAGINATION -->
 
-                        <Border BorderBrush="#EAEAF1"
+                        <Border BorderBrush="{DynamicResource Border}"
                                 BorderThickness="0,1,0,0"
                                 Padding="22,15">
 
@@ -391,7 +385,7 @@
 
                                 <TextBlock Text="{Binding PaginationText}"
                                            FontSize="11"
-                                           Foreground="{StaticResource MutedBrush}"
+                                           Foreground="{DynamicResource SecondaryText}"
                                            VerticalAlignment="Center"/>
 
                                 <StackPanel Grid.Column="1"
@@ -399,9 +393,9 @@
 
                                     <Button Content="Previous"
                                             Command="{Binding PreviousPageCommand}"
-                                            Background="White"
-                                            Foreground="#55546A"
-                                            BorderBrush="#E4E3EB"
+                                            Background="{DynamicResource SurfaceBackground}"
+                                            Foreground="{DynamicResource SecondaryText}"
+                                            BorderBrush="{DynamicResource InputBorder}"
                                             BorderThickness="1"
                                             Padding="12,7"
                                             Margin="0,0,8,0"
@@ -411,8 +405,8 @@
 
                                     <Button Content="Next"
                                             Command="{Binding NextPageCommand}"
-                                            Background="{StaticResource PrimaryBrush}"
-                                            Foreground="White"
+                                            Background="{DynamicResource PrimaryButtonBackground}"
+                                            Foreground="{DynamicResource PrimaryButtonForeground}"
                                             BorderThickness="0"
                                             Padding="16,7"
                                             FontSize="11"

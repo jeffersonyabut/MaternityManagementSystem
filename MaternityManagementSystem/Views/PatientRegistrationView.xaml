@@ -227,12 +227,12 @@
                                 Command="{Binding ClearFormCommand}"
                                 Padding="18,10"
                                 Margin="0,0,10,0"
-                                Style="{StaticResource MaterialDesignOutlinedButton}"/>
+                                Style="{StaticResource GoldiOutlinedButtonStyle}"/>
 
                         <Button Content="Register Patient"
                                 Command="{Binding RegisterPatientCommand}"
                                 Padding="18,10"
-                                Style="{StaticResource MaterialDesignRaisedButton}"/>
+                                Style="{StaticResource GoldiPrimaryButtonStyle}"/>
                     </StackPanel>
                 </StackPanel>
             </Border>

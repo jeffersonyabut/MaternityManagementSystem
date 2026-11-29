@@ -4,24 +4,18 @@
 
     <UserControl.Resources>
 
-        <SolidColorBrush x:Key="PrimaryBrush" Color="#6554C0"/>
-        <SolidColorBrush x:Key="PageBrush" Color="#F6F7FB"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#25243A"/>
-        <SolidColorBrush x:Key="MutedBrush" Color="#85849A"/>
-        <SolidColorBrush x:Key="BorderBrush" Color="#EAEAF1"/>
-
         <Style x:Key="SettingsCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="CornerRadius" Value="12"/>
             <Setter Property="Padding" Value="24"/>
-            <Setter Property="BorderBrush" Value="#EAEAF1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
 
         <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#55546A"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
             <Setter Property="Margin" Value="0,0,0,7"/>
         </Style>
 
@@ -30,26 +24,26 @@
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Padding" Value="12,9"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="BorderBrush" Value="#E4E3EB"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
         </Style>
 
         <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="17"/>
             <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Foreground" Value="#25243A"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
         </Style>
 
         <Style x:Key="SectionDescriptionStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Foreground" Value="#85849A"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
             <Setter Property="Margin" Value="0,5,0,0"/>
         </Style>
 
     </UserControl.Resources>
 
-    <Grid Background="{StaticResource PageBrush}">
+    <Grid Background="{DynamicResource ContentBackground}">
 
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
@@ -69,19 +63,19 @@
                         <TextBlock Text="System Settings"
                                    FontSize="27"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource TextBrush}"/>
+                                   Foreground="{DynamicResource PrimaryText}"/>
 
                         <TextBlock Text="Configure clinic information and application preferences."
                                    FontSize="13"
-                                   Foreground="{StaticResource MutedBrush}"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    Margin="0,7,0,0"/>
 
                     </StackPanel>
 
                     <Button Grid.Column="1"
                             Content="Save Changes"
-                            Background="{StaticResource PrimaryBrush}"
-                            Foreground="White"
+                            Background="{DynamicResource PrimaryButtonBackground}"
+                            Foreground="{DynamicResource PrimaryButtonForeground}"
                             BorderThickness="0"
                             Padding="22,9"
                             MinHeight="40"
@@ -183,7 +177,7 @@
 
                             <TextBlock Text="Optional. Used for clinic branding in supported application screens and reports."
                                        FontSize="10"
-                                       Foreground="{StaticResource MutedBrush}"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        Margin="0,6,0,0"/>
 
                         </StackPanel>
@@ -224,7 +218,7 @@
 
                                 <TextBlock Text="Used when creating appointments without a specified duration."
                                            FontSize="10"
-                                           Foreground="{StaticResource MutedBrush}"
+                                           Foreground="{DynamicResource SecondaryText}"
                                            Margin="0,6,0,0"/>
 
                             </StackPanel>
@@ -248,7 +242,7 @@
                                    Style="{StaticResource SectionDescriptionStyle}"
                                    Margin="0,5,0,20"/>
 
-                        <Border Background="#FAFAFC"
+                        <Border Background="{DynamicResource SurfaceBackground}"
                                 CornerRadius="8"
                                 Padding="16"
                                 Margin="0,0,0,12">
@@ -264,11 +258,11 @@
                                     <TextBlock Text="SMS Notifications"
                                                FontSize="13"
                                                FontWeight="SemiBold"
-                                               Foreground="{StaticResource TextBrush}"/>
+                                               Foreground="{DynamicResource PrimaryText}"/>
 
                                     <TextBlock Text="Enable SMS notification functionality."
                                                FontSize="11"
-                                               Foreground="{StaticResource MutedBrush}"
+                                               Foreground="{DynamicResource SecondaryText}"
                                                Margin="0,5,0,0"/>
 
                                 </StackPanel>
@@ -282,7 +276,7 @@
 
                         </Border>
 
-                        <Border Background="#FAFAFC"
+                        <Border Background="{DynamicResource SurfaceBackground}"
                                 CornerRadius="8"
                                 Padding="16">
 
@@ -297,11 +291,11 @@
                                     <TextBlock Text="Appointment Reminders"
                                                FontSize="13"
                                                FontWeight="SemiBold"
-                                               Foreground="{StaticResource TextBrush}"/>
+                                               Foreground="{DynamicResource PrimaryText}"/>
 
                                     <TextBlock Text="Allow appointment reminder notifications."
                                                FontSize="11"
-                                               Foreground="{StaticResource MutedBrush}"
+                                               Foreground="{DynamicResource SecondaryText}"
                                                Margin="0,5,0,0"/>
 
                                 </StackPanel>
@@ -317,7 +311,7 @@
 
                         <TextBlock Text="SMS delivery requires a configured notification provider. Enabling this setting alone does not send messages."
                                    FontSize="10"
-                                   Foreground="{StaticResource MutedBrush}"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    TextWrapping="Wrap"
                                    Margin="0,14,0,0"/>
 
@@ -355,16 +349,16 @@
                                          FontSize="12"
                                          Padding="12,9"
                                          VerticalContentAlignment="Center"
-                                         BorderBrush="#E4E3EB"
+                                         BorderBrush="{DynamicResource InputBorder}"
                                          BorderThickness="1"
-                                         Background="White"
+                                         Background="{DynamicResource SurfaceBackground}"
                                          Margin="0,0,10,0"/>
 
                             <Button Grid.Column="1"
                                     Content="Save API Key"
                                     IsEnabled="{Binding IsUniSmsAvailable}"
-                                    Background="{StaticResource PrimaryBrush}"
-                                    Foreground="White"
+                                    Background="{DynamicResource PrimaryButtonBackground}"
+                                    Foreground="{DynamicResource PrimaryButtonForeground}"
                                     BorderThickness="0"
                                     Padding="16,8"
                                     MinHeight="40"
@@ -377,9 +371,9 @@
                             <Button Grid.Column="2"
                                     Content="Remove API Key"
                                     IsEnabled="{Binding IsUniSmsAvailable}"
-                                    Background="White"
-                                    Foreground="{StaticResource PrimaryBrush}"
-                                    BorderBrush="{StaticResource PrimaryBrush}"
+                                    Background="{DynamicResource SurfaceBackground}"
+                                    Foreground="{DynamicResource PrimaryAccent}"
+                                    BorderBrush="{DynamicResource FocusBorder}"
                                     BorderThickness="1"
                                     Padding="16,8"
                                     MinHeight="40"
@@ -391,7 +385,7 @@
 
                         <TextBlock Text="{Binding UniSmsConfigurationStatusMessage}"
                                    FontSize="11"
-                                   Foreground="{StaticResource MutedBrush}"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    TextWrapping="Wrap"
                                    Margin="0,10,0,0"/>
 
@@ -401,13 +395,13 @@
 
                         <TextBlock Text="Enter a Philippine mobile number. Sending is a manual action and may use one UniSMS credit."
                                    FontSize="11"
-                                   Foreground="{StaticResource MutedBrush}"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    TextWrapping="Wrap"
                                    Margin="0,0,0,10"/>
 
                         <TextBlock Text="{Binding UniSmsTestMessagePreview}"
                                    FontSize="11"
-                                   Foreground="{StaticResource TextBrush}"
+                                   Foreground="{DynamicResource PrimaryText}"
                                    TextWrapping="Wrap"
                                    Margin="0,0,0,10"/>
 
@@ -425,8 +419,8 @@
                             <Button Grid.Column="1"
                                     Content="Send Test SMS"
                                     IsEnabled="{Binding IsUniSmsAvailable}"
-                                    Background="{StaticResource PrimaryBrush}"
-                                    Foreground="White"
+                                    Background="{DynamicResource PrimaryButtonBackground}"
+                                    Foreground="{DynamicResource PrimaryButtonForeground}"
                                     BorderThickness="0"
                                     Padding="16,8"
                                     MinHeight="40"
@@ -438,7 +432,7 @@
 
                         <TextBlock Text="{Binding UniSmsTestMessageStatus}"
                                    FontSize="11"
-                                   Foreground="{StaticResource MutedBrush}"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    TextWrapping="Wrap"
                                    Margin="0,10,0,0"/>
 
@@ -493,7 +487,7 @@
 
                         <TextBlock Text="The default time zone is Singapore Standard Time (Philippine Time)."
                                    FontSize="10"
-                                   Foreground="{StaticResource MutedBrush}"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    Margin="0,12,0,0"/>
 
                     </StackPanel>
@@ -519,23 +513,23 @@
                                        Style="{StaticResource SectionDescriptionStyle}"
                                        TextWrapping="Wrap"/>
 
-                            <TextBlock Text="Backup files contain sensitive clinic records. Store them in an approved secure location."
+                            <TextBlock Text="Goldi backup files are not encrypted and contain sensitive clinic records. Store them in an encrypted, access-controlled location approved by your clinic."
                                        FontSize="10"
-                                       Foreground="{StaticResource MutedBrush}"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        TextWrapping="Wrap"
                                        Margin="0,8,0,0"/>
 
                             <TextBlock Text="{Binding BackupStatusMessage}"
                                        FontSize="11"
-                                       Foreground="{StaticResource MutedBrush}"
+                                       Foreground="{DynamicResource SecondaryText}"
                                        TextWrapping="Wrap"
                                        Margin="0,8,0,0"/>
                         </StackPanel>
 
                         <Button Grid.Column="1"
                                 Content="Create Backup"
-                                Background="{StaticResource PrimaryBrush}"
-                                Foreground="White"
+                                Background="{DynamicResource PrimaryButtonBackground}"
+                                Foreground="{DynamicResource PrimaryButtonForeground}"
                                 BorderThickness="0"
                                 Padding="18,9"
                                 MinHeight="40"
@@ -545,7 +539,7 @@
                                 VerticalAlignment="Center"
                                 Click="CreateDatabaseBackupButton_Click">
                             <Button.Style>
-                                <Style TargetType="Button">
+                                <Style TargetType="Button" BasedOn="{StaticResource GoldiPrimaryButtonStyle}">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsCreatingBackup}"
                                                      Value="True">
@@ -560,11 +554,51 @@
 
                 </Border>
 
+                <!-- DATABASE RESTORE -->
+                <Border Style="{StaticResource SettingsCardStyle}"
+                        Margin="0,0,0,18">
+                    <StackPanel>
+                        <TextBlock Text="Restore Database" Style="{StaticResource SectionTitleStyle}"/>
+                        <TextBlock Text="Select and validate a Goldi backup package before requesting a restore. The current clinic database will be replaced. Goldi creates and verifies a separate safety backup first."
+                                   Style="{StaticResource SectionDescriptionStyle}" TextWrapping="Wrap" Margin="0,4,0,10"/>
+                        <WrapPanel>
+                            <Button Content="Select Backup (.db)" Click="SelectRestoreBackupButton_Click"
+                                    IsEnabled="{Binding CanSelectOrValidateRestoreBackup}"
+                                    Style="{StaticResource GoldiSecondaryButtonStyle}" Margin="0,0,8,6"/>
+                            <Button Content="Validate Backup" Click="ValidateRestoreBackupButton_Click"
+                                    IsEnabled="{Binding CanSelectOrValidateRestoreBackup}"
+                                    Style="{StaticResource GoldiPrimaryButtonStyle}" Margin="0,0,8,6"/>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding SelectedRestoreBackupPath}" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource SecondaryText}" Margin="0,3,0,6"/>
+                        <TextBlock Text="{Binding RestoreValidation.Status}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryText}"/>
+                        <TextBlock Text="{Binding RestoreValidation.Authenticity, StringFormat='Package authenticity: {0}'}"
+                                   TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding RestoreValidation.Message}" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource SecondaryText}" Margin="0,2,0,5"/>
+                        <TextBlock Text="{Binding RestoreValidation.BackupCreatedAtUtc, StringFormat='Manifest creation time (unverified claim): {0}'}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding RestoreValidation.ApplicationVersion, StringFormat='Manifest Goldi version (unverified claim): {0}'}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding RestoreValidation.AppliedMigrationCount, StringFormat='Recorded applied migrations: {0}'}" TextWrapping="Wrap"/>
+                        <CheckBox IsChecked="{Binding AcknowledgeUnverifiedAuthenticity, UpdateSourceTrigger=PropertyChanged}"
+                                  IsEnabled="{Binding CanAcknowledgeUnverifiedAuthenticity}"
+                                  Margin="0,8,0,4">
+                            <TextBlock Text="I understand this unsigned package's origin and authenticity cannot currently be cryptographically verified."
+                                       TextWrapping="Wrap"/>
+                        </CheckBox>
+                        <TextBlock Text="{Binding RestoreStatusMessage}" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource SecondaryText}" Margin="0,4,0,8"/>
+                        <Button Content="Restore Clinic Database" Click="RestoreDatabaseButton_Click"
+                                IsEnabled="{Binding CanRestore}"
+                                Style="{StaticResource GoldiPrimaryButtonStyle}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </Border>
+
                 <!-- FOOTER -->
 
-                <Border Background="White"
+                <Border Background="{DynamicResource SurfaceBackground}"
                         CornerRadius="10"
-                        BorderBrush="#EAEAF1"
+                        BorderBrush="{DynamicResource Border}"
                         BorderThickness="1"
                         Padding="18,14">
 
@@ -576,13 +610,13 @@
 
                         <TextBlock Text="Changes are recorded in the system audit log."
                                    FontSize="11"
-                                   Foreground="{StaticResource MutedBrush}"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    VerticalAlignment="Center"/>
 
                         <TextBlock Grid.Column="1"
                                    Text="{Binding StatusMessage}"
                                    FontSize="11"
-                                   Foreground="{StaticResource MutedBrush}"
+                                   Foreground="{DynamicResource SecondaryText}"
                                    VerticalAlignment="Center"/>
 
                     </Grid>

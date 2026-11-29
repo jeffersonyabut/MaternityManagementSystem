@@ -100,7 +100,7 @@
                     <ItemsControl ItemsSource="{Binding VitalSigns}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="#DDDDDD"
+                                <Border BorderBrush="{DynamicResource Border}"
                                         BorderThickness="1"
                                         CornerRadius="8"
                                         Padding="16"

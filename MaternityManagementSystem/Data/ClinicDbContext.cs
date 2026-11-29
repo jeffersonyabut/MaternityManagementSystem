@@ -1,4 +1,6 @@
 using System.IO;
+using System.Threading;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using MaternityManagementSystem.Models;
 
@@ -7,6 +9,14 @@ namespace MaternityManagementSystem.Data;
 
 public class ClinicDbContext : DbContext
 {
+    private DatabaseMaintenanceCoordinator.DatabaseOperationLease? _operationLease;
+    private IDisposable? _maintenanceContextLease;
+
+    public static string GetDefaultDatabasePath() => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Golddie",
+        "clinic.db");
+
     public DbSet<Staff> StaffMembers => Set<Staff>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Patient> Patients => Set<Patient>();
@@ -22,12 +32,58 @@ public class ClinicDbContext : DbContext
 
     public ClinicDbContext()
     {
+        _operationLease = DatabaseMaintenanceCoordinator.Shared.EnterContextOperation(
+            nameof(ClinicDbContext));
     }
 
-    public ClinicDbContext(
+    internal ClinicDbContext(
         DbContextOptions<ClinicDbContext> options)
         : base(options)
     {
+    }
+
+    internal ClinicDbContext(
+        DbContextOptions<ClinicDbContext> options,
+        DatabaseMaintenanceCoordinator coordinator)
+        : base(options)
+    {
+        ArgumentNullException.ThrowIfNull(coordinator);
+        _operationLease = coordinator.EnterContextOperation(nameof(ClinicDbContext));
+    }
+
+    internal ClinicDbContext(
+        DbContextOptions<ClinicDbContext> options,
+        DatabaseMaintenanceCoordinator.DatabaseMaintenanceLease maintenance)
+        : base(options)
+    {
+        ArgumentNullException.ThrowIfNull(maintenance);
+        _maintenanceContextLease = maintenance.EnterContext();
+    }
+
+    public override void Dispose()
+    {
+        try
+        {
+            base.Dispose();
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _maintenanceContextLease, null)?.Dispose();
+            Interlocked.Exchange(ref _operationLease, null)?.Dispose();
+        }
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await base.DisposeAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _maintenanceContextLease, null)?.Dispose();
+            Interlocked.Exchange(ref _operationLease, null)?.Dispose();
+        }
     }
 
 
@@ -37,19 +93,19 @@ public class ClinicDbContext : DbContext
     {
         if (!optionsBuilder.IsConfigured)
         {
-            string appDataFolder = Path.Combine(
-                Environment.GetFolderPath(
-                    Environment.SpecialFolder.LocalApplicationData),
-                "Golddie");
+            string databasePath = GetDefaultDatabasePath();
+            string? appDataFolder = Path.GetDirectoryName(databasePath);
 
-            Directory.CreateDirectory(appDataFolder);
+            if (!string.IsNullOrWhiteSpace(appDataFolder))
+            {
+                Directory.CreateDirectory(appDataFolder);
+            }
 
-            string databasePath = Path.Combine(
-                appDataFolder,
-                "clinic.db");
-
-            optionsBuilder.UseSqlite(
-                $"Data Source={databasePath}");
+            optionsBuilder.UseSqlite(new SqliteConnectionStringBuilder
+            {
+                DataSource = databasePath,
+                Pooling = false
+            }.ToString());
         }
     }
 

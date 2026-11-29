@@ -3,6 +3,7 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
 using MaternityManagementSystem.Services;
@@ -213,7 +214,7 @@ public class DashboardViewModelTests
     }
 
     [Fact]
-    public async Task ApplyTheme_DarkUsesMonochromeChartsAndLightRestoresOriginalColors()
+    public async Task ApplyTheme_UsesDistinctSemanticChartColorsAndRebuildsPaints()
     {
         var service = new FakeDashboardAnalyticsService
         {
@@ -223,40 +224,81 @@ public class DashboardViewModelTests
 
         await viewModel.LoadDashboardAsync();
 
+        Assert.Equal(25, viewModel.TotalPatients);
+        Assert.Equal(8, viewModel.ActivePregnancies);
+        Assert.Equal(4, viewModel.TodaysAppointments);
+        Assert.Equal(32, viewModel.TotalPrenatalVisits);
+
         Assert.Equal(
-            new SKColor(121, 82, 179),
-            Assert.IsType<SolidColorPaint>(
-                Assert.IsType<LineSeries<int>>(viewModel.RegistrationSeries.Single()).Stroke).Color);
+            GetSkiaColor(AccentColorRole.PatientChart, EffectiveTheme.Light),
+            GetSeriesColor(viewModel.RegistrationSeries.Single()));
+        Assert.Equal(
+            GetSkiaColor(AccentColorRole.PrenatalChart, EffectiveTheme.Light),
+            GetSeriesColor(viewModel.PrenatalVisitSeries.Single()));
+        Assert.NotEqual(
+            GetSeriesColor(viewModel.RegistrationSeries.Single()),
+            GetSeriesColor(viewModel.PrenatalVisitSeries.Single()));
+        Assert.Equal(5, viewModel.AppointmentStatusSeries
+            .Select(series => GetSeriesColor(series))
+            .Distinct()
+            .Count());
 
         viewModel.ApplyTheme(EffectiveTheme.Dark);
 
         Assert.True(viewModel.IsDarkMode);
         Assert.Equal(
-            new SKColor(163, 163, 163),
-            Assert.IsType<SolidColorPaint>(
-                Assert.IsType<LineSeries<int>>(viewModel.RegistrationSeries.Single()).Stroke).Color);
+            GetSkiaColor(AccentColorRole.PatientChart, EffectiveTheme.Dark),
+            GetSeriesColor(viewModel.RegistrationSeries.Single()));
         Assert.Equal(
-            new SKColor(163, 163, 163),
+            GetSkiaColor(AccentColorRole.PrenatalChart, EffectiveTheme.Dark),
+            GetSeriesColor(viewModel.PrenatalVisitSeries.Single()));
+        Assert.Equal(
+            GetSkiaColor(AccentColorRole.ChartLabel, EffectiveTheme.Dark),
             Assert.IsType<SolidColorPaint>(viewModel.RegistrationXAxis[0].LabelsPaint).Color);
         Assert.Equal(
-            new SKColor(48, 48, 48),
+            GetSkiaColor(AccentColorRole.ChartGrid, EffectiveTheme.Dark),
             Assert.IsType<SolidColorPaint>(viewModel.RegistrationYAxis[0].SeparatorsPaint).Color);
 
-        foreach (var series in viewModel.AppointmentStatusSeries.Cast<PieSeries<int>>())
-        {
-            SKColor color = Assert.IsType<SolidColorPaint>(series.Fill).Color;
-            Assert.Equal(color.Red, color.Green);
-            Assert.Equal(color.Green, color.Blue);
-            Assert.NotEqual(SKColors.White, Assert.IsType<SolidColorPaint>(series.Stroke).Color);
-        }
+        Assert.Equal(5, viewModel.AppointmentStatusSeries
+            .Select(series => GetSeriesColor(series))
+            .Distinct()
+            .Count());
+        Assert.Equal(
+            new[] { "Scheduled", "Confirmed", "Completed", "Cancelled", "No-show" },
+            viewModel.AppointmentStatusSeries
+                .Cast<PieSeries<int>>()
+                .Select(series => series.Name)
+                .ToArray());
 
         viewModel.ApplyTheme(EffectiveTheme.Light);
 
         Assert.False(viewModel.IsDarkMode);
         Assert.Equal(
-            new SKColor(121, 82, 179),
-            Assert.IsType<SolidColorPaint>(
-                Assert.IsType<LineSeries<int>>(viewModel.RegistrationSeries.Single()).Stroke).Color);
+            GetSkiaColor(AccentColorRole.PatientChart, EffectiveTheme.Light),
+            GetSeriesColor(viewModel.RegistrationSeries.Single()));
+        Assert.Equal(25, viewModel.TotalPatients);
+        Assert.Equal(8, viewModel.ActivePregnancies);
+        Assert.Equal(4, viewModel.TodaysAppointments);
+        Assert.Equal(32, viewModel.TotalPrenatalVisits);
+    }
+
+    private static SKColor GetSeriesColor(ISeries series)
+    {
+        return series switch
+        {
+            LineSeries<int> line => Assert.IsType<SolidColorPaint>(line.Stroke).Color,
+            ColumnSeries<int> column => Assert.IsType<SolidColorPaint>(column.Fill).Color,
+            PieSeries<int> pie => Assert.IsType<SolidColorPaint>(pie.Fill).Color,
+            _ => throw new InvalidOperationException($"Unexpected series type: {series.GetType().Name}")
+        };
+    }
+
+    private static SKColor GetSkiaColor(
+        AccentColorRole role,
+        EffectiveTheme theme)
+    {
+        var color = AccentColorCatalog.GetColor(role, theme);
+        return new SKColor(color.R, color.G, color.B, color.A);
     }
 
     [Fact]

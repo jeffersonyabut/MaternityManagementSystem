@@ -1,5 +1,6 @@
 ﻿
 using System;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using MaternityManagementSystem.Data;
 using System.Threading;
@@ -17,7 +18,11 @@ public sealed class TestClinicDbContextFactory
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
 
         _options = new DbContextOptionsBuilder<ClinicDbContext>()
-            .UseSqlite($"Data Source={databasePath}")
+            .UseSqlite(new SqliteConnectionStringBuilder
+            {
+                DataSource = databasePath,
+                Pooling = false
+            }.ToString())
             .Options;
     }
 

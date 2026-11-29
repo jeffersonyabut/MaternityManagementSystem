@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using MaternityManagementSystem.Models;
 using MaternityManagementSystem.Repositories;
+using MaternityManagementSystem.Services;
 
 namespace MaternityManagementSystem.Tests;
 
@@ -26,13 +27,20 @@ public class StaffRepositoryTests
 
         var repository =
             new StaffRepository(testDatabase.Factory);
+        var setupService = new FirstAdminSetupService(repository);
+        FirstAdminSetupResult reservationResult =
+            await setupService.AcquireReservationAsync();
+        var reservation = Assert.IsType<FirstAdminSetupReservation>(
+            reservationResult.Reservation);
 
         var admin = CreateTestAdmin("firstadmin");
 
-        bool result =
-            await repository.TryCreateFirstAdminAsync(admin);
+        FirstAdminSetupResult result =
+            await setupService.CreateInitialAdminAsync(reservation, admin);
 
-        Assert.True(result);
+        Assert.Equal(
+            FirstAdminSetupStatus.InitialAdminCreated,
+            result.Status);
 
         await using var verificationContext =
             await testDatabase.Factory.CreateDbContextAsync();
@@ -55,20 +63,29 @@ public class StaffRepositoryTests
 
         var repository =
             new StaffRepository(testDatabase.Factory);
+        var setupService = new FirstAdminSetupService(repository);
+        FirstAdminSetupResult reservationResult =
+            await setupService.AcquireReservationAsync();
+        var reservation = Assert.IsType<FirstAdminSetupReservation>(
+            reservationResult.Reservation);
 
         var firstAdmin = CreateTestAdmin("firstadmin");
 
-        bool firstResult =
-            await repository.TryCreateFirstAdminAsync(firstAdmin);
+        FirstAdminSetupResult firstResult =
+            await setupService.CreateInitialAdminAsync(
+                reservation,
+                firstAdmin);
 
-        Assert.True(firstResult);
+        Assert.Equal(
+            FirstAdminSetupStatus.InitialAdminCreated,
+            firstResult.Status);
 
-        var secondAdmin = CreateTestAdmin("secondadmin");
+        FirstAdminSetupResult secondResult =
+            await setupService.AcquireReservationAsync();
 
-        bool secondResult =
-            await repository.TryCreateFirstAdminAsync(secondAdmin);
-
-        Assert.False(secondResult);
+        Assert.Equal(
+            FirstAdminSetupStatus.SetupAlreadyCompleted,
+            secondResult.Status);
 
         await using var verificationContext =
             await testDatabase.Factory.CreateDbContextAsync();
@@ -88,11 +105,15 @@ public class StaffRepositoryTests
         await using var testDatabase =
             await TestDatabase.CreateAsync();
 
-        var firstRepository =
-            new StaffRepository(testDatabase.Factory);
+        var firstRepository = new StaffRepository(testDatabase.Factory);
+        var firstService = new FirstAdminSetupService(firstRepository);
+        var secondService = new FirstAdminSetupService(
+            new StaffRepository(testDatabase.Factory));
 
-        var secondRepository =
-            new StaffRepository(testDatabase.Factory);
+        FirstAdminSetupResult acquired =
+            await firstService.AcquireReservationAsync();
+        var reservation = Assert.IsType<FirstAdminSetupReservation>(
+            acquired.Reservation);
 
         var firstAdmin = CreateTestAdmin("firstadmin");
         var secondAdmin = CreateTestAdmin("secondadmin");
@@ -100,24 +121,32 @@ public class StaffRepositoryTests
         var startGate = new TaskCompletionSource(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        Task<bool> firstAttempt = Task.Run(async () =>
+        Task<FirstAdminSetupResult> firstAttempt = Task.Run(async () =>
         {
             await startGate.Task;
-            return await firstRepository.TryCreateFirstAdminAsync(firstAdmin);
+            return await firstService.CreateInitialAdminAsync(
+                reservation,
+                firstAdmin);
         });
 
-        Task<bool> secondAttempt = Task.Run(async () =>
+        Task<FirstAdminSetupResult> secondAttempt = Task.Run(async () =>
         {
             await startGate.Task;
-            return await secondRepository.TryCreateFirstAdminAsync(secondAdmin);
+            return await secondService.CreateInitialAdminAsync(
+                new FirstAdminSetupReservation(
+                    Guid.NewGuid().ToString("N")),
+                secondAdmin);
         });
 
         startGate.SetResult();
 
-        bool[] results =
+        FirstAdminSetupResult[] results =
             await Task.WhenAll(firstAttempt, secondAttempt);
 
-        Assert.Single(results, result => result);
+        Assert.Single(results, result =>
+            result.Status == FirstAdminSetupStatus.InitialAdminCreated);
+        Assert.Single(results, result =>
+            result.Status == FirstAdminSetupStatus.ReservationLostOrInvalid);
 
         await using var verificationContext =
             await testDatabase.Factory.CreateDbContextAsync();

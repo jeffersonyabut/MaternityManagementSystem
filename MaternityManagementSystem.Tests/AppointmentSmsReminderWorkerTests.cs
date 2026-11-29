@@ -1,4 +1,5 @@
 using MaternityManagementSystem.Services;
+using MaternityManagementSystem.Data;
 
 namespace MaternityManagementSystem.Tests;
 
@@ -7,6 +8,7 @@ public sealed class AppointmentSmsReminderWorkerTests
     [Fact]
     public async Task RunAsync_ContinuesPollingAfterFailedCycle()
     {
+        using var fixture = WorkerFixture.Create();
         int cycles = 0;
         using var cancellation = new CancellationTokenSource();
         var worker = new AppointmentSmsReminderWorker(_ =>
@@ -18,7 +20,7 @@ public sealed class AppointmentSmsReminderWorkerTests
 
             cancellation.Cancel();
             return Task.CompletedTask;
-        }, TimeSpan.FromMilliseconds(5));
+        }, TimeSpan.FromMilliseconds(5), fixture.Coordinator);
 
         await worker.RunAsync(cancellation.Token);
 
@@ -28,6 +30,7 @@ public sealed class AppointmentSmsReminderWorkerTests
     [Fact]
     public async Task RunAsync_DoesNotOverlapCycles()
     {
+        using var fixture = WorkerFixture.Create();
         int active = 0;
         int maximumActive = 0;
         int cycles = 0;
@@ -48,7 +51,7 @@ public sealed class AppointmentSmsReminderWorkerTests
             {
                 Interlocked.Decrement(ref active);
             }
-        }, TimeSpan.FromMilliseconds(1));
+        }, TimeSpan.FromMilliseconds(1), fixture.Coordinator);
 
         await worker.RunAsync(cancellation.Token);
 
@@ -59,6 +62,7 @@ public sealed class AppointmentSmsReminderWorkerTests
     [Fact]
     public async Task RunAsync_CancellationStopsPollingAndAwaitsActiveCycle()
     {
+        using var fixture = WorkerFixture.Create();
         using var cancellation = new CancellationTokenSource();
         var cycleStarted = new TaskCompletionSource(
             TaskCreationOptions.RunContinuationsAsynchronously);
@@ -68,7 +72,7 @@ public sealed class AppointmentSmsReminderWorkerTests
             cycleStarted.TrySetResult();
             await Task.Delay(Timeout.InfiniteTimeSpan, token);
             cycleCompleted = true;
-        }, TimeSpan.FromHours(1));
+        }, TimeSpan.FromHours(1), fixture.Coordinator);
 
         Task run = worker.RunAsync(cancellation.Token);
         await cycleStarted.Task;
@@ -81,6 +85,7 @@ public sealed class AppointmentSmsReminderWorkerTests
     [Fact]
     public async Task RunAfterReconciliationAsync_WaitsForStartupReconciliation()
     {
+        using var fixture = WorkerFixture.Create();
         var reconciliation = new TaskCompletionSource(
             TaskCreationOptions.RunContinuationsAsynchronously);
         using var cancellation = new CancellationTokenSource();
@@ -90,7 +95,7 @@ public sealed class AppointmentSmsReminderWorkerTests
             Interlocked.Increment(ref cycles);
             cancellation.Cancel();
             return Task.CompletedTask;
-        }, TimeSpan.FromMilliseconds(1));
+        }, TimeSpan.FromMilliseconds(1), fixture.Coordinator);
 
         Task run = worker.RunAfterReconciliationAsync(
             reconciliation.Task,
@@ -106,6 +111,7 @@ public sealed class AppointmentSmsReminderWorkerTests
     [Fact]
     public async Task StopAsync_AwaitsGracefulCancellation()
     {
+        using var fixture = WorkerFixture.Create();
         using var cancellation = new CancellationTokenSource();
         var started = new TaskCompletionSource(
             TaskCreationOptions.RunContinuationsAsynchronously);
@@ -113,7 +119,7 @@ public sealed class AppointmentSmsReminderWorkerTests
         {
             started.TrySetResult();
             await Task.Delay(Timeout.InfiniteTimeSpan, token);
-        });
+        }, maintenanceCoordinator: fixture.Coordinator);
         Task run = worker.RunAsync(cancellation.Token);
         await started.Task;
 
@@ -140,5 +146,41 @@ public sealed class AppointmentSmsReminderWorkerTests
 
         Assert.False(stopped);
         finish.SetResult();
+    }
+
+    private sealed class WorkerFixture : IDisposable
+    {
+        private readonly string _path;
+
+        public DatabaseMaintenanceCoordinator Coordinator { get; }
+
+        private WorkerFixture(string path)
+        {
+            _path = path;
+            Coordinator = new DatabaseMaintenanceCoordinator(path);
+        }
+
+        public static WorkerFixture Create()
+        {
+            string path = Path.Combine(
+                Path.GetTempPath(),
+                $"GolddieReminderWorkerTests_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(path);
+            return new WorkerFixture(path);
+        }
+
+        public void Dispose()
+        {
+            DatabaseMaintenanceDiagnostics diagnostics = Coordinator.GetDiagnostics();
+            if (diagnostics.OutstandingOperations.Count != 0 || diagnostics.MaintenanceRequested)
+            {
+                throw new InvalidOperationException("A reminder worker test leaked a database coordination lease.");
+            }
+
+            if (Directory.Exists(_path))
+            {
+                Directory.Delete(_path, recursive: true);
+            }
+        }
     }
 }

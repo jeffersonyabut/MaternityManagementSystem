@@ -181,13 +181,13 @@
                                         Command="{Binding GrantSmsReminderConsentCommand}"
                                         Padding="16,8"
                                         Margin="0,0,8,0"
-                                        Style="{StaticResource MaterialDesignOutlinedButton}"/>
+                                Style="{StaticResource GoldiOutlinedButtonStyle}"/>
 
                                 <Button Content="Withdraw Consent"
                                         IsEnabled="{Binding CanWithdrawSmsReminderConsent}"
                                         Command="{Binding WithdrawSmsReminderConsentCommand}"
                                         Padding="16,8"
-                                        Style="{StaticResource MaterialDesignOutlinedButton}"/>
+                                Style="{StaticResource GoldiOutlinedButtonStyle}"/>
                             </StackPanel>
                         </StackPanel>
 
@@ -204,7 +204,8 @@
 
                         <Button Content="Save Changes"
                                 Command="{Binding SaveChangesCommand}"
-                                Padding="18,10"/>
+                                Padding="18,10"
+                                Style="{StaticResource GoldiPrimaryButtonStyle}"/>
                     </StackPanel>
 
                 </StackPanel>

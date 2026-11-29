@@ -134,14 +134,7 @@ public partial class LaboratoryResultsDialog : Window
             requireInput: true
         );
 
-        dialog.SetAppearance(
-            icon: "!",
-            iconColor: "#FFDC2626",
-            iconBackground: "#FFFEE2E2",
-            confirmBackground: new SolidColorBrush(
-                (Color)ColorConverter.ConvertFromString(
-                    "#FFDC2626")!)
-        );
+        dialog.SetSemanticAppearance("!", "StatusErrorAccent", destructive: true);
 
         if (dialog.ShowDialog() != true)
         {

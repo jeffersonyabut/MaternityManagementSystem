@@ -174,7 +174,8 @@
 
                             <Button Content="Save Changes"
                                     Padding="18,10"
-                                    Command="{Binding SaveCommand}"/>
+                                    Command="{Binding SaveCommand}"
+                                    Style="{StaticResource GoldiPrimaryButtonStyle}"/>
 
                         </StackPanel>
 

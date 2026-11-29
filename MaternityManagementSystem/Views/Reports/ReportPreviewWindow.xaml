@@ -1,0 +1,37 @@
+<Window x:Class="MaternityManagementSystem.Views.Reports.ReportPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Background="{DynamicResource AppBackground}"
+        Foreground="{DynamicResource PrimaryText}"
+        WindowStartupLocation="CenterOwner">
+    <Grid Background="{DynamicResource ContentBackground}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Background="{DynamicResource SurfaceBackground}"
+                BorderBrush="{DynamicResource Border}"
+                BorderThickness="0,0,0,1"
+                Padding="10">
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right">
+                <Button x:Name="SavePdfButton"
+                        Content="Save as PDF"
+                        AutomationProperties.Name="Save report as PDF"
+                        Margin="0,0,10,0"
+                        Style="{StaticResource GoldiSecondaryButtonStyle}" />
+                <Button x:Name="PrintButton"
+                        Content="Print"
+                        AutomationProperties.Name="Print report"
+                        Style="{StaticResource GoldiPrimaryButtonStyle}" />
+            </StackPanel>
+        </Border>
+
+        <DocumentViewer x:Name="ReportDocumentViewer"
+                        Grid.Row="1"
+                        Background="{DynamicResource SurfaceBackground}"
+                        Foreground="{DynamicResource PrimaryText}"
+                        Margin="12" />
+    </Grid>
+</Window>

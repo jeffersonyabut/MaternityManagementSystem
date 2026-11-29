@@ -288,7 +288,7 @@
                     <ItemsControl ItemsSource="{Binding RecordHistory}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="#DDDDDD"
+                                <Border BorderBrush="{DynamicResource Border}"
                                         BorderThickness="1"
                                         CornerRadius="8"
                                         Padding="16"
@@ -319,7 +319,7 @@
                                                             </Grid.ColumnDefinitions>
 
                                                             <Border Grid.Column="0"
-                                                                    Background="#F3EEEE"
+                                                                    Background="{DynamicResource AccentSurface}"
                                                                     CornerRadius="6"
                                                                     Padding="12"
                                                                     Margin="0,0,6,0">
@@ -327,7 +327,7 @@
                                                                     <TextBlock Text="PREVIOUS VALUE"
                                                                                FontSize="10"
                                                                                FontWeight="SemiBold"
-                                                                               Foreground="#8B5555"/>
+                                                                               Foreground="{DynamicResource StatusErrorAccent}"/>
 
                                                                     <TextBlock Text="{Binding PreviousValue}"
                                                                                TextWrapping="Wrap"
@@ -336,7 +336,7 @@
                                                             </Border>
 
                                                             <Border Grid.Column="1"
-                                                                    Background="#EAF4EC"
+                                                                    Background="{DynamicResource AccentSurface}"
                                                                     CornerRadius="6"
                                                                     Padding="12"
                                                                     Margin="6,0,0,0">
@@ -344,7 +344,7 @@
                                                                     <TextBlock Text="NEW VALUE"
                                                                                FontSize="10"
                                                                                FontWeight="SemiBold"
-                                                                               Foreground="#367548"/>
+                                                                               Foreground="{DynamicResource StatusSuccessAccent}"/>
 
                                                                     <TextBlock Text="{Binding NewValue}"
                                                                                TextWrapping="Wrap"
@@ -403,7 +403,7 @@
                     <ItemsControl ItemsSource="{Binding LaboratoryResults}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="#DDDDDD"
+                                <Border BorderBrush="{DynamicResource Border}"
                                         BorderThickness="1"
                                         CornerRadius="8"
                                         Padding="16"
@@ -643,7 +643,7 @@
                     <ItemsControl ItemsSource="{Binding Pregnancies}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="#DDDDDD"
+                                <Border BorderBrush="{DynamicResource Border}"
                                         BorderThickness="1"
                                         CornerRadius="8"
                                         Padding="16"
@@ -708,7 +708,7 @@
                                                     Padding="12,6"
                                                     Click="PregnancyHistoryButton_Click">
                                                 <Button.Style>
-                                                    <Style TargetType="Button">
+                                                    <Style TargetType="Button" BasedOn="{StaticResource GoldiTextButtonStyle}">
                                                         <Setter Property="Visibility" Value="Collapsed"/>
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding HasHistory}" Value="True">

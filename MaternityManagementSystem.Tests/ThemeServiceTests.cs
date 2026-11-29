@@ -98,6 +98,32 @@ public sealed class ThemeServiceTests
     }
 
     [Fact]
+    public void SetTemporaryPreference_AppliesOverridesWithoutChangingSavedStaffPreference()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new ThemePreferenceStore(directory.Path);
+        var systemTheme = new FakeSystemThemeMonitor(EffectiveTheme.Light);
+        var applier = new RecordingThemeResourceApplier();
+        using var service = new ThemeService(store, systemTheme, applier);
+
+        service.LoadPreferenceForStaff(19);
+        Assert.True(service.SetPreference(ThemePreference.Dark));
+
+        service.SetTemporaryPreference(ThemePreference.Light);
+
+        Assert.Equal(ThemePreference.Light, service.Preference);
+        Assert.Equal(EffectiveTheme.Light, service.EffectiveTheme);
+        Assert.Equal(ThemePreference.Dark, store.Load(19));
+
+        service.SetTemporaryPreference(ThemePreference.System);
+        systemTheme.ChangeTheme(EffectiveTheme.Dark);
+
+        Assert.Equal(ThemePreference.System, service.Preference);
+        Assert.Equal(EffectiveTheme.Dark, service.EffectiveTheme);
+        Assert.Equal(ThemePreference.Dark, store.Load(19));
+    }
+
+    [Fact]
     public void ChangingPreference_NotifiesThemeConsumers()
     {
         using var directory = new TemporaryDirectory();
@@ -215,7 +241,52 @@ public sealed class ThemeServiceTests
     }
 
     [Fact]
-    public void SetPreference_DarkLoadsToolkitDictionaryWithMonochromeSecondaryBrushes()
+    public void AccentColorCatalog_ProvidesDistinctThemeAwareMetricAndStatusColors()
+    {
+        AccentColorRole[] metricRoles =
+        {
+            AccentColorRole.PatientMetric,
+            AccentColorRole.ActivePregnancyMetric,
+            AccentColorRole.AppointmentMetric,
+            AccentColorRole.PrenatalVisitMetric
+        };
+
+        AccentColorRole[] appointmentStatusRoles =
+        {
+            AccentColorRole.AppointmentScheduled,
+            AccentColorRole.AppointmentConfirmed,
+            AccentColorRole.AppointmentCompleted,
+            AccentColorRole.AppointmentCancelled,
+            AccentColorRole.AppointmentNoShow
+        };
+
+        foreach (EffectiveTheme theme in Enum.GetValues<EffectiveTheme>())
+        {
+            Assert.Equal(
+                metricRoles.Length,
+                metricRoles
+                    .Select(role => AccentColorCatalog.GetColor(role, theme))
+                    .Distinct()
+                    .Count());
+
+            Assert.Equal(
+                appointmentStatusRoles.Length,
+                appointmentStatusRoles
+                    .Select(role => AccentColorCatalog.GetColor(role, theme))
+                    .Distinct()
+                    .Count());
+        }
+
+        foreach (AccentColorRole role in metricRoles.Concat(appointmentStatusRoles))
+        {
+            Assert.NotEqual(
+                AccentColorCatalog.GetColor(role, EffectiveTheme.Light),
+                AccentColorCatalog.GetColor(role, EffectiveTheme.Dark));
+        }
+    }
+
+    [Fact]
+    public void SetPreference_LoadsMonochromeToolkitAndSharedSemanticResources()
     {
         Exception? failure = null;
         var thread = new Thread(() =>
@@ -232,13 +303,7 @@ public sealed class ThemeServiceTests
                     resourceApplier);
                 service.LoadPreferenceForStaff(17);
 
-                Assert.True(service.SetPreference(ThemePreference.Dark));
-
-                ResourceDictionary darkPalette = Assert.Single(
-                    resources.MergedDictionaries,
-                    dictionary => dictionary.Contains("GolddieThemePaletteMarker"));
-
-                foreach (string resourceKey in new[]
+                string[] sharedResourceKeys =
                 {
                     "MaterialDesign.Brush.Secondary",
                     "MaterialDesign.Brush.Secondary.Foreground",
@@ -248,12 +313,100 @@ public sealed class ThemeServiceTests
                     "MaterialDesign.Brush.Secondary.Dark.Foreground",
                     "AppBackground",
                     "SurfaceBackground",
-                    "PrimaryAccent"
-                })
+                    "AccentSurface",
+                    "Border",
+                    "PrimaryText",
+                    "SecondaryText",
+                    "InputBackground",
+                    "InputBorder",
+                    "FocusBorder",
+                    "DisabledText"
+                };
+
+                (string Key, AccentColorRole Role)[] accentResourceRoles =
                 {
-                    var brush = Assert.IsType<SolidColorBrush>(darkPalette[resourceKey]);
-                    Assert.Equal(brush.Color.R, brush.Color.G);
-                    Assert.Equal(brush.Color.G, brush.Color.B);
+                    ("MetricPatientAccent", AccentColorRole.PatientMetric),
+                    ("MetricPregnancyAccent", AccentColorRole.ActivePregnancyMetric),
+                    ("MetricAppointmentAccent", AccentColorRole.AppointmentMetric),
+                    ("MetricPrenatalAccent", AccentColorRole.PrenatalVisitMetric),
+                    ("ChartPatientAccent", AccentColorRole.PatientChart),
+                    ("ChartPrenatalAccent", AccentColorRole.PrenatalChart),
+                    ("StatusScheduledAccent", AccentColorRole.AppointmentScheduled),
+                    ("StatusConfirmedAccent", AccentColorRole.AppointmentConfirmed),
+                    ("StatusCompletedAccent", AccentColorRole.AppointmentCompleted),
+                    ("StatusCancelledAccent", AccentColorRole.AppointmentCancelled),
+                    ("StatusNoShowAccent", AccentColorRole.AppointmentNoShow),
+                    ("StatusSuccessAccent", AccentColorRole.Success),
+                    ("StatusWarningAccent", AccentColorRole.Warning),
+                    ("StatusErrorAccent", AccentColorRole.Error),
+                    ("StatusPendingAccent", AccentColorRole.Pending),
+                    ("StatusInactiveAccent", AccentColorRole.Inactive),
+                    ("ChartLabel", AccentColorRole.ChartLabel),
+                    ("ChartGrid", AccentColorRole.ChartGrid)
+                };
+
+                var themePalettes = new[]
+                {
+                    (
+                        Preference: ThemePreference.Light,
+                        MarkerColor: Colors.White,
+                        PrimaryAccent: Color.FromRgb(29, 78, 216),
+                        PrimaryButton: Color.FromRgb(37, 99, 235),
+                        PrimaryButtonForeground: Colors.White),
+                    (
+                        Preference: ThemePreference.Dark,
+                        MarkerColor: Colors.Black,
+                        PrimaryAccent: Color.FromRgb(147, 197, 253),
+                        PrimaryButton: Color.FromRgb(117, 167, 255),
+                        PrimaryButtonForeground: Color.FromRgb(8, 17, 31))
+                };
+
+                foreach (var (
+                             preference,
+                             markerColor,
+                             expectedPrimaryAccent,
+                             expectedPrimaryButton,
+                             expectedPrimaryButtonForeground) in themePalettes)
+                {
+                    Assert.True(service.SetPreference(preference));
+
+                    ResourceDictionary palette = Assert.Single(
+                        resources.MergedDictionaries,
+                        dictionary => dictionary.Contains("GolddieThemePaletteMarker"));
+
+                    Assert.Equal(
+                        markerColor,
+                        Assert.IsType<SolidColorBrush>(
+                            palette["GolddieThemePaletteMarker"]).Color);
+
+                    Assert.Equal(
+                        expectedPrimaryAccent,
+                        Assert.IsType<SolidColorBrush>(palette["PrimaryAccent"]).Color);
+                    Assert.Equal(
+                        expectedPrimaryButton,
+                        Assert.IsType<SolidColorBrush>(palette["PrimaryButtonBackground"]).Color);
+                    Assert.Equal(
+                        expectedPrimaryButtonForeground,
+                        Assert.IsType<SolidColorBrush>(palette["PrimaryButtonForeground"]).Color);
+
+                    foreach (string resourceKey in sharedResourceKeys)
+                    {
+                        var brush = Assert.IsType<SolidColorBrush>(palette[resourceKey]);
+                        Assert.Equal(brush.Color.R, brush.Color.G);
+                        Assert.Equal(brush.Color.G, brush.Color.B);
+                    }
+
+                    EffectiveTheme effectiveTheme = preference == ThemePreference.Dark
+                        ? EffectiveTheme.Dark
+                        : EffectiveTheme.Light;
+
+                    foreach (var (resourceKey, role) in accentResourceRoles)
+                    {
+                        var brush = Assert.IsType<SolidColorBrush>(palette[resourceKey]);
+                        Assert.Equal(
+                            AccentColorCatalog.GetColor(role, effectiveTheme),
+                            brush.Color);
+                    }
                 }
             }
             catch (Exception exception)

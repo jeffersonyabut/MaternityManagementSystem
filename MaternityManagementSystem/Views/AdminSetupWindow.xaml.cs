@@ -1,100 +1,108 @@
-
 using System.Windows;
-using MaternityManagementSystem.Models;
-using MaternityManagementSystem.Repositories;
+using System.Windows.Threading;
+using System.Collections.Generic;
 using MaternityManagementSystem.Services;
+using MaternityManagementSystem.ViewModels;
 
 namespace MaternityManagementSystem.Views;
 
 public partial class AdminSetupWindow : Window
 {
-    public AdminSetupWindow()
+    private readonly AdminSetupWizardViewModel _viewModel;
+    private readonly DispatcherTimer _reservationRenewalTimer;
+
+    public bool SetupCompleted => _viewModel.IsSetupComplete;
+
+    public AdminSetupWindow(
+        FirstAdminSetupService setupService,
+        FirstAdminSetupReservation reservation,
+        IReadOnlyDictionary<string, string> clinicProfile)
     {
+        ArgumentNullException.ThrowIfNull(setupService);
+        ArgumentNullException.ThrowIfNull(reservation);
+        ArgumentNullException.ThrowIfNull(clinicProfile);
+
         InitializeComponent();
+
+        _viewModel = new AdminSetupWizardViewModel(
+            setupService,
+            reservation,
+            clinicProfile);
+        _viewModel.CloseRequested += ViewModel_CloseRequested;
+        DataContext = _viewModel;
+
+        _reservationRenewalTimer = new DispatcherTimer
+        {
+            Interval = FirstAdminSetupService.ReservationRenewalInterval
+        };
+        _reservationRenewalTimer.Tick += ReservationRenewalTimer_Tick;
+        Loaded += (_, _) => _reservationRenewalTimer.Start();
+        Closing += Window_Closing;
+        Closed += Window_Closed;
     }
 
-    private async void CreateAdminButton_Click(
-        object sender,
-        RoutedEventArgs e)
+    private async void ReservationRenewalTimer_Tick(
+        object? sender,
+        EventArgs e)
     {
-        string username = UsernameInput.Text.Trim();
-        string password = PasswordInput.Password;
-        string confirmation = ConfirmPasswordInput.Password;
+        await _viewModel.RenewReservationAsync();
+    }
 
-        if (string.IsNullOrWhiteSpace(username))
+    private async void NextButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel.IsAdminAccountStep)
         {
-            MessageText.Text = "Please enter a username.";
-            return;
+            await _viewModel.NextAsync(
+                UsernameInput.Text,
+                PasswordInput.Password,
+                ConfirmPasswordInput.Password);
+        }
+        else
+        {
+            await _viewModel.NextAsync();
         }
 
-        if (username.Length > 100)
+        if (_viewModel.IsSetupComplete)
         {
-            MessageText.Text = "Username cannot exceed 100 characters.";
-            return;
+            PasswordInput.Clear();
+            ConfirmPasswordInput.Clear();
         }
+    }
 
-        if (password.Length < 12)
+    private void ViewModel_CloseRequested(
+        object? sender,
+        SetupWizardCloseRequestedEventArgs e)
+    {
+        _reservationRenewalTimer.Stop();
+
+        if (!string.IsNullOrWhiteSpace(e.Message))
         {
-            MessageText.Text = "Use a password with at least 12 characters.";
-            return;
-        }
-
-        if (password.Length > 1024)
-        {
-            MessageText.Text = "Password cannot exceed 1,024 characters.";
-            return;
-        }
-
-        if (password != confirmation)
-        {
-            MessageText.Text = "Passwords do not match.";
-            return;
-        }
-
-        CreateAdminButton.IsEnabled = false;
-
-        try
-        {
-            var repository = new StaffRepository();
-
-            var admin = new Staff
-            {
-                Username = username,
-                NormalizedUsername =
-                    UsernameNormalizer.Normalize(username),
-                PasswordHash =
-                    PasswordHasher.HashPassword(password),
-                Role = StaffRoles.Admin,
-                IsActive = true
-            };
-
-            bool created =
-                await repository.TryCreateFirstAdminAsync(admin);
-
-            if (!created)
-            {
-                MessageText.Text =
-                    "A staff account already exists. Setup is unavailable.";
-
-                return;
-            }
-
             MessageBox.Show(
-                "Administrator account created successfully.",
-                "Golddie",
+                this,
+                e.Message,
+                e.ContinueToLogin
+                    ? "Goldi Setup Complete"
+                    : "Goldi Setup Unavailable",
                 MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                e.ContinueToLogin
+                    ? MessageBoxImage.Information
+                    : MessageBoxImage.Warning);
+        }
 
-            DialogResult = true;
-        }
-        catch (Exception)
+        DialogResult = e.ContinueToLogin;
+    }
+
+    private void Window_Closed(object? sender, EventArgs e)
+    {
+        _reservationRenewalTimer.Stop();
+        _viewModel.CloseRequested -= ViewModel_CloseRequested;
+    }
+
+    private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (!_viewModel.CanCloseWindow)
         {
-            MessageText.Text =
-                "Could not create the account. Please check the database and try again.";
-        }
-        finally
-        {
-            CreateAdminButton.IsEnabled = true;
+            e.Cancel = true;
         }
     }
 }

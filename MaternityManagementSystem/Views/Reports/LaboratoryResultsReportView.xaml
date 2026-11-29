@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:converters="clr-namespace:MaternityManagementSystem.Converters"
              xmlns:models="clr-namespace:MaternityManagementSystem.Models"
-             Background="#F5F5FA">
+             Background="{DynamicResource ContentBackground}">
 
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
@@ -14,12 +14,7 @@
         <converters:RegionalDateTimeConverter
             x:Key="RegionalDateTimeConverter"/>
 
-        <Style x:Key="ReportLabelStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#555064"/>
-            <Setter Property="Margin" Value="0,0,0,7"/>
-        </Style>
+
 
         <Style x:Key="ReportCellTextStyle" TargetType="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap"/>
@@ -34,7 +29,7 @@
         <StackPanel Margin="28">
 
             <!-- Navigation -->
-            <Button Content="← Back to Reports"
+            <Button Style="{StaticResource GoldiSecondaryButtonStyle}" Content="← Back to Reports"
                     HorizontalAlignment="Left"
                     Padding="12,7"
                     Margin="0,0,0,24"
@@ -44,24 +39,19 @@
             <TextBlock Text="GOLDDIE · CLINIC MANAGEMENT"
                        FontSize="10"
                        FontWeight="SemiBold"
-                       Foreground="#7952B3"/>
+                       Foreground="{DynamicResource PrimaryText}"/>
 
             <TextBlock Text="Laboratory Results Report"
-                       FontSize="28"
-                       FontWeight="Bold"
-                       Foreground="#29243B"
+                       Style="{StaticResource GoldiPageTitleStyle}"
                        Margin="0,5,0,0"/>
 
             <TextBlock Text="Review laboratory findings and recorded patient test results."
                        FontSize="13"
-                       Foreground="#777184"
+                       Foreground="{DynamicResource SecondaryText}"
                        Margin="0,5,0,24"/>
 
             <!-- Report Configuration -->
-            <Border Background="White"
-                    BorderBrush="#EAE7F0"
-                    BorderThickness="1"
-                    CornerRadius="14"
+            <Border Style="{StaticResource GoldiCardStyle}"
                     Padding="24"
                     Margin="0,0,0,20">
 
@@ -70,11 +60,11 @@
                     <TextBlock Text="Report Configuration"
                                FontSize="18"
                                FontWeight="SemiBold"
-                               Foreground="#29243B"/>
+                               Foreground="{DynamicResource PrimaryText}"/>
 
                     <TextBlock Text="Filter laboratory records by request or performed date, patient, or laboratory test."
                                FontSize="13"
-                               Foreground="#777184"
+                               Foreground="{DynamicResource SecondaryText}"
                                TextWrapping="Wrap"
                                Margin="0,7,0,22"/>
 
@@ -88,7 +78,7 @@
 
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="Record Date · From"
-                                       Style="{StaticResource ReportLabelStyle}"/>
+                                       Style="{StaticResource GoldiFormLabelStyle}"/>
 
                             <DatePicker SelectedDate="{Binding StartDate, UpdateSourceTrigger=PropertyChanged}"
                                         Margin="0,0,0,16"
@@ -97,7 +87,7 @@
 
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Record Date · To"
-                                       Style="{StaticResource ReportLabelStyle}"/>
+                                       Style="{StaticResource GoldiFormLabelStyle}"/>
 
                             <DatePicker SelectedDate="{Binding EndDate, UpdateSourceTrigger=PropertyChanged}"
                                         Margin="0,0,0,16"
@@ -107,7 +97,7 @@
 
                     <!-- Patient Search -->
                     <TextBlock Text="Search Patient"
-                               Style="{StaticResource ReportLabelStyle}"/>
+                               Style="{StaticResource GoldiFormLabelStyle}"/>
 
                     <TextBox Text="{Binding SearchTerm, UpdateSourceTrigger=PropertyChanged}"
                              MinHeight="38"
@@ -117,7 +107,7 @@
 
                     <!-- Laboratory Test Search -->
                     <TextBlock Text="Laboratory Test Name"
-                               Style="{StaticResource ReportLabelStyle}"/>
+                               Style="{StaticResource GoldiFormLabelStyle}"/>
 
                     <TextBox Text="{Binding TestName, UpdateSourceTrigger=PropertyChanged}"
                              MinHeight="38"
@@ -129,23 +119,21 @@
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Right">
 
-                        <Button Content="Clear Filters"
+                        <Button Style="{StaticResource GoldiSecondaryButtonStyle}" Content="Clear Filters"
                                 Command="{Binding ClearFiltersCommand}"
                                 Padding="18,10"
                                 Margin="0,0,10,0"/>
 
-                        <Button Content="Generate Report"
+                        <Button Style="{StaticResource GoldiPrimaryButtonStyle}" Content="Generate Report"
                                 Command="{Binding GenerateReportCommand}"
                                 Padding="18,10"
-                                Background="#7952B3"
-                                Foreground="White"
                                 IsEnabled="{Binding IsNotLoading}"/>
 
                     </StackPanel>
 
                     <!-- Loading -->
                     <TextBlock Text="Generating report..."
-                               Foreground="#7952B3"
+                               Foreground="{DynamicResource PrimaryText}"
                                FontSize="12"
                                Margin="0,14,0,0"
                                HorizontalAlignment="Right"
@@ -153,7 +141,7 @@
 
                     <!-- Error -->
                     <TextBlock Text="{Binding ErrorMessage}"
-                               Foreground="#C62828"
+                               Foreground="{DynamicResource StatusErrorAccent}"
                                FontSize="12"
                                TextWrapping="Wrap"
                                Margin="0,12,0,0"/>
@@ -162,8 +150,8 @@
             </Border>
 
             <!-- Report Preview -->
-            <Border Background="White"
-                    BorderBrush="#EAE7F0"
+            <Border Background="{DynamicResource SurfaceBackground}"
+                    BorderBrush="{DynamicResource Border}"
                     BorderThickness="1"
                     CornerRadius="14"
                     Padding="24">
@@ -180,21 +168,19 @@
                         <TextBlock Text="Report Preview"
                                    FontSize="18"
                                    FontWeight="SemiBold"
-                                   Foreground="#29243B"
+                                   Foreground="{DynamicResource PrimaryText}"
                                    VerticalAlignment="Center"/>
 
-                        <Button Grid.Column="1"
+                        <Button Style="{StaticResource GoldiPrimaryButtonStyle}" Grid.Column="1"
                                 Content="Print Preview"
                                 Click="PrintPreviewButton_Click"
                                 Padding="16,9"
-                                Background="#7952B3"
-                                Foreground="White"
                                 IsEnabled="{Binding HasLaboratoryResults}"/>
                     </Grid>
 
                     <!-- Initial Instruction -->
                     <TextBlock Text="Generate a report to display laboratory results."
-                               Foreground="#777184"
+                               Foreground="{DynamicResource SecondaryText}"
                                FontSize="13"
                                TextAlignment="Center"
                                TextWrapping="Wrap"
@@ -215,8 +201,8 @@
                     </TextBlock>
 
                     <!-- Report Summary -->
-                    <Border Background="#F8F6FB"
-                            BorderBrush="#EAE7F0"
+                    <Border Background="{DynamicResource SurfaceBackground}"
+                            BorderBrush="{DynamicResource Border}"
                             BorderThickness="1"
                             CornerRadius="10"
                             Padding="16"
@@ -240,7 +226,7 @@
                             <TextBlock Text="REPORT SUMMARY"
                                        FontSize="10"
                                        FontWeight="Bold"
-                                       Foreground="#7952B3"
+                                       Foreground="{DynamicResource PrimaryText}"
                                        Margin="0,0,0,12"/>
 
                             <UniformGrid Columns="3">
@@ -248,69 +234,69 @@
                                 <StackPanel Margin="0,0,12,0">
                                     <TextBlock Text="Total Laboratory Records"
                                                FontSize="11"
-                                               Foreground="#777184"/>
+                                               Foreground="{DynamicResource SecondaryText}"/>
 
                                     <TextBlock Text="{Binding TotalLaboratoryRecords}"
                                                FontSize="24"
                                                FontWeight="Bold"
-                                               Foreground="#7952B3"/>
+                                               Foreground="{DynamicResource PrimaryText}"/>
                                 </StackPanel>
 
                                 <StackPanel Margin="0,0,12,0">
                                     <TextBlock Text="Requested"
                                                FontSize="11"
-                                               Foreground="#777184"/>
+                                               Foreground="{DynamicResource SecondaryText}"/>
                                     <TextBlock Text="{Binding RequestedCount}"
                                                FontSize="24"
                                                FontWeight="Bold"
-                                               Foreground="#29243B"/>
+                                               Foreground="{DynamicResource PrimaryText}"/>
                                 </StackPanel>
 
                                 <StackPanel>
                                     <TextBlock Text="Awaiting Result"
                                                FontSize="11"
-                                               Foreground="#777184"/>
+                                               Foreground="{DynamicResource SecondaryText}"/>
                                     <TextBlock Text="{Binding AwaitingResultCount}"
                                                FontSize="24"
                                                FontWeight="Bold"
-                                               Foreground="#29243B"/>
+                                               Foreground="{DynamicResource PrimaryText}"/>
                                 </StackPanel>
 
                                 <StackPanel Margin="0,12,12,0">
                                     <TextBlock Text="Resulted"
                                                FontSize="11"
-                                               Foreground="#777184"/>
+                                               Foreground="{DynamicResource SecondaryText}"/>
                                     <TextBlock Text="{Binding ResultedCount}"
                                                FontSize="24"
                                                FontWeight="Bold"
-                                               Foreground="#29243B"/>
+                                               Foreground="{DynamicResource PrimaryText}"/>
                                 </StackPanel>
 
                                 <StackPanel Margin="0,12,12,0">
                                     <TextBlock Text="Unknown / Unclassified"
                                                FontSize="11"
-                                               Foreground="#777184"/>
+                                               Foreground="{DynamicResource SecondaryText}"/>
                                     <TextBlock Text="{Binding UnknownUnclassifiedCount}"
                                                FontSize="24"
                                                FontWeight="Bold"
-                                               Foreground="#29243B"/>
+                                               Foreground="{DynamicResource PrimaryText}"/>
                                 </StackPanel>
 
                                 <StackPanel Margin="0,12,0,0">
                                     <TextBlock Text="Unique Patients"
                                                FontSize="11"
-                                               Foreground="#777184"/>
+                                               Foreground="{DynamicResource SecondaryText}"/>
 
                                     <TextBlock Text="{Binding UniquePatientCount}"
                                                FontSize="24"
                                                FontWeight="Bold"
-                                               Foreground="#29243B"/>
+                                               Foreground="{DynamicResource PrimaryText}"/>
                                 </StackPanel>
 
                             </UniformGrid>
 
                             <Separator Margin="0,14,0,14"
-                                       Background="#EAE7F0"/>
+                                       Background="{DynamicResource Border}"/>
 
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -322,11 +308,11 @@
                                             Margin="0,0,12,0">
                                     <TextBlock Text="Record Date Range"
                                                FontSize="11"
-                                               Foreground="#777184"/>
+                                               Foreground="{DynamicResource SecondaryText}"/>
 
                                     <TextBlock FontSize="13"
                                                FontWeight="SemiBold"
-                                               Foreground="#29243B">
+                                               Foreground="{DynamicResource PrimaryText}">
                                         <Run Text="{Binding Report.StartDate,
                                                             Converter={StaticResource RegionalDateOnlyConverter},
                                                             TargetNullValue=Any}"/>
@@ -340,26 +326,26 @@
                                 <StackPanel Grid.Column="1">
                                     <TextBlock Text="Laboratory Test"
                                                FontSize="11"
-                                               Foreground="#777184"/>
+                                               Foreground="{DynamicResource SecondaryText}"/>
 
                                     <TextBlock Text="{Binding Report.TestName, TargetNullValue=All tests}"
                                                FontSize="13"
                                                FontWeight="SemiBold"
-                                               Foreground="#29243B"
+                                               Foreground="{DynamicResource PrimaryText}"
                                                TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                             </Grid>
 
                             <TextBlock Margin="0,12,0,0"
                                        FontSize="11"
-                                       Foreground="#777184">
+                                       Foreground="{DynamicResource SecondaryText}">
                                 <Run Text="Patient Search: "/>
                                 <Run Text="{Binding Report.SearchTerm, TargetNullValue=All patients}"/>
                             </TextBlock>
 
                             <TextBlock Margin="0,10,0,0"
                                        FontSize="11"
-                                       Foreground="#777184">
+                                       Foreground="{DynamicResource SecondaryText}">
                                 <Run Text="Generated: "/>
                                 <Run Text="{Binding Report.GeneratedAtUtc,
                                                     Converter={StaticResource RegionalDateTimeConverter}}"/>
@@ -370,7 +356,7 @@
 
                     <!-- No Matching Records -->
                     <TextBlock Text="No laboratory records found for the selected filters."
-                               Foreground="#777184"
+                               Foreground="{DynamicResource SecondaryText}"
                                FontSize="14"
                                FontWeight="SemiBold"
                                TextAlignment="Center"
@@ -408,7 +394,7 @@
                               ScrollViewer.VerticalScrollBarVisibility="Auto">
 
                         <DataGrid.Style>
-                            <Style TargetType="DataGrid">
+                            <Style TargetType="DataGrid" BasedOn="{StaticResource GoldiDataGridStyle}">
                                 <Setter Property="Visibility" Value="Collapsed"/>
 
                                 <Style.Triggers>
