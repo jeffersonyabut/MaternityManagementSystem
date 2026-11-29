@@ -53,6 +53,15 @@ public partial class DashboardViewModel : ObservableObject
     private bool isDarkMode;
 
     [ObservableProperty]
+    private SolidColorPaint chartLegendTextPaint = new(SKColors.Black);
+
+    [ObservableProperty]
+    private SolidColorPaint chartTooltipTextPaint = new(SKColors.Black);
+
+    [ObservableProperty]
+    private SolidColorPaint chartTooltipBackgroundPaint = new(SKColors.White);
+
+    [ObservableProperty]
     private string? errorMessage;
 
     public bool IsInitialLoading => IsLoading && !HasLoadedData;
@@ -94,6 +103,9 @@ public partial class DashboardViewModel : ObservableObject
     public void ApplyTheme(EffectiveTheme effectiveTheme)
     {
         IsDarkMode = effectiveTheme == EffectiveTheme.Dark;
+        ChartLegendTextPaint = new SolidColorPaint(GetSkiaColor(AccentColorRole.ChartPrimaryLabel));
+        ChartTooltipTextPaint = new SolidColorPaint(GetSkiaColor(AccentColorRole.ChartPrimaryLabel));
+        ChartTooltipBackgroundPaint = new SolidColorPaint(GetSkiaColor(AccentColorRole.ChartSurface));
 
         if (HasLoadedData)
         {

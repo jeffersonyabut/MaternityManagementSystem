@@ -21,7 +21,7 @@ public partial class SystemSettingsView : UserControl
         {
             MessageBox.Show(
                 "System settings are not properly initialized.",
-                "Golddie",
+                "Goldi",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
 
@@ -39,7 +39,7 @@ public partial class SystemSettingsView : UserControl
         {
             MessageBox.Show(
                 "Database backup is not available in this view.",
-                "Golddie",
+                "Goldi",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
 

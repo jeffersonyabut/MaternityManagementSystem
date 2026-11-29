@@ -1889,3 +1889,27 @@ Earlier stage-specific verification results are retained in their original secti
 - Synthetic restore test databases and documentation remain in the isolated temporary environment `%TEMP%\GoldiSyntheticRestoreTest\`; do not move, regenerate, or delete them as part of this checkpoint.
 
 No application code, XAML, services, repositories, database schemas, or tests were changed for this checkpoint. No migration was run, production database or credentials were accessed, SMS was sent, or synthetic restore data was modified.
+
+## Completed Goldi UI Refinement — Stages 1–6
+
+- Extended the existing shared semantic Light/Dark theme foundation and refined reusable button, ComboBox, TextBox, PasswordBox, DatePicker, and calendar styles.
+- Applied rounded DataGrid containers across list screens and standardized list scrolling with anchored footer behavior.
+- Updated visible application branding to Goldi.
+- Improved navigation between Patient List and Patient Registration, including a return path to the list, and added search placeholder behavior.
+- Corrected the shared CornerRadius resources to use strongly typed WPF `CornerRadius` values and added regression coverage.
+- Updated the three dashboard charts' legends and tooltips for Light and Dark themes through the existing theme update path. Chart data, aggregations, and status meanings were preserved.
+- Updated the generated database backup filename prefix from `Golddie_Backup_` to `Goldi_Backup_` and the manually triggered UniSMS test-message branding from `Golddie` to `Goldi`. These are intentional branding changes.
+- No database schema changes or migrations were introduced. No production database was accessed, no SMS was sent, and no credentials or secrets were changed.
+
+### Verification status
+
+- **Latest known solution build:** succeeded with 0 errors and 2 `NU1900` warnings.
+- **Latest focused dashboard/theme tests:** 23 passed, 0 failed, and 0 skipped.
+- **Latest historical full-suite result:** 446 passed, 3 failed, and 0 skipped (449 total). The full suite has not been rerun against the exact accumulated Goldi UI refinement working tree.
+- The three known failures are `UniSmsCredentialServiceTests.GetApiKeyForWorkerAsync_DoesNotRequireInteractiveSession`, `UniSmsCredentialServiceTests.SaveApiKeyAsync_StoresEncryptedKeyThatAdminCanRetrieve`, and `UniSmsCredentialServiceTests.RemoveApiKeyAsync_DeletesStoredCredential`. Each fails with an `IOException` while storing the test API key in this environment.
+- XAML compilation succeeded as part of the solution build. `git diff --check` passed.
+- A full manual Light/Dark/System visual walkthrough remains pending. The application was not launched for this verification because startup invokes database maintenance and migrations.
+
+### NuGet vulnerability metadata connectivity
+
+NuGet could not retrieve vulnerability metadata from `https://api.nuget.org/v3/index.json`, producing `NU1900` warnings. DNS resolution and ping succeeded for both `api.nuget.org` and `data.nuget.org`, while TCP connections to port 443 failed for both endpoints on the tested network. This remains an unresolved connectivity issue. No NuGet configuration, package versions, or vulnerability-auditing settings were changed.

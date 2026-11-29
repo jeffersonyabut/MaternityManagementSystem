@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:MaternityManagementSystem.Dialogs"
-        Title="Appointment Details"
+        Title="Goldi | Appointment Details"
         Width="680"
         Height="760"
         MinWidth="600"
@@ -82,7 +82,7 @@
                     </StackPanel>
 
                     <TextBlock Grid.Column="1"
-                               Text="GOLDDIE"
+                               Text="Goldi"
                                FontSize="11"
                                FontWeight="Bold"
                                Foreground="{DynamicResource PrimaryAccent}"

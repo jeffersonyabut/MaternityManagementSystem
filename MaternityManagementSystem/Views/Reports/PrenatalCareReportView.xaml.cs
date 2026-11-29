@@ -53,8 +53,8 @@ namespace MaternityManagementSystem.Views
                     app.RegionalSettings);
                 var previewWindow = new ReportPreviewWindow(
                     document,
-                    "Prenatal Care Report - Print Preview",
-                    "Golddie - Prenatal Care Report",
+                    "Goldi | Prenatal Care Report - Print Preview",
+                    "Goldi | Prenatal Care Report",
                     PageOrientation.Landscape,
                     Window.GetWindow(this))
                 {

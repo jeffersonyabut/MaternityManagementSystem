@@ -52,7 +52,7 @@ public class DatabaseBackupServiceTests
 
         Assert.True(File.Exists(backupPath));
         Assert.Matches(
-            "^Golddie_Backup_\\d{8}_\\d{6}_\\d{3}_[a-f0-9]{32}\\.db$",
+            "^Goldi_Backup_\\d{8}_\\d{6}_\\d{3}_[a-f0-9]{32}\\.db$",
             System.IO.Path.GetFileName(backupPath));
         Assert.Equal(2, Directory.GetFiles(destination.Path).Length);
 

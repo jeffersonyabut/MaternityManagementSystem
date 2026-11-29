@@ -45,7 +45,7 @@
                     Click="BackButton_Click"/>
 
             <!-- Header -->
-            <TextBlock Text="GOLDDIE · CLINIC MANAGEMENT"
+            <TextBlock Text="Goldi · Clinic Management"
                        FontSize="10"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource PrimaryText}"/>

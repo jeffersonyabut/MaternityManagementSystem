@@ -62,10 +62,17 @@
     </UserControl.Resources>
 
     <Grid Background="{DynamicResource ContentBackground}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="28">
-                <Grid Margin="0,0,0,20">
+        <Grid Margin="28">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="0,0,0,20">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -97,7 +104,7 @@
                             VerticalAlignment="Center"/>
                 </Grid>
 
-                <Border Background="{DynamicResource AccentSurface}"
+                <Border Grid.Row="1" Background="{DynamicResource AccentSurface}"
                         BorderBrush="{DynamicResource Border}"
                         BorderThickness="1"
                         CornerRadius="8"
@@ -109,7 +116,7 @@
                                TextWrapping="Wrap"/>
                 </Border>
 
-                <ItemsControl ItemsSource="{Binding StatusCounts}"
+                <ItemsControl Grid.Row="2" ItemsSource="{Binding StatusCounts}"
                               Margin="0,0,0,18">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -141,7 +148,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <Border Background="{DynamicResource SurfaceBackground}"
+                <Border Grid.Row="3" Background="{DynamicResource SurfaceBackground}"
                         BorderBrush="{DynamicResource Border}"
                         BorderThickness="1"
                         CornerRadius="12"
@@ -244,7 +251,7 @@
                     </Grid>
                 </Border>
 
-                <ProgressBar IsIndeterminate="True"
+                <ProgressBar Grid.Row="4" IsIndeterminate="True"
                              Height="4"
                              Margin="0,0,0,8">
                     <ProgressBar.Style>
@@ -259,7 +266,7 @@
                     </ProgressBar.Style>
                 </ProgressBar>
 
-                <Border Background="{DynamicResource ValidationErrorBackground}"
+                <Border Grid.Row="5" Background="{DynamicResource ValidationErrorBackground}"
                         BorderBrush="{DynamicResource Border}"
                         BorderThickness="1"
                         CornerRadius="8"
@@ -283,9 +290,15 @@
                                TextWrapping="Wrap"/>
                 </Border>
 
-                <DataGrid ItemsSource="{Binding Records}"
+                <Border Grid.Row="6" Style="{StaticResource GoldiDataGridContainerStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                <DataGrid Grid.Row="0" ItemsSource="{Binding Records}"
                           Style="{StaticResource MonitoringDataGridStyle}"
-                          Height="360"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Auto">
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Header="PATIENT" Width="170">
@@ -340,7 +353,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <Grid Margin="0,14,0,0">
+                <Grid Grid.Row="1" Margin="0,14,12,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -369,7 +382,8 @@
                                 Padding="16,7"/>
                     </StackPanel>
                 </Grid>
-            </StackPanel>
-        </ScrollViewer>
+                    </Grid>
+                </Border>
+        </Grid>
     </Grid>
 </UserControl>

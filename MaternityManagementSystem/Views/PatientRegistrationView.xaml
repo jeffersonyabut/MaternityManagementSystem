@@ -19,11 +19,29 @@
 
             <!-- Page heading -->
             <StackPanel Grid.Row="0" Margin="0,0,0,24">
+                <Button Style="{StaticResource GoldiSecondaryButtonStyle}"
+                        x:Name="BackToPatientListButton"
+                        HorizontalAlignment="Left"
+                        Padding="12,7"
+                        Margin="0,0,0,16"
+                        Click="BackToPatientListButton_Click"
+                        AutomationProperties.Name="Back to Patient List">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <materialDesign:PackIcon Kind="ArrowLeft"
+                                                 Width="16"
+                                                 Height="16"
+                                                 Margin="0,0,8,0"
+                                                 VerticalAlignment="Center"/>
+                        <TextBlock Text="Back to Patient List"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
                 <TextBlock Text="Register Patient"
                            FontSize="28"
                            FontWeight="SemiBold"/>
 
-                <TextBlock Text="Create a new patient record in Golddie."
+                <TextBlock Text="Create a new patient record in Goldi."
                            FontSize="14"
                            Opacity="0.7"
                            Margin="0,6,0,0"/>

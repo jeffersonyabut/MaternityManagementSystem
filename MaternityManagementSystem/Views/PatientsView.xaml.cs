@@ -22,5 +22,21 @@ namespace MaternityManagementSystem.Views
         {
             InitializeComponent();
         }
+
+        private void PatientListView_RegisterPatientRequested(
+            object sender,
+            EventArgs e)
+        {
+            PatientListContent.Visibility = Visibility.Collapsed;
+            PatientRegistrationContent.Visibility = Visibility.Visible;
+        }
+
+        private void PatientRegistrationView_BackToPatientListRequested(
+            object sender,
+            EventArgs e)
+        {
+            PatientRegistrationContent.Visibility = Visibility.Collapsed;
+            PatientListContent.Visibility = Visibility.Visible;
+        }
     }
 }

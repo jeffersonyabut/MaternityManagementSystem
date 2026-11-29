@@ -26,7 +26,7 @@
                             Margin="0,0,0,16"
                             Click="BackButton_Click"/>
 
-                    <TextBlock Text="GOLDDIE · CLINIC MANAGEMENT"
+                    <TextBlock Text="Goldi · Clinic Management"
                                FontSize="10"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource PrimaryText}"/>
@@ -247,6 +247,7 @@
                         </Border>
 
                         <!-- Pregnancy Records -->
+                        <Border Style="{StaticResource GoldiDataGridContainerStyle}">
                         <DataGrid ItemsSource="{Binding Report.Pregnancies}"
                                   AutoGenerateColumns="False"
                                   IsReadOnly="True"
@@ -309,6 +310,7 @@
 
                             </DataGrid.Columns>
                         </DataGrid>
+                        </Border>
 
                         <!-- Generated Date -->
                         <TextBlock FontSize="11"

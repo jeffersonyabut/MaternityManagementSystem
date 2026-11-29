@@ -42,13 +42,35 @@
                                Margin="0,0,0,18"/>
 
                     <!-- Live patient search -->
-                    <TextBox x:Name="PatientSearchBox"
-                             Padding="10"
-                             Margin="0,0,0,12"
-                             materialDesign:HintAssist.Hint="Search patient number, name, or contact number"
-                             Text="{Binding PatientSearchText, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Grid Margin="0,0,0,12">
+                        <TextBox x:Name="PatientSearchBox"
+                                 Padding="10"
+                                 AutomationProperties.Name="Search patient number, name, or contact number"
+                                 Text="{Binding PatientSearchText, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="Search patient number, name, or contact number"
+                                   Margin="10,0"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource SecondaryText}"
+                                   IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding Text, ElementName=PatientSearchBox}" Value=""/>
+                                                <Condition Binding="{Binding IsKeyboardFocusWithin, ElementName=PatientSearchBox}" Value="False"/>
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
 
                     <!-- Patient list -->
+                    <Border Style="{StaticResource GoldiDataGridContainerStyle}">
                     <DataGrid x:Name="PatientDataGrid"
                               ItemsSource="{Binding Patients}"
                               SelectedItem="{Binding SelectedPatient, Mode=TwoWay}"
@@ -90,6 +112,7 @@
                                                 Width="1.2*"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                    </Border>
 
                     <!-- Patient loading and result information -->
                     <Grid Margin="0,0,0,12">

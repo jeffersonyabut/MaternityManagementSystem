@@ -21,7 +21,9 @@ public enum AccentColorRole
     Pending,
     Inactive,
     ChartLabel,
-    ChartGrid
+    ChartGrid,
+    ChartPrimaryLabel,
+    ChartSurface
 }
 
 /// <summary>
@@ -70,6 +72,10 @@ public static class AccentColorCatalog
     public static readonly Color ChartLabelDark = Color.FromRgb(163, 163, 163);
     public static readonly Color ChartGridLight = Color.FromRgb(224, 224, 224);
     public static readonly Color ChartGridDark = Color.FromRgb(48, 48, 48);
+    public static readonly Color ChartPrimaryLabelLight = Color.FromRgb(31, 41, 55);
+    public static readonly Color ChartPrimaryLabelDark = Color.FromRgb(255, 255, 255);
+    public static readonly Color ChartSurfaceLight = Color.FromRgb(255, 255, 255);
+    public static readonly Color ChartSurfaceDark = Color.FromRgb(20, 20, 20);
 
     public static Color GetColor(AccentColorRole role, EffectiveTheme theme)
     {
@@ -100,6 +106,8 @@ public static class AccentColorCatalog
             AccentColorRole.Inactive => isDark ? InactiveDark : InactiveLight,
             AccentColorRole.ChartLabel => isDark ? ChartLabelDark : ChartLabelLight,
             AccentColorRole.ChartGrid => isDark ? ChartGridDark : ChartGridLight,
+            AccentColorRole.ChartPrimaryLabel => isDark ? ChartPrimaryLabelDark : ChartPrimaryLabelLight,
+            AccentColorRole.ChartSurface => isDark ? ChartSurfaceDark : ChartSurfaceLight,
             _ => throw new ArgumentOutOfRangeException(nameof(role))
         };
     }

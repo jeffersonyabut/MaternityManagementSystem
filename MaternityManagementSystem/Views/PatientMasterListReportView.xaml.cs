@@ -121,8 +121,8 @@ namespace MaternityManagementSystem.Views
 
                 var previewWindow = new ReportPreviewWindow(
                     document,
-                    "Patient Master List - Print Preview",
-                    "Golddie - Patient Master List",
+                    "Goldi | Patient Master List - Print Preview",
+                    "Goldi | Patient Master List",
                     PageOrientation.Landscape,
                     Window.GetWindow(this))
                 {

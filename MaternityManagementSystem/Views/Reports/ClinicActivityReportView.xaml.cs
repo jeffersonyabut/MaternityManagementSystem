@@ -725,7 +725,7 @@ public partial class ClinicActivityReportView : UserControl
     {
         var previewWindow = new ReportPreviewWindow(
             document,
-            $"{clinicName} | Clinic Activity Report - Print Preview",
+            $"Goldi | {clinicName} | Clinic Activity Report - Print Preview",
             $"{clinicName} - Clinic Activity Report",
             PageOrientation.Landscape,
             Window.GetWindow(this),

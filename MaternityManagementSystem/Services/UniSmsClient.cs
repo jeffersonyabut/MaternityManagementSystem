@@ -47,7 +47,7 @@ public sealed record UniSmsApiResult(
 public sealed class UniSmsClient : IUniSmsClient
 {
     public const string TestMessage =
-        "Golddie test SMS: Your clinic system SMS connection is being tested.";
+        "Goldi test SMS: Your clinic system SMS connection is being tested.";
 
     private const string ApiBaseUrl = "https://unismsapi.com/api/";
     private const string SenderId = "Unisoft";
@@ -393,7 +393,7 @@ public sealed class UniSmsClient : IUniSmsClient
                 new UniSmsSendResult(
                     "UniSMS accepted the HTTP request, but its response could not be interpreted. Delivery is unconfirmed; check the provider before sending again."),
             _ => new UniSmsSendResult(
-                "The connection ended before Golddie could confirm the UniSMS response. Delivery is unknown; check the provider before sending again.")
+                "The connection ended before Goldi could confirm the UniSMS response. Delivery is unknown; check the provider before sending again.")
         };
 
     private static HttpRequestMessage CreateRequest(

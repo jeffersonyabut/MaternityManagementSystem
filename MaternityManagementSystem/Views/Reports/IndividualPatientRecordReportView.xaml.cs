@@ -96,8 +96,8 @@ public partial class IndividualPatientRecordReportView : UserControl
 
             var previewWindow = new ReportPreviewWindow(
                 document,
-                "Individual Patient Record - Print Preview",
-                "Golddie - Individual Patient Record",
+                "Goldi | Individual Patient Record - Print Preview",
+                "Goldi | Individual Patient Record",
                 PageOrientation.Landscape,
                 Window.GetWindow(this))
             {

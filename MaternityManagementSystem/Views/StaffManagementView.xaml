@@ -64,15 +64,16 @@
     </UserControl.Resources>
 
     <Grid Background="{DynamicResource ContentBackground}">
-
-        <ScrollViewer VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled">
-
-            <StackPanel Margin="30">
+        <Grid Margin="30">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
 
                 <!-- PAGE HEADER -->
 
-                <Grid Margin="0,0,0,26">
+                <Grid Grid.Row="0" Margin="0,0,0,26">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -150,7 +151,7 @@
 
                 <!-- SUMMARY CARDS -->
 
-                <UniformGrid Columns="4" Margin="0,0,0,24">
+                <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,24">
 
                     <Border Style="{StaticResource SummaryCardStyle}"
                             Margin="0,0,10,0">
@@ -236,14 +237,22 @@
 
                 <!-- STAFF TABLE -->
 
-                <Border Background="{DynamicResource SurfaceBackground}"
+                <Border Grid.Row="2"
+                        Background="{DynamicResource SurfaceBackground}"
                         CornerRadius="12"
                         BorderBrush="{DynamicResource Border}"
                         BorderThickness="1">
 
-                    <StackPanel>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
 
-                        <Grid Margin="22,20,22,18">
+                        <Grid Grid.Row="0" Margin="22,20,22,18">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -269,12 +278,12 @@
                                        VerticalAlignment="Center"/>
                         </Grid>
 
-                        <Border Height="1"
+                        <Border Grid.Row="1" Height="1"
                                 Background="{DynamicResource Border}"/>
 
                         <!-- SEARCH AND FILTERS -->
 
-                        <Grid Margin="22,18">
+                        <Grid Grid.Row="2" Margin="22,18">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -328,12 +337,12 @@
 
                         <!-- DATA GRID -->
 
+                        <Border Grid.Row="3" Style="{StaticResource GoldiDataGridContainerStyle}">
                         <DataGrid x:Name="StaffDataGrid"
                                   Style="{StaticResource StaffDataGridStyle}"
                                   ItemsSource="{Binding StaffMembers}"
                                   SelectedItem="{Binding SelectedStaff, Mode=TwoWay}"
-                                  MinHeight="250"
-                                  MaxHeight="500">
+                                   ScrollViewer.VerticalScrollBarVisibility="Auto">
 
                             <DataGrid.Columns>
 
@@ -399,10 +408,11 @@
                             </DataGrid.Columns>
 
                         </DataGrid>
+                        </Border>
 
                         <!-- FOOTER -->
 
-                        <Border BorderBrush="{DynamicResource Border}"
+                        <Border Grid.Row="4" BorderBrush="{DynamicResource Border}"
                                 BorderThickness="0,1,0,0"
                                 Padding="22,15">
 
@@ -427,10 +437,9 @@
 
                         </Border>
 
-                    </StackPanel>
+                    </Grid>
                 </Border>
 
-            </StackPanel>
-        </ScrollViewer>
+        </Grid>
     </Grid>
 </UserControl>

@@ -126,7 +126,7 @@ public sealed class DatabaseBackupService
                 CultureInfo.InvariantCulture);
 
             string backupId = Guid.NewGuid().ToString("N");
-            string fileName = $"Golddie_Backup_{timestamp}_{backupId}.db";
+            string fileName = $"Goldi_Backup_{timestamp}_{backupId}.db";
             string finalBackupPath = Path.Combine(
                 fullDestinationDirectory,
                 fileName);

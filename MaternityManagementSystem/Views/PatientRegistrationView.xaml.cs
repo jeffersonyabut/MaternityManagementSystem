@@ -8,6 +8,8 @@ namespace MaternityManagementSystem.Views;
 
 public partial class PatientRegistrationView : UserControl
 {
+    public event System.EventHandler? BackToPatientListRequested;
+
     public PatientRegistrationView()
     {
         InitializeComponent();
@@ -25,5 +27,10 @@ public partial class PatientRegistrationView : UserControl
             app.SessionService);
 
         DataContext = new PatientRegistrationViewModel(patientService);
+    }
+
+    private void BackToPatientListButton_Click(object sender, RoutedEventArgs e)
+    {
+        BackToPatientListRequested?.Invoke(this, System.EventArgs.Empty);
     }
 }

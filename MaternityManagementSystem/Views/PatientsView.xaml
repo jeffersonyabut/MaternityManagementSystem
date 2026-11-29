@@ -5,42 +5,10 @@
              Background="Transparent">
 
     <Grid>
-
-        <TabControl>
-            <TabControl.Resources>
-                <Style TargetType="{x:Type TabItem}">
-                    <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
-                    <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
-                    <Setter Property="Padding" Value="20,12"/>
-                    <Setter Property="FontSize" Value="14"/>
-                    <Setter Property="FontWeight" Value="Medium"/>
-                    <Setter Property="BorderThickness" Value="0,0,0,2"/>
-                    <Setter Property="BorderBrush" Value="Transparent"/>
-
-
-                    <Style.Triggers>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
-                            <Setter Property="Background" Value="{DynamicResource SelectionBackground}"/>
-                            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryText}"/>
-                        </Trigger>
-
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
-                        </Trigger>
-                    </Style.Triggers>
-
-                </Style>
-            </TabControl.Resources>
-
-            <TabItem Header="Patient List">
-                <views:PatientListView />
-            </TabItem>
-
-            <TabItem Header="Register Patient">
-                <views:PatientRegistrationView />
-            </TabItem>
-        </TabControl>
-
+        <views:PatientListView x:Name="PatientListContent"
+                               RegisterPatientRequested="PatientListView_RegisterPatientRequested" />
+        <views:PatientRegistrationView x:Name="PatientRegistrationContent"
+                                       Visibility="Collapsed"
+                                       BackToPatientListRequested="PatientRegistrationView_BackToPatientListRequested" />
     </Grid>
 </UserControl>

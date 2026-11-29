@@ -50,8 +50,8 @@ public partial class PrenatalVisitReportView : UserControl
 
             var previewWindow = new ReportPreviewWindow(
                 document,
-                "Prenatal Visit Report - Print Preview",
-                "Golddie - Prenatal Visit Report",
+                "Goldi | Prenatal Visit Report - Print Preview",
+                "Goldi | Prenatal Visit Report",
                 PageOrientation.Portrait,
                 Window.GetWindow(this))
             {

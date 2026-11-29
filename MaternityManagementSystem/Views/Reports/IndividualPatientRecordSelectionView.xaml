@@ -9,11 +9,16 @@
     </UserControl.Resources>
 
     <Grid Background="{DynamicResource ContentBackground}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="28">
+        <Grid Margin="28">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
                 <!-- Header -->
-                <StackPanel Margin="0,0,0,24">
+                <StackPanel Grid.Row="0" Margin="0,0,0,24">
 
                     <Button Style="{StaticResource GoldiSecondaryButtonStyle}" Content="←  Back to Reports"
                             HorizontalAlignment="Left"
@@ -23,7 +28,7 @@
                             FontWeight="SemiBold"
                             Click="BackButton_Click"/>
 
-                    <TextBlock Text="GOLDDIE · CLINIC MANAGEMENT"
+                    <TextBlock Text="Goldi · Clinic Management"
                                FontSize="10"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource PrimaryText}"/>
@@ -40,7 +45,7 @@
                 </StackPanel>
 
                 <!-- Patient Search -->
-                <Border Background="{DynamicResource SurfaceBackground}"
+                <Border Grid.Row="1" Background="{DynamicResource SurfaceBackground}"
                         BorderBrush="{DynamicResource Border}"
                         BorderThickness="1"
                         CornerRadius="12"
@@ -69,7 +74,7 @@
                 </Border>
 
                 <!-- Patient Selection -->
-                <Border Background="{DynamicResource SurfaceBackground}"
+                <Border Grid.Row="2" Background="{DynamicResource SurfaceBackground}"
                         BorderBrush="{DynamicResource Border}"
                         BorderThickness="1"
                         CornerRadius="12"
@@ -98,7 +103,8 @@
                         </StackPanel>
 
                         <!-- Patient Table -->
-                        <DataGrid Grid.Row="1"
+                        <Border Style="{StaticResource GoldiDataGridContainerStyle}" Grid.Row="1">
+                        <DataGrid
                                   ItemsSource="{Binding Patients}"
                                   SelectedItem="{Binding SelectedPatient, Mode=TwoWay}"
                                   AutoGenerateColumns="False"
@@ -111,7 +117,7 @@
                                   HeadersVisibility="Column"
                                   GridLinesVisibility="Horizontal"
                                   RowHeaderWidth="0"
-                                  MinHeight="300">
+                                  ScrollViewer.VerticalScrollBarVisibility="Auto">
 
                             <DataGrid.Columns>
 
@@ -142,6 +148,7 @@
 
                             </DataGrid.Columns>
                         </DataGrid>
+                        </Border>
 
                         <!-- Footer -->
                         <Grid Grid.Row="2"
@@ -190,7 +197,7 @@
                 </Border>
 
                 <!-- Generate Report -->
-                <Border Background="{DynamicResource SurfaceBackground}"
+                <Border Grid.Row="3" Background="{DynamicResource SurfaceBackground}"
                         BorderBrush="{DynamicResource Border}"
                         BorderThickness="1"
                         CornerRadius="12"
@@ -235,7 +242,6 @@
                     </Grid>
                 </Border>
 
-            </StackPanel>
-        </ScrollViewer>
+        </Grid>
     </Grid>
 </UserControl>

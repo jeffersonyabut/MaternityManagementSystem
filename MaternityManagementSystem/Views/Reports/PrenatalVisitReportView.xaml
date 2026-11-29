@@ -73,7 +73,7 @@
 
                 <!-- Header -->
                 <StackPanel Margin="0,0,0,24">
-                    <TextBlock Text="GOLDDIE · CLINIC MANAGEMENT"
+                    <TextBlock Text="Goldi · Clinic Management"
                                FontSize="11"
                                FontWeight="Bold"
                                Foreground="{DynamicResource PrimaryText}"/>
@@ -286,6 +286,7 @@
                             <TextBlock Text="4. Vital Signs"
                                        Style="{StaticResource SectionTitleStyle}"/>
 
+                            <Border Style="{StaticResource GoldiDataGridContainerStyle}">
                             <DataGrid ItemsSource="{Binding Report.VitalSigns}"
                                       Style="{StaticResource ReportDataGridStyle}"
                                       MinHeight="90">
@@ -324,6 +325,7 @@
                                                         Width="*"/>
                                 </DataGrid.Columns>
                             </DataGrid>
+                            </Border>
 
                             <TextBlock Text="No vital signs recorded for this visit."
                                        FontSize="12"
@@ -347,6 +349,7 @@
                                 <Run Text="{Binding Report.TotalLaboratoryResults, Mode=OneWay}"/>
                             </TextBlock>
 
+                            <Border Style="{StaticResource GoldiDataGridContainerStyle}">
                             <DataGrid x:Name="LaboratoryResultsDataGrid"
                                       ItemsSource="{Binding Report.LaboratoryResults}"
                                       Style="{StaticResource ReportDataGridStyle}"
@@ -420,6 +423,7 @@
                                     <DataGridTextColumn Header="Notes" Binding="{Binding Notes, TargetNullValue='—'}" Width="1.5*"/>
                                 </DataGrid.Columns>
                             </DataGrid>
+                            </Border>
 
                             <TextBlock Text="No laboratory records linked to this visit."
                                        FontSize="12"

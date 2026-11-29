@@ -89,7 +89,7 @@ internal sealed class PrenatalVisitReportDocumentComposer
 
         var y = 22d;
         AddPositionedText(
-            "GOLDDIE · CLINIC MANAGEMENT",
+            "Goldi · Clinic Management",
             Margin,
             y,
             ContentWidth,
@@ -723,7 +723,7 @@ internal sealed class PrenatalVisitReportDocumentComposer
 
         AddTextToPage(
             page,
-            "GOLDDIE · CLINIC MANAGEMENT",
+            "Goldi · Clinic Management",
             Margin,
             FooterTop,
             ContentWidth / 3,

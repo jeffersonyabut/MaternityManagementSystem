@@ -17,6 +17,8 @@ public partial class PatientListView : UserControl
     private bool _isLoading;
     private bool _hasObservedInitialVisibilityChange;
 
+    public event EventHandler? RegisterPatientRequested;
+
     public PatientListView()
     {
         InitializeComponent();
@@ -39,6 +41,13 @@ public partial class PatientListView : UserControl
 
         Loaded += PatientListView_Loaded;
         IsVisibleChanged += PatientListView_IsVisibleChanged;
+    }
+
+    private void RegisterPatientButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        RegisterPatientRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private async void PatientListView_Loaded(

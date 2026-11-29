@@ -29,7 +29,7 @@
                     Click="BackButton_Click"/>
 
             <!-- Header -->
-            <TextBlock Text="GOLDDIE · CLINIC MANAGEMENT"
+            <TextBlock Text="Goldi · Clinic Management"
                        FontSize="10"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource PrimaryText}"/>
@@ -324,6 +324,7 @@
 
 
                     <!-- Prenatal Visit Records -->
+                    <Border Style="{StaticResource GoldiDataGridContainerStyle}">
                     <DataGrid ItemsSource="{Binding Report.PrenatalVisits}"
                               AutoGenerateColumns="False"
                               IsReadOnly="True"
@@ -412,6 +413,7 @@
 
                         </DataGrid.Columns>
                     </DataGrid>
+                    </Border>
 
 
                     <!-- Vital Signs Detail -->
@@ -461,6 +463,7 @@
                                             <Run Text="{Binding Pregnancy.Patient.LastName}"/>
                                         </TextBlock>
 
+                                        <Border Style="{StaticResource GoldiDataGridContainerStyle}">
                                         <DataGrid ItemsSource="{Binding VitalSigns}"
                                                   AutoGenerateColumns="False"
                                                   IsReadOnly="True"
@@ -506,6 +509,7 @@
 
                                             </DataGrid.Columns>
                                         </DataGrid>
+                                        </Border>
 
                                     </StackPanel>
                                 </Border>

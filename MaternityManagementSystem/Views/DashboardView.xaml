@@ -90,7 +90,7 @@
                     <StackPanel Grid.Column="0"
                                 VerticalAlignment="Center">
 
-                        <TextBlock Text="GOLDDIE  ·  CLINIC MANAGEMENT"
+                        <TextBlock Text="Goldi · Clinic Management"
                                    FontSize="10"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryAccent}"/>
@@ -336,6 +336,8 @@
                                     Series="{Binding RegistrationSeries}"
                                     XAxes="{Binding RegistrationXAxis}"
                                     YAxes="{Binding RegistrationYAxis}"
+                                    TooltipTextPaint="{Binding ChartTooltipTextPaint}"
+                                    TooltipBackgroundPaint="{Binding ChartTooltipBackgroundPaint}"
                                     Background="{DynamicResource SurfaceBackground}">
 
                                     <lvc:CartesianChart.Style>
@@ -394,6 +396,8 @@
                                     Series="{Binding PrenatalVisitSeries}"
                                     XAxes="{Binding PrenatalXAxis}"
                                     YAxes="{Binding PrenatalYAxis}"
+                                    TooltipTextPaint="{Binding ChartTooltipTextPaint}"
+                                    TooltipBackgroundPaint="{Binding ChartTooltipBackgroundPaint}"
                                     Background="{DynamicResource SurfaceBackground}">
 
                                     <lvc:CartesianChart.Style>
@@ -462,6 +466,10 @@
                                 <lvc:PieChart
                                     Series="{Binding AppointmentStatusSeries}"
                                     LegendPosition="Bottom"
+                                    LegendTextPaint="{Binding ChartLegendTextPaint}"
+                                    LegendBackgroundPaint="{x:Null}"
+                                    TooltipTextPaint="{Binding ChartTooltipTextPaint}"
+                                    TooltipBackgroundPaint="{Binding ChartTooltipBackgroundPaint}"
                                     Background="{DynamicResource SurfaceBackground}">
 
                                     <lvc:PieChart.Style>
@@ -517,6 +525,17 @@
 
                             <Grid MinHeight="180">
 
+                                <Border>
+                                    <Border.Style>
+                                        <Style TargetType="Border" BasedOn="{StaticResource GoldiDataGridContainerStyle}">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasUpcomingAppointments}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
                                 <DataGrid ItemsSource="{Binding UpcomingAppointments}"
                                           AutoGenerateColumns="False"
                                           IsReadOnly="True"
@@ -688,6 +707,7 @@
                                     </DataGrid.Columns>
 
                                 </DataGrid>
+                                </Border>
 
                                 <TextBlock Text="No upcoming appointments scheduled.">
                                 

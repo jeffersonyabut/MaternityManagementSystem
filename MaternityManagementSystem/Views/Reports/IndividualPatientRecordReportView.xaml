@@ -41,7 +41,7 @@
                 <!-- Header -->
                 <StackPanel Margin="0,0,0,24">
 
-                    <TextBlock Text="GOLDDIE · CLINIC MANAGEMENT"
+                    <TextBlock Text="Goldi · Clinic Management"
                                FontSize="11"
                                FontWeight="Bold"
                                Foreground="{DynamicResource PrimaryText}"/>
@@ -231,6 +231,7 @@
                                    Foreground="{DynamicResource PrimaryText}"
                                    Margin="0,0,0,10"/>
 
+                        <Border Style="{StaticResource GoldiDataGridContainerStyle}">
                         <DataGrid ItemsSource="{Binding Pregnancies}"
                                   Style="{StaticResource ReportDataGridStyle}"
                                   MinHeight="90">
@@ -252,6 +253,7 @@
                             </DataGrid.Columns>
 
                         </DataGrid>
+                        </Border>
 
                         <!-- GTPAL Summary -->
                         <TextBlock Text="Obstetric Summary (GTPAL)"
@@ -365,6 +367,7 @@
                         <TextBlock Text="3. Prenatal Visit History"
                                    Style="{StaticResource SectionTitleStyle}"/>
 
+                        <Border Style="{StaticResource GoldiDataGridContainerStyle}">
                         <DataGrid ItemsSource="{Binding PrenatalVisits}"
                                   Style="{StaticResource ReportDataGridStyle}"
                                   MinHeight="90">
@@ -378,6 +381,7 @@
                             </DataGrid.Columns>
 
                         </DataGrid>
+                        </Border>
 
                     </StackPanel>
                 </Border>
@@ -390,6 +394,7 @@
                         <TextBlock Text="4. Vital Signs History"
                                    Style="{StaticResource SectionTitleStyle}"/>
 
+                        <Border Style="{StaticResource GoldiDataGridContainerStyle}">
                         <DataGrid ItemsSource="{Binding VitalSigns}"
                                   Style="{StaticResource ReportDataGridStyle}"
                                   MinHeight="90">
@@ -409,6 +414,7 @@
                             </DataGrid.Columns>
 
                         </DataGrid>
+                        </Border>
 
                     </StackPanel>
                 </Border>
@@ -421,6 +427,7 @@
                         <TextBlock Text="5. Laboratory Results"
                                    Style="{StaticResource SectionTitleStyle}"/>
 
+                        <Border Style="{StaticResource GoldiDataGridContainerStyle}">
                         <DataGrid ItemsSource="{Binding LaboratoryResults}"
                                   Style="{StaticResource ReportDataGridStyle}"
                                   MinHeight="90">
@@ -438,6 +445,7 @@
                             </DataGrid.Columns>
 
                         </DataGrid>
+                        </Border>
 
                     </StackPanel>
                 </Border>

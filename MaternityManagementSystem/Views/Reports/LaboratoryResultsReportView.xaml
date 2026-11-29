@@ -36,7 +36,7 @@
                     Click="BackButton_Click"/>
 
             <!-- Header -->
-            <TextBlock Text="GOLDDIE · CLINIC MANAGEMENT"
+            <TextBlock Text="Goldi · Clinic Management"
                        FontSize="10"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource PrimaryText}"/>
@@ -378,6 +378,17 @@
                     </TextBlock>
 
                     <!-- Laboratory Results Table -->
+                    <Border>
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource GoldiDataGridContainerStyle}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasLaboratoryResults}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
                     <DataGrid ItemsSource="{Binding Report.LaboratoryResults}"
                               AutoGenerateColumns="False"
                               IsReadOnly="True"
@@ -587,6 +598,7 @@
                                                 ElementStyle="{StaticResource ReportCellTextStyle}"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                    </Border>
 
                 </StackPanel>
             </Border>

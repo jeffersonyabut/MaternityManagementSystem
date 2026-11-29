@@ -81,7 +81,7 @@ public partial class AppointmentReportView : UserControl
 
             var previewWindow = new ReportPreviewWindow(
                 document,
-                "Appointment Report - Print Preview",
+                "Goldi | Appointment Report - Print Preview",
                 $"{clinicName} - Appointment Report",
                 PageOrientation.Landscape,
                 Window.GetWindow(this))

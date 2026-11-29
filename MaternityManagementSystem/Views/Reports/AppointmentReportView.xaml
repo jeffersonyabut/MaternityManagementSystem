@@ -29,7 +29,7 @@
                     Click="BackButton_Click"/>
 
             <!-- Header -->
-            <TextBlock Text="GOLDDIE · CLINIC MANAGEMENT"
+            <TextBlock Text="Goldi · Clinic Management"
                        FontSize="10"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource PrimaryText}"/>
@@ -330,6 +330,17 @@
                     </TextBlock>
 
                     <!-- Appointment Table -->
+                    <Border>
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource GoldiDataGridContainerStyle}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasAppointments}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
                     <DataGrid ItemsSource="{Binding Report.Appointments}"
                               AutoGenerateColumns="False"
                               IsReadOnly="True"
@@ -404,6 +415,7 @@
 
                         </DataGrid.Columns>
                     </DataGrid>
+                    </Border>
 
                 </StackPanel>
             </Border>

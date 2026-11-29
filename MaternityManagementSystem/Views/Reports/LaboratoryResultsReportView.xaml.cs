@@ -83,8 +83,8 @@ public partial class LaboratoryResultsReportView : UserControl
 
             var previewWindow = new ReportPreviewWindow(
                 document,
-                "Laboratory Results Report - Print Preview",
-                "Golddie - Laboratory Results Report",
+                "Goldi | Laboratory Results Report - Print Preview",
+                "Goldi | Laboratory Results Report",
                 PageOrientation.Landscape,
                 Window.GetWindow(this))
             {

@@ -35,6 +35,8 @@
     <SolidColorBrush x:Key="StatusInactiveAccent" Color="{x:Static themes:AccentColorCatalog.InactiveLight}" />
     <SolidColorBrush x:Key="ChartLabel" Color="{x:Static themes:AccentColorCatalog.ChartLabelLight}" />
     <SolidColorBrush x:Key="ChartGrid" Color="{x:Static themes:AccentColorCatalog.ChartGridLight}" />
+    <SolidColorBrush x:Key="ChartPrimaryLabel" Color="{x:Static themes:AccentColorCatalog.ChartPrimaryLabelLight}" />
+    <SolidColorBrush x:Key="ChartSurface" Color="{x:Static themes:AccentColorCatalog.ChartSurfaceLight}" />
 
     <SolidColorBrush x:Key="GolddieThemePaletteMarker" Color="#FFFFFFFF" />
     <SolidColorBrush x:Key="AppBackground" Color="#FFFFFFFF" />

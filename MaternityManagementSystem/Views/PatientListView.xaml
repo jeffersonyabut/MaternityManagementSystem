@@ -18,17 +18,35 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Heading -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,24">
-            <TextBlock Text="Patients"
-                       FontSize="28"
-                       FontWeight="SemiBold"/>
+        <!-- Heading and registration action -->
+        <Grid Grid.Row="0" Margin="0,0,0,24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
 
-            <TextBlock Text="Search and view registered patient records."
-                       FontSize="14"
-                       Opacity="0.7"
-                       Margin="0,6,0,0"/>
-        </StackPanel>
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Text="Patients"
+                           FontSize="28"
+                           FontWeight="SemiBold"/>
+
+                <TextBlock Text="Search and view registered patient records."
+                           FontSize="14"
+                           Opacity="0.7"
+                           Margin="0,6,0,0"/>
+            </StackPanel>
+
+            <Button x:Name="RegisterPatientButton"
+                    Grid.Column="1"
+                    Content="Register Patient"
+                    Click="RegisterPatientButton_Click"
+                    Style="{StaticResource GoldiPrimaryButtonStyle}"
+                    MinWidth="164"
+                    Height="40"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Right"
+                    Margin="20,0,0,0" />
+        </Grid>
 
         <!-- Search -->
         <Border Grid.Row="1"
@@ -44,11 +62,33 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <TextBox Grid.Column="0"
-                         Padding="10"
-                         VerticalContentAlignment="Center"
-                         materialDesign:HintAssist.Hint="Search patient number, name, or contact"
-                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+                <Grid Grid.Column="0">
+                    <TextBox x:Name="PatientSearchBox"
+                             Padding="10"
+                             VerticalContentAlignment="Center"
+                             AutomationProperties.Name="Search patient number, name, or contact"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="Search patient number, name, or contact"
+                               Margin="10,0"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource SecondaryText}"
+                               IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding Text, ElementName=PatientSearchBox}" Value=""/>
+                                            <Condition Binding="{Binding IsKeyboardFocusWithin, ElementName=PatientSearchBox}" Value="False"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
 
                 <Button Grid.Column="2"
                         Content="Search"
@@ -71,7 +111,8 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <DataGrid Grid.Row="0"
+                <Border Style="{StaticResource GoldiDataGridContainerStyle}" Grid.Row="0">
+                <DataGrid
                   ItemsSource="{Binding Patients}"
                   SelectedItem="{Binding SelectedPatient}"
                   AutoGenerateColumns="False"
@@ -112,6 +153,7 @@
                                     Width="150"/>
                     </DataGrid.Columns>
                 </DataGrid>
+                </Border>
 
                 <!-- Pagination -->
                 <Grid Grid.Row="1" Margin="4,12,4,0">

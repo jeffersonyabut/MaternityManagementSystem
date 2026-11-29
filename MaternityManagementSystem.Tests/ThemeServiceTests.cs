@@ -1,5 +1,7 @@
 using System.Threading;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using MaternityManagementSystem.Themes;
 
@@ -291,10 +293,16 @@ public sealed class ThemeServiceTests
         Exception? failure = null;
         var thread = new Thread(() =>
         {
+            App? application = null;
+            MainWindow? window = null;
+            Window? comboHost = null;
+            ComboBox? comboBox = null;
             try
             {
                 using var directory = new TemporaryDirectory();
-                var application = new Application();
+                application = new App();
+                application.InitializeComponent();
+                application.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 var resources = application.Resources;
                 var resourceApplier = new WpfThemeResourceApplier(resources);
                 using var service = new ThemeService(
@@ -302,6 +310,75 @@ public sealed class ThemeServiceTests
                     new FakeSystemThemeMonitor(EffectiveTheme.Light),
                     resourceApplier);
                 service.LoadPreferenceForStaff(17);
+
+                Assert.Equal(
+                    new CornerRadius(10),
+                    Assert.IsType<CornerRadius>(resources["GoldiCardCornerRadius"]));
+                Assert.Equal(
+                    new CornerRadius(6),
+                    Assert.IsType<CornerRadius>(resources["GoldiControlCornerRadius"]));
+
+                window = new MainWindow();
+                window.Show();
+                window.UpdateLayout();
+                Assert.True(window.IsVisible);
+
+                var patientsView = new MaternityManagementSystem.Views.PatientsView();
+                var patientList = Assert.IsType<MaternityManagementSystem.Views.PatientListView>(
+                    patientsView.FindName("PatientListContent"));
+                var registrationView = Assert.IsType<MaternityManagementSystem.Views.PatientRegistrationView>(
+                    patientsView.FindName("PatientRegistrationContent"));
+                var registerButton = Assert.IsType<Button>(
+                    patientList.FindName("RegisterPatientButton"));
+
+                registerButton.RaiseEvent(
+                    new RoutedEventArgs(Button.ClickEvent, registerButton));
+
+                Assert.Equal(Visibility.Collapsed, patientList.Visibility);
+                Assert.Equal(Visibility.Visible, registrationView.Visibility);
+
+                var backButton = Assert.IsType<Button>(
+                    registrationView.FindName("BackToPatientListButton"));
+                backButton.RaiseEvent(
+                    new RoutedEventArgs(Button.ClickEvent, backButton));
+
+                Assert.Equal(Visibility.Visible, patientList.Visibility);
+                Assert.Equal(Visibility.Collapsed, registrationView.Visibility);
+
+                comboBox = new ComboBox
+                {
+                    Width = 154,
+                    Height = 36,
+                    IsEditable = true,
+                    SelectedValuePath = "Tag"
+                };
+                comboBox.Items.Add(new ComboBoxItem { Content = "Light", Tag = ThemePreference.Light });
+                comboBox.Items.Add(new ComboBoxItem { Content = "Dark", Tag = ThemePreference.Dark });
+                comboBox.SelectedValue = ThemePreference.Dark;
+                comboHost = new Window
+                {
+                    Width = 210,
+                    Height = 90,
+                    Content = comboBox,
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen
+                };
+                comboHost.Show();
+                comboHost.UpdateLayout();
+                var dropdownToggle = Assert.IsType<ToggleButton>(
+                    comboBox.Template.FindName("DropDownToggle", comboBox));
+                Assert.Equal(40, dropdownToggle.ActualWidth, 1);
+                var arrow = Assert.IsType<System.Windows.Shapes.Path>(
+                    FindVisualChild<System.Windows.Shapes.Path>(dropdownToggle));
+                Assert.Equal(HorizontalAlignment.Center, arrow.HorizontalAlignment);
+                Assert.Equal(0d, arrow.Margin.Right);
+                Assert.InRange(
+                    (dropdownToggle.ActualWidth - arrow.ActualWidth) / 2,
+                    15.5,
+                    16.5);
+                comboBox.IsDropDownOpen = true;
+                comboHost.UpdateLayout();
+                Assert.Equal(ThemePreference.Dark, comboBox.SelectedValue);
+                Assert.True(comboBox.IsDropDownOpen);
 
                 string[] sharedResourceKeys =
                 {
@@ -369,6 +446,9 @@ public sealed class ThemeServiceTests
                              expectedPrimaryButtonForeground) in themePalettes)
                 {
                     Assert.True(service.SetPreference(preference));
+                    window.UpdateLayout();
+                    comboHost.UpdateLayout();
+                    Assert.True(window.IsVisible);
 
                     ResourceDictionary palette = Assert.Single(
                         resources.MergedDictionaries,
@@ -413,12 +493,44 @@ public sealed class ThemeServiceTests
             {
                 failure = exception;
             }
+            finally
+            {
+                if (comboBox is not null)
+                {
+                    comboBox.IsDropDownOpen = false;
+                }
+                comboHost?.Close();
+                window?.Close();
+                application?.Shutdown();
+            }
         });
 
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        thread.Join();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(30)), "The WPF smoke test did not finish.");
 
-        Assert.Null(failure);
+        Assert.True(failure is null, failure?.ToString());
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject parent)
+        where T : DependencyObject
+    {
+        int childCount = VisualTreeHelper.GetChildrenCount(parent);
+        for (int index = 0; index < childCount; index++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(parent, index);
+            if (child is T match)
+            {
+                return match;
+            }
+
+            T? descendant = FindVisualChild<T>(child);
+            if (descendant is not null)
+            {
+                return descendant;
+            }
+        }
+
+        return null;
     }
 }

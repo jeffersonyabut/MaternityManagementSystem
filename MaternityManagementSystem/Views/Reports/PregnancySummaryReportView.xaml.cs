@@ -81,7 +81,7 @@ public partial class PregnancySummaryReportView : UserControl
 
             var previewWindow = new ReportPreviewWindow(
                 document,
-                "Pregnancy Summary Report - Print Preview",
+                "Goldi | Pregnancy Summary Report - Print Preview",
                 $"{clinicName} - Pregnancy Summary Report",
                 PageOrientation.Landscape,
                 Window.GetWindow(this))

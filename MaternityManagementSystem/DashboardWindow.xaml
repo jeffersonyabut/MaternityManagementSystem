@@ -5,7 +5,7 @@
         xmlns:themes="clr-namespace:MaternityManagementSystem.Themes"
         xmlns:icons="clr-namespace:MaternityManagementSystem.Themes"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
-        Title="Golddie | Clinic Management"
+        Title="Goldi | Clinic Management"
         Height="720"
         Width="1200"
         MinHeight="600"
@@ -217,7 +217,9 @@
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="ThemeSelectorItemStyle" TargetType="ComboBoxItem">
+        <Style x:Key="ThemeSelectorItemStyle"
+               TargetType="ComboBoxItem"
+               BasedOn="{StaticResource GoldiComboBoxItemStyle}">
             <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
             <Setter Property="Background" Value="{DynamicResource SurfaceBackground}" />
             <Setter Property="Padding" Value="10,7" />
@@ -244,7 +246,7 @@
         <Border Grid.Column="0" Background="{DynamicResource SidebarBackground}">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Top" Margin="24,24,20,20">
-                    <TextBlock Text="GOLDDIE" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource PrimaryText}"/>
+                    <TextBlock Text="Goldi" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource PrimaryText}"/>
                     <TextBlock x:Name="ClinicNameText" Text="Maternity Clinic" FontSize="11"
                                FontWeight="SemiBold" Foreground="{DynamicResource SecondaryText}"
                                Margin="1,5,0,0" TextWrapping="Wrap"/>
@@ -270,7 +272,7 @@
                             <TextBlock Text="Sign out" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <TextBlock Text="Golddie · Clinic System" Foreground="{DynamicResource SecondaryText}"
+                    <TextBlock Text="Goldi · Clinic System" Foreground="{DynamicResource SecondaryText}"
                                FontSize="10" Margin="12,10,12,2" HorizontalAlignment="Center"/>
                 </StackPanel>
 
@@ -367,7 +369,7 @@
                                           AutomationProperties.Name="Light theme">
                                 <StackPanel Orientation="Horizontal">
                                     <materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.ThemeLight}"
-                                                             Width="18" Height="18" Margin="0,0,9,0"
+                                                             Width="18" Height="18" Margin="0,0,8,0"
                                                              Foreground="{DynamicResource ThemeLightAccent}" />
                                     <TextBlock Text="Light" VerticalAlignment="Center" />
                                 </StackPanel>
@@ -376,7 +378,7 @@
                                           AutomationProperties.Name="Dark theme">
                                 <StackPanel Orientation="Horizontal">
                                     <materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.ThemeDark}"
-                                                             Width="18" Height="18" Margin="0,0,9,0"
+                                                             Width="18" Height="18" Margin="0,0,8,0"
                                                              Foreground="{DynamicResource ThemeDarkAccent}" />
                                     <TextBlock Text="Dark" VerticalAlignment="Center" />
                                 </StackPanel>
@@ -385,7 +387,7 @@
                                           AutomationProperties.Name="System theme">
                                 <StackPanel Orientation="Horizontal">
                                     <materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.ThemeSystem}"
-                                                             Width="18" Height="18" Margin="0,0,9,0"
+                                                             Width="18" Height="18" Margin="0,0,8,0"
                                                              Foreground="{DynamicResource ThemeSystemAccent}" />
                                     <TextBlock Text="System" VerticalAlignment="Center" />
                                 </StackPanel>

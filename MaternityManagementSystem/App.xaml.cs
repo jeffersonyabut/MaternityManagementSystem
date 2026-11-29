@@ -128,7 +128,7 @@ public partial class App : Application
                         MessageBox.Show(
                             "First-run setup is already open in another Goldi process. " +
                             "Close this instance and sign in after setup finishes.",
-                            "Goldie Setup In Progress",
+                            "Goldi | Setup In Progress",
                             MessageBoxButton.OK,
                             MessageBoxImage.Information);
                         Shutdown();
@@ -156,7 +156,7 @@ public partial class App : Application
         {
             MessageBox.Show(
                 ex.ToString(),
-                "Golddie Database Initialization Error",
+                "Goldi | Database Initialization Error",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
 

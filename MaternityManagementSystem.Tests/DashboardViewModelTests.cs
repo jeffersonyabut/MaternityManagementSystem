@@ -258,6 +258,15 @@ public class DashboardViewModelTests
         Assert.Equal(
             GetSkiaColor(AccentColorRole.ChartGrid, EffectiveTheme.Dark),
             Assert.IsType<SolidColorPaint>(viewModel.RegistrationYAxis[0].SeparatorsPaint).Color);
+        Assert.Equal(
+            GetSkiaColor(AccentColorRole.ChartPrimaryLabel, EffectiveTheme.Dark),
+            viewModel.ChartLegendTextPaint.Color);
+        Assert.Equal(
+            GetSkiaColor(AccentColorRole.ChartPrimaryLabel, EffectiveTheme.Dark),
+            viewModel.ChartTooltipTextPaint.Color);
+        Assert.Equal(
+            GetSkiaColor(AccentColorRole.ChartSurface, EffectiveTheme.Dark),
+            viewModel.ChartTooltipBackgroundPaint.Color);
 
         Assert.Equal(5, viewModel.AppointmentStatusSeries
             .Select(series => GetSeriesColor(series))
@@ -276,6 +285,12 @@ public class DashboardViewModelTests
         Assert.Equal(
             GetSkiaColor(AccentColorRole.PatientChart, EffectiveTheme.Light),
             GetSeriesColor(viewModel.RegistrationSeries.Single()));
+        Assert.Equal(
+            GetSkiaColor(AccentColorRole.ChartPrimaryLabel, EffectiveTheme.Light),
+            viewModel.ChartLegendTextPaint.Color);
+        Assert.Equal(
+            GetSkiaColor(AccentColorRole.ChartSurface, EffectiveTheme.Light),
+            viewModel.ChartTooltipBackgroundPaint.Color);
         Assert.Equal(25, viewModel.TotalPatients);
         Assert.Equal(8, viewModel.ActivePregnancies);
         Assert.Equal(4, viewModel.TodaysAppointments);

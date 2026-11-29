@@ -1,7 +1,7 @@
 <Window x:Class="MaternityManagementSystem.Dialogs.AppointmentManageDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Manage Appointment"
+        Title="Goldi | Manage Appointment"
         Width="650"
         Height="760"
         MinWidth="580"
@@ -40,7 +40,9 @@
             <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
         </Style>
 
-        <Style x:Key="FieldComboBoxStyle" TargetType="ComboBox">
+        <Style x:Key="FieldComboBoxStyle"
+               TargetType="ComboBox"
+               BasedOn="{StaticResource {x:Type ComboBox}}">
             <Setter Property="Height" Value="38"/>
             <Setter Property="Padding" Value="8,5"/>
             <Setter Property="FontSize" Value="12"/>
@@ -102,7 +104,7 @@
                     </StackPanel>
 
                     <TextBlock Grid.Column="1"
-                               Text="GOLDDIE"
+                               Text="Goldi"
                                FontSize="11"
                                FontWeight="Bold"
                                Foreground="{DynamicResource PrimaryAccent}"
