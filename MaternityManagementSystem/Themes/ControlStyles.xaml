@@ -242,6 +242,7 @@
                               CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}" />
                 <materialDesign:SmartHint x:Name="Hint"
                                           Margin="1,0"
+                                          Foreground="{DynamicResource SecondaryText}"
                                           FontFamily="{TemplateBinding materialDesign:HintAssist.FontFamily}"
                                           FontSize="{TemplateBinding FontSize}"
                                           Hint="{Binding Path=(materialDesign:HintAssist.Hint), RelativeSource={RelativeSource TemplatedParent}}"
@@ -285,6 +286,7 @@
                               VerticalScrollBarVisibility="Hidden" />
                 <materialDesign:SmartHint x:Name="Hint"
                                           Margin="1,0"
+                                          Foreground="{DynamicResource SecondaryText}"
                                           FontFamily="{TemplateBinding materialDesign:HintAssist.FontFamily}"
                                           FontSize="{TemplateBinding FontSize}"
                                           Hint="{Binding Path=(materialDesign:HintAssist.Hint), RelativeSource={RelativeSource TemplatedParent}}"
@@ -489,6 +491,7 @@
                         BorderBrush="{DynamicResource Border}"
                         BorderThickness="1"
                         CornerRadius="{StaticResource GoldiCardCornerRadius}"
+                        MinWidth="{Binding PlacementTarget.ActualWidth, RelativeSource={RelativeSource AncestorType={x:Type Popup}}}"
                         Padding="4"
                         SnapsToDevicePixels="True">
                     <ScrollViewer MaxHeight="{Binding MaxDropDownHeight, RelativeSource={RelativeSource TemplatedParent}}"
@@ -555,11 +558,11 @@
         <Setter Property="Background" Value="{DynamicResource SurfaceBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontFamily" Value="{StaticResource GoldiFontFamily}" />
         <Setter Property="FontSize" Value="{StaticResource GoldiControlFontSize}" />
-        <Setter Property="CalendarDayButtonStyle" Value="{StaticResource GoldiCalendarDayButtonStyle}" />
-        <Setter Property="CalendarButtonStyle" Value="{StaticResource GoldiCalendarButtonStyle}" />
+        <Setter Property="CalendarDayButtonStyle" Value="{DynamicResource GoldiCalendarDayButtonStyle}" />
+        <Setter Property="CalendarButtonStyle" Value="{DynamicResource GoldiCalendarButtonStyle}" />
     </Style>
 
     <Style x:Key="GoldiCalendarDayButtonStyle" TargetType="CalendarDayButton">
@@ -591,6 +594,11 @@
                 <Setter Property="Background" Value="{DynamicResource SelectionBackground}" />
                 <Setter Property="Foreground" Value="{DynamicResource SelectionText}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource PrimaryAccent}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="{DynamicResource DisabledText}" />
+                <Setter Property="Background" Value="{DynamicResource SurfaceBackground}" />
+                <Setter Property="BorderBrush" Value="Transparent" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -686,22 +694,17 @@
                    AllowsTransparency="True"
                    Focusable="False"
                    StaysOpen="False"
-                   IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}}">
-                <Border Background="{DynamicResource SurfaceBackground}"
-                        BorderBrush="{DynamicResource Border}"
-                        BorderThickness="1"
-                        CornerRadius="{StaticResource GoldiCardCornerRadius}"
-                        Padding="4">
-                    <Calendar x:Name="PART_Calendar"
-                              Style="{TemplateBinding CalendarStyle}"
-                              SelectedDate="{Binding SelectedDate, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                              DisplayDate="{Binding DisplayDate, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                              DisplayDateStart="{TemplateBinding DisplayDateStart}"
-                              DisplayDateEnd="{TemplateBinding DisplayDateEnd}"
-                              FirstDayOfWeek="{TemplateBinding FirstDayOfWeek}"
-                              IsTodayHighlighted="{TemplateBinding IsTodayHighlighted}"
-                              IsEnabled="{TemplateBinding IsEnabled}" />
-                </Border>
+                   PopupAnimation="Fade"
+                    IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}}">
+                <Calendar x:Name="PART_Calendar"
+                          Style="{TemplateBinding CalendarStyle}"
+                          SelectedDate="{Binding SelectedDate, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                          DisplayDate="{Binding DisplayDate, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                          DisplayDateStart="{TemplateBinding DisplayDateStart}"
+                          DisplayDateEnd="{TemplateBinding DisplayDateEnd}"
+                          FirstDayOfWeek="{TemplateBinding FirstDayOfWeek}"
+                          IsTodayHighlighted="{TemplateBinding IsTodayHighlighted}"
+                          IsEnabled="{TemplateBinding IsEnabled}" />
             </Popup>
         </Grid>
         <ControlTemplate.Triggers>

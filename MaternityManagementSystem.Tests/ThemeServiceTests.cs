@@ -1,9 +1,13 @@
 using System.Threading;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Threading;
 using MaternityManagementSystem.Themes;
+using HintAssist = MaterialDesignThemes.Wpf.HintAssist;
+using SmartHint = MaterialDesignThemes.Wpf.SmartHint;
 
 namespace MaternityManagementSystem.Tests;
 
@@ -238,8 +242,256 @@ public sealed class ThemeServiceTests
         service.LoadPreferenceForStaff(12);
 
         Assert.False(service.SetPreference(ThemePreference.Dark));
+        Assert.Equal(ThemePreference.Dark, service.Preference);
+        Assert.Equal(EffectiveTheme.Dark, service.EffectiveTheme);
         Assert.Equal(EffectiveTheme.Dark, applier.CurrentTheme);
         Assert.Equal("occupied", File.ReadAllText(filePath));
+    }
+
+    private static double GetContrastRatio(Color foreground, Color background)
+    {
+        static double Luminance(Color color)
+        {
+            static double Linearize(byte channel)
+            {
+                double value = channel / 255d;
+                return value <= 0.04045
+                    ? value / 12.92
+                    : Math.Pow((value + 0.055) / 1.055, 2.4);
+            }
+
+            return 0.2126 * Linearize(color.R)
+                 + 0.7152 * Linearize(color.G)
+                 + 0.0722 * Linearize(color.B);
+        }
+
+        double foregroundLuminance = Luminance(foreground);
+        double backgroundLuminance = Luminance(background);
+        return (Math.Max(foregroundLuminance, backgroundLuminance) + 0.05)
+             / (Math.Min(foregroundLuminance, backgroundLuminance) + 0.05);
+    }
+
+    private static void AssertTemplateTriggers(ControlTemplate template, params string[] names)
+    {
+        string[] actualNames = template.Triggers.OfType<Trigger>()
+            .Select(trigger => trigger.Property.Name)
+            .ToArray();
+        foreach (string name in names)
+        {
+            Assert.Contains(name, actualNames);
+        }
+    }
+
+    private static void AssertStyleTriggers(Style style, params string[] names)
+    {
+        var actualNames = new HashSet<string>(StringComparer.Ordinal);
+        for (Style? current = style; current is not null; current = current.BasedOn)
+        {
+            foreach (Trigger trigger in current.Triggers.OfType<Trigger>())
+            {
+                actualNames.Add(trigger.Property.Name);
+            }
+        }
+
+        foreach (string name in names)
+        {
+            Assert.Contains(name, actualNames);
+        }
+    }
+
+    private static void VerifySharedControlRendering(
+        ResourceDictionary resources,
+        ThemeService service,
+        Window owner)
+    {
+        var comboBox = new ComboBox { Width = 180, IsEditable = true, SelectedIndex = 0 };
+        comboBox.Items.Add("Selected option");
+        comboBox.Items.Add("A longer dropdown option");
+        var datePicker = new DatePicker
+        {
+            Width = 230,
+            SelectedDate = new DateTime(2026, 11, 29),
+            IsTodayHighlighted = true
+        };
+        var textBox = new TextBox
+        {
+            Width = 230,
+            Height = 72,
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Text = "Multiline input"
+        };
+        HintAssist.SetHint(textBox, "Input hint");
+        var passwordBox = new PasswordBox { Width = 230, Password = "secret-value" };
+        HintAssist.SetHint(passwordBox, "Password hint");
+        string[] buttonStyles =
+        {
+            "GoldiPrimaryButtonStyle", "GoldiSecondaryButtonStyle", "GoldiOutlinedButtonStyle",
+            "GoldiTextButtonStyle", "GoldiIconButtonStyle"
+        };
+
+        var panel = new StackPanel { Margin = new Thickness(16) };
+        panel.Children.Add(comboBox);
+        panel.Children.Add(datePicker);
+        panel.Children.Add(textBox);
+        panel.Children.Add(passwordBox);
+        foreach (string styleKey in buttonStyles)
+        {
+            panel.Children.Add(new Button
+            {
+                Content = styleKey,
+                Style = (Style)resources[styleKey],
+                Margin = new Thickness(0, 4, 0, 4)
+            });
+        }
+
+        var host = new Window { Width = 340, Height = 600, Owner = owner, Content = panel };
+        host.Show();
+        try
+        {
+            host.UpdateLayout();
+            comboBox.ApplyTemplate();
+            var editableTextBox = Assert.IsType<TextBox>(
+                comboBox.Template.FindName("PART_EditableTextBox", comboBox));
+            Assert.Equal(Visibility.Visible, editableTextBox.Visibility);
+            Assert.IsType<ToggleButton>(comboBox.Template.FindName("DropDownToggle", comboBox));
+            var comboPopup = Assert.IsType<Popup>(comboBox.Template.FindName("PART_Popup", comboBox));
+            Assert.Same(comboBox, comboPopup.PlacementTarget);
+            Assert.Equal(PlacementMode.Bottom, comboPopup.Placement);
+            comboBox.IsDropDownOpen = true;
+            host.UpdateLayout();
+            var comboPopupSurface = Assert.IsType<Border>(comboPopup.Child);
+            Assert.InRange(comboPopupSurface.ActualWidth, comboBox.ActualWidth - 1, comboBox.ActualWidth + 1);
+            comboBox.IsDropDownOpen = false;
+            host.UpdateLayout();
+
+            datePicker.ApplyTemplate();
+            Assert.IsType<DatePickerTextBox>(datePicker.Template.FindName("PART_TextBox", datePicker));
+            Assert.IsType<Button>(datePicker.Template.FindName("PART_Button", datePicker));
+            var datePopup = Assert.IsType<Popup>(datePicker.Template.FindName("PART_Popup", datePicker));
+            Assert.Same(datePicker, datePopup.PlacementTarget);
+            Assert.Equal(PlacementMode.Bottom, datePopup.Placement);
+            Assert.True(datePopup.AllowsTransparency);
+            Assert.Equal(PopupAnimation.Fade, datePopup.PopupAnimation);
+            var datePopupBinding = System.Windows.Data.BindingOperations.GetBindingExpression(
+                datePopup,
+                Popup.IsOpenProperty);
+            Assert.NotNull(datePopupBinding);
+            Assert.Equal("IsDropDownOpen", datePopupBinding!.ParentBinding.Path.Path);
+            var calendar = Assert.IsType<Calendar>(datePopup.Child);
+            Assert.Equal(1, calendar.BorderThickness.Left);
+            Assert.Equal(datePicker.SelectedDate, calendar.SelectedDate);
+            calendar.SelectedDate = new DateTime(2026, 11, 30);
+            Assert.Equal(calendar.SelectedDate, datePicker.SelectedDate);
+            Assert.Same(resources["GoldiReportCalendarStyle"], datePicker.CalendarStyle);
+            Assert.Same(resources["GoldiCalendarDayButtonStyle"], calendar.CalendarDayButtonStyle);
+            Assert.Same(resources["GoldiCalendarButtonStyle"], calendar.CalendarButtonStyle);
+            AssertTemplateTriggers(comboBox.Template,
+                "IsMouseOver", "IsKeyboardFocusWithin", "IsDropDownOpen", "IsEnabled", "IsEditable");
+            AssertStyleTriggers((Style)resources["GoldiCalendarDayButtonStyle"],
+                "IsInactive", "IsEnabled", "IsMouseOver", "IsToday", "IsKeyboardFocused",
+                "IsBlackedOut", "IsSelected");
+            AssertStyleTriggers((Style)resources["GoldiCalendarButtonStyle"],
+                "IsInactive", "IsMouseOver", "IsKeyboardFocused", "IsPressed", "IsEnabled");
+
+            textBox.ApplyTemplate();
+            var textContentHost = Assert.IsType<ScrollViewer>(
+                textBox.Template.FindName("PART_ContentHost", textBox));
+            Assert.Equal(ScrollBarVisibility.Auto,
+                textContentHost.GetValue(ScrollViewer.VerticalScrollBarVisibilityProperty));
+            var textHint = Assert.IsType<SmartHint>(textBox.Template.FindName("Hint", textBox));
+            Assert.Equal("Input hint", textHint.Hint);
+            AssertTemplateTriggers(textBox.Template,
+                "IsMouseOver", "IsKeyboardFocused", "IsEnabled", "HasError");
+
+            passwordBox.ApplyTemplate();
+            Assert.IsType<ScrollViewer>(passwordBox.Template.FindName("PART_ContentHost", passwordBox));
+            var passwordHint = Assert.IsType<SmartHint>(passwordBox.Template.FindName("Hint", passwordBox));
+            Assert.Equal("Password hint", passwordHint.Hint);
+            Assert.Equal("secret-value", passwordBox.Password);
+            AssertTemplateTriggers(passwordBox.Template,
+                "IsMouseOver", "IsKeyboardFocused", "IsEnabled", "HasError");
+            Assert.Same(resources[typeof(TextBox)],
+                ((Style)resources["GoldiLoginTextBoxStyle"]).BasedOn);
+            Assert.Same(resources[typeof(PasswordBox)],
+                ((Style)resources["GoldiLoginPasswordBoxStyle"]).BasedOn);
+
+            var buttonTemplate = Assert.IsType<ControlTemplate>(resources["GoldiButtonTemplate"]);
+            foreach (DependencyProperty property in new[]
+                     {
+                         UIElement.IsMouseOverProperty, UIElement.IsKeyboardFocusedProperty,
+                         ButtonBase.IsPressedProperty, UIElement.IsEnabledProperty
+                     })
+            {
+                Assert.Contains(buttonTemplate.Triggers.OfType<Trigger>(),
+                    trigger => trigger.Property == property);
+            }
+            foreach (string styleKey in buttonStyles)
+            {
+                AssertStyleTriggers((Style)resources[styleKey], "IsMouseOver", "IsPressed", "IsEnabled");
+            }
+
+            foreach (EffectiveTheme theme in Enum.GetValues<EffectiveTheme>())
+            {
+                Assert.True(service.SetPreference(theme == EffectiveTheme.Dark
+                    ? ThemePreference.Dark
+                    : ThemePreference.Light));
+                host.UpdateLayout();
+                Assert.Equal(((SolidColorBrush)resources["SurfaceBackground"]).Color,
+                    ((SolidColorBrush)comboPopupSurface.Background).Color);
+                Assert.Equal(((SolidColorBrush)resources["SurfaceBackground"]).Color,
+                    ((SolidColorBrush)calendar.Background).Color);
+                Assert.Equal(((SolidColorBrush)resources["SecondaryText"]).Color,
+                    ((SolidColorBrush)textHint.Foreground).Color);
+                Assert.Equal(((SolidColorBrush)resources["SecondaryText"]).Color,
+                    ((SolidColorBrush)passwordHint.Foreground).Color);
+                Assert.InRange(comboPopupSurface.ActualWidth, comboBox.ActualWidth - 1, comboBox.ActualWidth + 1);
+
+                VerifyButtonContrast(resources, theme);
+            }
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    private static void VerifyButtonContrast(ResourceDictionary resources, EffectiveTheme theme)
+    {
+        void AssertContrast(string foregroundKey, string backgroundKey, string state)
+        {
+            Assert.True(GetContrastRatio(
+                    ((SolidColorBrush)resources[foregroundKey]).Color,
+                    ((SolidColorBrush)resources[backgroundKey]).Color) >= 4.5,
+                $"{state} contrast is insufficient in {theme} mode.");
+        }
+
+        foreach (string background in new[]
+                 {
+                     "PrimaryButtonBackground", "PrimaryButtonHover", "PrimaryButtonPressed"
+                 })
+        {
+            AssertContrast("PrimaryButtonForeground", background, "Primary button");
+        }
+
+        foreach (string background in new[]
+                 {
+                     "SecondaryButtonBackground", "InteractiveSurfaceHover", "ButtonPressedBackground"
+                 })
+        {
+            AssertContrast("SecondaryButtonForeground", background, "Secondary button");
+        }
+
+        foreach (string background in new[]
+                 {
+                     "SurfaceBackground", "AccentSurface", "ButtonPressedBackground"
+                 })
+        {
+            AssertContrast("PrimaryAccent", background, "Outlined, text, and icon button");
+        }
+
+        AssertContrast("DisabledButtonForeground", "DisabledButtonBackground", "Disabled button");
     }
 
     [Fact]
@@ -295,8 +547,11 @@ public sealed class ThemeServiceTests
         {
             App? application = null;
             MainWindow? window = null;
+            Window? dashboardTooltipHost = null;
             Window? comboHost = null;
             ComboBox? comboBox = null;
+            MaternityManagementSystem.Dialogs.CustomDialog? semanticDialog = null;
+            MaternityManagementSystem.Views.DashboardView? dashboardView = null;
             try
             {
                 using var directory = new TemporaryDirectory();
@@ -322,6 +577,156 @@ public sealed class ThemeServiceTests
                 window.Show();
                 window.UpdateLayout();
                 Assert.True(window.IsVisible);
+
+                semanticDialog = new MaternityManagementSystem.Dialogs.CustomDialog();
+                semanticDialog.SetSemanticAppearance("!", "StatusWarningAccent");
+                semanticDialog.Show();
+                semanticDialog.UpdateLayout();
+                var dialogIcon = Assert.IsType<TextBlock>(semanticDialog.FindName("IconText"));
+                var dialogConfirm = Assert.IsType<Button>(semanticDialog.FindName("ConfirmButton"));
+                Assert.Equal(
+                    ((SolidColorBrush)resources["StatusWarningAccent"]).Color,
+                    ((SolidColorBrush)dialogIcon.Foreground).Color);
+
+                var staffDialog = new MaternityManagementSystem.Dialogs.StaffEditDialog(
+                    new MaternityManagementSystem.Models.StaffDisplayModel
+                    {
+                        Id = 2,
+                        Username = "nurse",
+                        IsActive = true
+                    });
+                var staffStatus = Assert.IsType<TextBlock>(staffDialog.FindName("AccountStatusText"));
+                Assert.Equal(
+                    ((SolidColorBrush)resources["StatusSuccessAccent"]).Color,
+                    ((SolidColorBrush)staffStatus.Foreground).Color);
+                var inactiveStaffDialog = new MaternityManagementSystem.Dialogs.StaffEditDialog(
+                    new MaternityManagementSystem.Models.StaffDisplayModel
+                    {
+                        Id = 3,
+                        Username = "former-nurse",
+                        IsActive = false
+                    });
+                var inactiveStatus = Assert.IsType<TextBlock>(
+                    inactiveStaffDialog.FindName("AccountStatusText"));
+                Assert.Equal(
+                    ((SolidColorBrush)resources["StatusInactiveAccent"]).Color,
+                    ((SolidColorBrush)inactiveStatus.Foreground).Color);
+
+                var settingsView = new MaternityManagementSystem.Views.SystemSettingsView();
+                var saveSettingsButton = Assert.IsType<Button>(settingsView.FindName("SaveSettingsButton"));
+                Assert.Same(resources["GoldiPrimaryButtonStyle"], saveSettingsButton.Style);
+                Assert.Equal(40, saveSettingsButton.MinHeight);
+                Assert.NotNull(saveSettingsButton.Style.Setters.OfType<Setter>().FirstOrDefault(
+                    setter => setter.Property == Control.TemplateProperty));
+
+                dashboardView = new MaternityManagementSystem.Views.DashboardView();
+                var dashboardLoadedHandler = dashboardView.GetType().GetMethod(
+                    "DashboardView_Loaded",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.NotNull(dashboardLoadedHandler);
+                dashboardView.Loaded -= (RoutedEventHandler)Delegate.CreateDelegate(
+                    typeof(RoutedEventHandler),
+                    dashboardView,
+                    dashboardLoadedHandler);
+                dashboardTooltipHost = new Window
+                {
+                    Content = dashboardView,
+                    Width = 1280,
+                    Height = 1000
+                };
+                dashboardTooltipHost.Show();
+                dashboardTooltipHost.UpdateLayout();
+                dashboardView.UpdateLayout();
+                var appointmentDistributionChart = Assert.IsType<
+                    LiveChartsCore.SkiaSharpView.WPF.PieChart>(
+                    dashboardView.FindName("AppointmentDistributionChart"));
+                Assert.Equal(300, Assert.IsType<Grid>(appointmentDistributionChart.Parent).Height);
+                var kpiTooltipOwners = FindVisualChildren<Border>(dashboardView)
+                    .Where(border => border.ToolTip is ToolTip)
+                    .ToArray();
+                var kpiTooltips = kpiTooltipOwners
+                    .Select(border => (ToolTip)border.ToolTip)
+                    .ToArray();
+                Assert.Equal(4, kpiTooltips.Length);
+                Assert.Equal(
+                    new[]
+                    {
+                        "Open Patient Management",
+                        "View patient and pregnancy records",
+                        "Open Appointment Management",
+                        "Open Patient Management to select a pregnancy"
+                    },
+                    kpiTooltips.Select(tooltip => tooltip.Content).ToArray());
+                for (int index = 0; index < kpiTooltips.Length; index++)
+                {
+                    var tooltip = kpiTooltips[index];
+                    tooltip.PlacementTarget = kpiTooltipOwners[index];
+                    tooltip.IsOpen = true;
+                    tooltip.UpdateLayout();
+                    Assert.Equal(
+                        ((SolidColorBrush)resources["SurfaceBackground"]).Color,
+                        ((SolidColorBrush)tooltip.Background).Color);
+                    Assert.Equal(
+                        ((SolidColorBrush)resources["PrimaryText"]).Color,
+                        ((SolidColorBrush)tooltip.Foreground).Color);
+                    tooltip.IsOpen = false;
+                }
+
+                kpiTooltips[0].IsOpen = true;
+                kpiTooltips[0].UpdateLayout();
+
+                Assert.True(service.SetPreference(ThemePreference.Dark));
+                window.UpdateLayout();
+                dashboardTooltipHost.UpdateLayout();
+                semanticDialog.UpdateLayout();
+                dashboardView.UpdateLayout();
+                Assert.Equal(
+                    ((SolidColorBrush)resources["StatusWarningAccent"]).Color,
+                    ((SolidColorBrush)dialogIcon.Foreground).Color);
+                Assert.Equal(
+                    ((SolidColorBrush)resources["PrimaryButtonBackground"]).Color,
+                    ((SolidColorBrush)dialogConfirm.Background).Color);
+                Assert.Equal(
+                    ((SolidColorBrush)resources["StatusSuccessAccent"]).Color,
+                    ((SolidColorBrush)staffStatus.Foreground).Color);
+                Assert.Equal(
+                    ((SolidColorBrush)resources["StatusInactiveAccent"]).Color,
+                    ((SolidColorBrush)inactiveStatus.Foreground).Color);
+                for (int index = 0; index < kpiTooltips.Length; index++)
+                {
+                    var tooltip = kpiTooltips[index];
+                    tooltip.PlacementTarget = kpiTooltipOwners[index];
+                    tooltip.IsOpen = true;
+                    tooltip.UpdateLayout();
+                    Assert.Equal(
+                        ((SolidColorBrush)resources["SurfaceBackground"]).Color,
+                        ((SolidColorBrush)tooltip.Background).Color);
+                    Assert.Equal(
+                        ((SolidColorBrush)resources["PrimaryText"]).Color,
+                        ((SolidColorBrush)tooltip.Foreground).Color);
+                    if (index != 0)
+                    {
+                        tooltip.IsOpen = false;
+                    }
+                }
+                kpiTooltips[0].IsOpen = false;
+                semanticDialog.SetSemanticAppearance("✓", "StatusSuccessAccent");
+                Assert.Equal(
+                    ((SolidColorBrush)resources["StatusSuccessAccent"]).Color,
+                    ((SolidColorBrush)dialogIcon.Foreground).Color);
+                semanticDialog.SetSemanticAppearance("!", "StatusErrorAccent", destructive: true);
+                Assert.Equal(
+                    ((SolidColorBrush)resources["StatusErrorAccent"]).Color,
+                    ((SolidColorBrush)dialogConfirm.Background).Color);
+                var buttonTemplate = Assert.IsType<ControlTemplate>(resources["GoldiButtonTemplate"]);
+                Assert.Contains(buttonTemplate.Triggers.OfType<Trigger>(),
+                    trigger => trigger.Property == UIElement.IsMouseOverProperty);
+                Assert.Contains(buttonTemplate.Triggers.OfType<Trigger>(),
+                    trigger => trigger.Property == UIElement.IsKeyboardFocusedProperty);
+                Assert.Contains(buttonTemplate.Triggers.OfType<Trigger>(),
+                    trigger => trigger.Property == ButtonBase.IsPressedProperty);
+                Assert.Contains(buttonTemplate.Triggers.OfType<Trigger>(),
+                    trigger => trigger.Property == UIElement.IsEnabledProperty);
 
                 var patientsView = new MaternityManagementSystem.Views.PatientsView();
                 var patientList = Assert.IsType<MaternityManagementSystem.Views.PatientListView>(
@@ -488,6 +893,46 @@ public sealed class ThemeServiceTests
                             brush.Color);
                     }
                 }
+
+                const string themeSaveWarning =
+                    "The theme changed for this session, but your preference could not be saved. It may need to be selected again next time you sign in.";
+                var warningTimer = new DispatcherTimer
+                {
+                    Interval = TimeSpan.FromMilliseconds(100)
+                };
+                warningTimer.Tick += (_, _) =>
+                {
+                    warningTimer.Stop();
+                    var warningDialog = Assert.Single(
+                        application.Windows.Cast<Window>(),
+                        dialog => dialog is MaternityManagementSystem.Dialogs.CustomDialog customDialog &&
+                                  Assert.IsType<TextBlock>(customDialog.FindName("MessageText")).Text == themeSaveWarning)
+                        as MaternityManagementSystem.Dialogs.CustomDialog;
+                    Assert.NotNull(warningDialog);
+                    Assert.Equal("Theme Preference Not Saved",
+                        Assert.IsType<TextBlock>(warningDialog!.FindName("TitleText")).Text);
+                    Assert.Equal(themeSaveWarning,
+                        Assert.IsType<TextBlock>(warningDialog.FindName("MessageText")).Text);
+                    var warningIcon = Assert.IsType<TextBlock>(warningDialog.FindName("IconText"));
+                    Assert.Equal("!", warningIcon.Text);
+                    Assert.Equal(window, warningDialog.Owner);
+                    Assert.Equal(Visibility.Collapsed,
+                        Assert.IsType<Button>(warningDialog.FindName("CancelButton")).Visibility);
+
+                    service.SetPreference(ThemePreference.Light);
+                    warningDialog.UpdateLayout();
+                    Assert.Equal(
+                        ((SolidColorBrush)resources["StatusWarningAccent"]).Color,
+                        ((SolidColorBrush)warningIcon.Foreground).Color);
+                    warningDialog.Close();
+                };
+                warningTimer.Start();
+                new MaternityManagementSystem.Dialogs.DialogService().ShowWarning(
+                    "Theme Preference Not Saved",
+                    themeSaveWarning);
+
+                semanticDialog.Close();
+                VerifySharedControlRendering(resources, service, window);
             }
             catch (Exception exception)
             {
@@ -500,6 +945,8 @@ public sealed class ThemeServiceTests
                     comboBox.IsDropDownOpen = false;
                 }
                 comboHost?.Close();
+                dashboardTooltipHost?.Close();
+                semanticDialog?.Close();
                 window?.Close();
                 application?.Shutdown();
             }
@@ -532,5 +979,24 @@ public sealed class ThemeServiceTests
         }
 
         return null;
+    }
+
+    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent)
+        where T : DependencyObject
+    {
+        int childCount = VisualTreeHelper.GetChildrenCount(parent);
+        for (int index = 0; index < childCount; index++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(parent, index);
+            if (child is T match)
+            {
+                yield return match;
+            }
+
+            foreach (T descendant in FindVisualChildren<T>(child))
+            {
+                yield return descendant;
+            }
+        }
     }
 }

@@ -74,16 +74,12 @@
 
                     </StackPanel>
 
-                    <Button Grid.Column="1"
+                    <Button x:Name="SaveSettingsButton"
+                            Grid.Column="1"
                             Content="Save Changes"
-                            Background="{DynamicResource PrimaryButtonBackground}"
-                            Foreground="{DynamicResource PrimaryButtonForeground}"
-                            BorderThickness="0"
+                            Style="{StaticResource GoldiPrimaryButtonStyle}"
                             Padding="22,9"
                             MinHeight="40"
-                            FontWeight="SemiBold"
-                            FontSize="12"
-                            Cursor="Hand"
                             VerticalAlignment="Center"
                             Click="SaveSettingsButton_Click"/>
 

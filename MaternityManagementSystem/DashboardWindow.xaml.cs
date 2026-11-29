@@ -3,6 +3,7 @@ using System;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using MaternityManagementSystem.Dialogs;
 using MaternityManagementSystem.Models;
 using MaternityManagementSystem.Models.Reports;
 using MaternityManagementSystem.Navigation;
@@ -782,7 +783,12 @@ public partial class DashboardWindow : Window
             return;
         }
 
-        _themeService.SetPreference(preference);
+        if (!_themeService.SetPreference(preference))
+        {
+            new DialogService().ShowWarning(
+                "Theme Preference Not Saved",
+                "The theme changed for this session, but your preference could not be saved. It may need to be selected again next time you sign in.");
+        }
     }
 
     private void UpdateThemePreferenceSelector(ThemePreference preference)

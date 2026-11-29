@@ -313,7 +313,7 @@ public partial class DashboardViewModel : ObservableObject
                 Values = new[] { count },
                 IsHoverable = count > 0,
                 IsVisibleAtLegend = true,
-                InnerRadius = 65,
+                MaxRadialColumnWidth = 40,
                 Pushout = 2,
                 Fill = new SolidColorPaint(GetSkiaColor(status.Accent)),
                 Stroke = new SolidColorPaint(IsDarkMode

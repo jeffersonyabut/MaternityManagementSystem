@@ -1,5 +1,6 @@
 
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 
 namespace MaternityManagementSystem.Dialogs;
@@ -129,13 +130,16 @@ public partial class CustomDialog : Window
     public void SetSemanticAppearance(string icon, string accentResourceKey, bool destructive = false)
     {
         IconText.Text = icon;
-        IconText.Foreground = (Brush)Application.Current.FindResource(accentResourceKey);
-        IconContainer.Background = (Brush)Application.Current.FindResource("AccentSurface");
-        ConfirmButton.Background = destructive
-            ? (Brush)Application.Current.FindResource("StatusErrorAccent")
-            : (Brush)Application.Current.FindResource("PrimaryButtonBackground");
-        ConfirmButton.Foreground = destructive
-            ? Brushes.White
-            : (Brush)Application.Current.FindResource("PrimaryButtonForeground");
+        IconText.SetResourceReference(TextBlock.ForegroundProperty, accentResourceKey);
+        IconContainer.SetResourceReference(Border.BackgroundProperty, "AccentSurface");
+        ConfirmButton.SetResourceReference(
+            Control.BackgroundProperty,
+            destructive ? "StatusErrorAccent" : "PrimaryButtonBackground");
+        if (!destructive)
+        {
+            ConfirmButton.SetResourceReference(
+                Control.ForegroundProperty,
+                "PrimaryButtonForeground");
+        }
     }
 }

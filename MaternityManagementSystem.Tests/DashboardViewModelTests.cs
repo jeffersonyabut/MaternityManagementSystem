@@ -187,6 +187,8 @@ public class DashboardViewModelTests
         Assert.Single(viewModel.RegistrationSeries);
         Assert.Single(viewModel.PrenatalVisitSeries);
         Assert.Equal(5, viewModel.AppointmentStatusSeries.Count);
+        Assert.All(viewModel.AppointmentStatusSeries.Cast<PieSeries<int>>(), series =>
+            Assert.Equal(40, series.MaxRadialColumnWidth));
 
         Assert.Equal(
             new[]
@@ -343,8 +345,37 @@ public class DashboardViewModelTests
         Assert.Single(viewModel.RegistrationSeries);
         Assert.Single(viewModel.PrenatalVisitSeries);
         Assert.Equal(5, viewModel.AppointmentStatusSeries.Count);
+        Assert.All(viewModel.AppointmentStatusSeries.Cast<PieSeries<int>>(), series =>
+        {
+            Assert.Equal(40, series.MaxRadialColumnWidth);
+            Assert.Equal(0, Assert.Single(series.Values!));
+            Assert.False(series.IsHoverable);
+            Assert.True(series.IsVisibleAtLegend);
+        });
 
         Assert.Null(viewModel.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task LoadDashboardAsync_WhenStatusHasZeroCount_KeepsStatusInLegendWithoutHover()
+    {
+        DashboardData data = CreateSampleData();
+        data.AppointmentDistribution.Single(item => item.Status == "No-show").Count = 0;
+        var service = new FakeDashboardAnalyticsService
+        {
+            Handler = _ => Task.FromResult(data)
+        };
+        var viewModel = new DashboardViewModel(service);
+
+        await viewModel.LoadDashboardAsync();
+
+        var noShowSeries = Assert.Single(
+            viewModel.AppointmentStatusSeries.Cast<PieSeries<int>>(),
+            series => series.Name == "No-show");
+        Assert.Equal(0, Assert.Single(noShowSeries.Values!));
+        Assert.True(noShowSeries.IsVisibleAtLegend);
+        Assert.False(noShowSeries.IsHoverable);
+        Assert.True(viewModel.HasAppointmentData);
     }
 
     [Fact]

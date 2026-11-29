@@ -74,11 +74,9 @@ public partial class StaffEditDialog : Window
             ? "Active"
             : "Inactive";
 
-        AccountStatusText.Foreground = _originalStaff.IsActive
-            ? new System.Windows.Media.SolidColorBrush(
-                System.Windows.Media.Color.FromRgb(36, 150, 107))
-            : new System.Windows.Media.SolidColorBrush(
-                System.Windows.Media.Color.FromRgb(214, 90, 104));
+        AccountStatusText.SetResourceReference(
+            System.Windows.Controls.TextBlock.ForegroundProperty,
+            _originalStaff.IsActive ? "StatusSuccessAccent" : "StatusInactiveAccent");
     }
 
     private void SaveButton_Click(

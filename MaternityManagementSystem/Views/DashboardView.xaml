@@ -191,8 +191,15 @@
                     <Border Style="{StaticResource InteractiveCardStyle}"
                             Margin="0,0,10,0"
                             Cursor="Hand"
-                            ToolTip="Open Patient Management"
                             MouseLeftButtonUp="NavigateToPatients">
+
+                        <Border.ToolTip>
+                            <ToolTip Background="{DynamicResource SurfaceBackground}"
+                                     Foreground="{DynamicResource PrimaryText}"
+                                     BorderBrush="{DynamicResource Border}">
+                                Open Patient Management
+                            </ToolTip>
+                        </Border.ToolTip>
 
                         <StackPanel>
                             <Grid>
@@ -221,8 +228,15 @@
                     <Border Style="{StaticResource InteractiveCardStyle}"
                             Margin="5,0"
                             Cursor="Hand"
-                            ToolTip="View patient and pregnancy records"
                             MouseLeftButtonUp="NavigateToPatients">
+
+                        <Border.ToolTip>
+                            <ToolTip Background="{DynamicResource SurfaceBackground}"
+                                     Foreground="{DynamicResource PrimaryText}"
+                                     BorderBrush="{DynamicResource Border}">
+                                View patient and pregnancy records
+                            </ToolTip>
+                        </Border.ToolTip>
 
                         <StackPanel>
                             <Grid>
@@ -251,8 +265,15 @@
                     <Border Style="{StaticResource InteractiveCardStyle}"
                             Margin="5,0"
                             Cursor="Hand"
-                            ToolTip="Open Appointment Management"
                             MouseLeftButtonUp="NavigateToAppointments">
+
+                        <Border.ToolTip>
+                            <ToolTip Background="{DynamicResource SurfaceBackground}"
+                                     Foreground="{DynamicResource PrimaryText}"
+                                     BorderBrush="{DynamicResource Border}">
+                                Open Appointment Management
+                            </ToolTip>
+                        </Border.ToolTip>
 
                         <StackPanel>
                             <Grid>
@@ -281,8 +302,15 @@
                     <Border Style="{StaticResource InteractiveCardStyle}"
                             Margin="10,0,0,0"
                             Cursor="Hand"
-                            ToolTip="Open Patient Management to select a pregnancy"
                             MouseLeftButtonUp="NavigateToPrenatalCare">
+
+                        <Border.ToolTip>
+                            <ToolTip Background="{DynamicResource SurfaceBackground}"
+                                     Foreground="{DynamicResource PrimaryText}"
+                                     BorderBrush="{DynamicResource Border}">
+                                Open Patient Management to select a pregnancy
+                            </ToolTip>
+                        </Border.ToolTip>
 
                         <StackPanel>
                             <Grid>
@@ -461,9 +489,10 @@
                                        Style="{StaticResource SecondaryTextStyle}"
                                        Margin="0,5,0,12"/>
 
-                            <Grid Height="250">
+                            <Grid Height="300">
 
                                 <lvc:PieChart
+                                    x:Name="AppointmentDistributionChart"
                                     Series="{Binding AppointmentStatusSeries}"
                                     LegendPosition="Bottom"
                                     LegendTextPaint="{Binding ChartLegendTextPaint}"
