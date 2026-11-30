@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:system="clr-namespace:System;assembly=mscorlib"
+                    xmlns:converters="clr-namespace:MaterialDesignThemes.Wpf.Converters;assembly=MaterialDesignThemes.Wpf"
                     xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes">
     <!-- Shared sizing and typography tokens for the existing Goldi styles. -->
     <FontFamily x:Key="GoldiFontFamily">Segoe UI</FontFamily>
@@ -241,13 +242,14 @@
                               VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"
                               CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}" />
                 <materialDesign:SmartHint x:Name="Hint"
-                                          Margin="1,0"
+                                          Margin="{TemplateBinding Padding}"
                                           Foreground="{DynamicResource SecondaryText}"
                                           FontFamily="{TemplateBinding materialDesign:HintAssist.FontFamily}"
                                           FontSize="{TemplateBinding FontSize}"
                                           Hint="{Binding Path=(materialDesign:HintAssist.Hint), RelativeSource={RelativeSource TemplatedParent}}"
                                           HintOpacity="{Binding Path=(materialDesign:HintAssist.HintOpacity), RelativeSource={RelativeSource TemplatedParent}}"
                                           HintHost="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+                                          HintProxy="{Binding RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static converters:HintProxyFabricConverter.Instance}}"
                                           UseFloating="{Binding Path=(materialDesign:HintAssist.IsFloating), RelativeSource={RelativeSource TemplatedParent}}" />
             </Grid>
         </Border>
@@ -285,13 +287,14 @@
                               HorizontalScrollBarVisibility="Hidden"
                               VerticalScrollBarVisibility="Hidden" />
                 <materialDesign:SmartHint x:Name="Hint"
-                                          Margin="1,0"
+                                          Margin="{TemplateBinding Padding}"
                                           Foreground="{DynamicResource SecondaryText}"
                                           FontFamily="{TemplateBinding materialDesign:HintAssist.FontFamily}"
                                           FontSize="{TemplateBinding FontSize}"
                                           Hint="{Binding Path=(materialDesign:HintAssist.Hint), RelativeSource={RelativeSource TemplatedParent}}"
                                           HintOpacity="{Binding Path=(materialDesign:HintAssist.HintOpacity), RelativeSource={RelativeSource TemplatedParent}}"
                                           HintHost="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+                                          HintProxy="{Binding RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static converters:HintProxyFabricConverter.Instance}}"
                                           UseFloating="{Binding Path=(materialDesign:HintAssist.IsFloating), RelativeSource={RelativeSource TemplatedParent}}" />
             </Grid>
         </Border>
@@ -326,6 +329,7 @@
         <Setter Property="MinHeight" Value="{StaticResource GoldiControlHeight}" />
         <Setter Property="FontFamily" Value="{StaticResource GoldiFontFamily}" />
         <Setter Property="FontSize" Value="{StaticResource GoldiControlFontSize}" />
+        <Setter Property="materialDesign:HintAssist.IsFloating" Value="False" />
     </Style>
 
     <Style TargetType="PasswordBox">
@@ -339,6 +343,7 @@
         <Setter Property="MinHeight" Value="{StaticResource GoldiControlHeight}" />
         <Setter Property="FontFamily" Value="{StaticResource GoldiFontFamily}" />
         <Setter Property="FontSize" Value="{StaticResource GoldiControlFontSize}" />
+        <Setter Property="materialDesign:HintAssist.IsFloating" Value="False" />
     </Style>
 
     <Style x:Key="GoldiLoginTextBoxStyle"
@@ -476,6 +481,17 @@
                     </ToggleButton.Template>
                 </ToggleButton>
             </Grid>
+            <materialDesign:SmartHint x:Name="Hint"
+                                      Grid.Column="0"
+                                      Margin="{TemplateBinding Padding}"
+                                      Foreground="{DynamicResource SecondaryText}"
+                                      FontFamily="{TemplateBinding FontFamily}"
+                                      FontSize="{TemplateBinding FontSize}"
+                                      Hint="{Binding Path=(materialDesign:HintAssist.Hint), RelativeSource={RelativeSource TemplatedParent}}"
+                                      HintOpacity="{Binding Path=(materialDesign:HintAssist.HintOpacity), RelativeSource={RelativeSource TemplatedParent}}"
+                                      HintHost="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+                                      HintProxy="{Binding RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static converters:HintProxyFabricConverter.Instance}}"
+                                      UseFloating="{Binding Path=(materialDesign:HintAssist.IsFloating), RelativeSource={RelativeSource TemplatedParent}}" />
             <Popup x:Name="PART_Popup"
                    Placement="Bottom"
                    PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
@@ -539,6 +555,7 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="FontFamily" Value="{StaticResource GoldiFontFamily}" />
         <Setter Property="FontSize" Value="{StaticResource GoldiControlFontSize}" />
+        <Setter Property="materialDesign:HintAssist.IsFloating" Value="False" />
     </Style>
 
     <Style x:Key="GoldiThemeSelectorStyle"

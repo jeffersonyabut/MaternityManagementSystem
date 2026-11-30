@@ -307,6 +307,7 @@ public sealed class ThemeServiceTests
         var comboBox = new ComboBox { Width = 180, IsEditable = true, SelectedIndex = 0 };
         comboBox.Items.Add("Selected option");
         comboBox.Items.Add("A longer dropdown option");
+        HintAssist.SetHint(comboBox, "Combo hint");
         var datePicker = new DatePicker
         {
             Width = 230,
@@ -352,6 +353,13 @@ public sealed class ThemeServiceTests
         {
             host.UpdateLayout();
             comboBox.ApplyTemplate();
+            var comboHint = Assert.IsType<SmartHint>(comboBox.Template.FindName("Hint", comboBox));
+            Assert.Equal("Combo hint", comboHint.Hint);
+            Assert.False(comboHint.UseFloating);
+            Assert.NotNull(System.Windows.Data.BindingOperations.GetBindingExpression(
+                comboHint,
+                SmartHint.HintProxyProperty));
+            Assert.False(comboHint.HintProxy!.IsEmpty());
             var editableTextBox = Assert.IsType<TextBox>(
                 comboBox.Template.FindName("PART_EditableTextBox", comboBox));
             Assert.Equal(Visibility.Visible, editableTextBox.Visibility);
@@ -402,6 +410,14 @@ public sealed class ThemeServiceTests
                 textContentHost.GetValue(ScrollViewer.VerticalScrollBarVisibilityProperty));
             var textHint = Assert.IsType<SmartHint>(textBox.Template.FindName("Hint", textBox));
             Assert.Equal("Input hint", textHint.Hint);
+            Assert.False(textHint.UseFloating);
+            Assert.NotNull(System.Windows.Data.BindingOperations.GetBindingExpression(
+                textHint,
+                SmartHint.HintProxyProperty));
+            Assert.False(textHint.HintProxy!.IsEmpty());
+            textBox.Clear();
+            host.UpdateLayout();
+            Assert.True(textHint.HintProxy.IsEmpty());
             AssertTemplateTriggers(textBox.Template,
                 "IsMouseOver", "IsKeyboardFocused", "IsEnabled", "HasError");
 
@@ -409,6 +425,11 @@ public sealed class ThemeServiceTests
             Assert.IsType<ScrollViewer>(passwordBox.Template.FindName("PART_ContentHost", passwordBox));
             var passwordHint = Assert.IsType<SmartHint>(passwordBox.Template.FindName("Hint", passwordBox));
             Assert.Equal("Password hint", passwordHint.Hint);
+            Assert.False(passwordHint.UseFloating);
+            Assert.NotNull(System.Windows.Data.BindingOperations.GetBindingExpression(
+                passwordHint,
+                SmartHint.HintProxyProperty));
+            Assert.False(passwordHint.HintProxy!.IsEmpty());
             Assert.Equal("secret-value", passwordBox.Password);
             AssertTemplateTriggers(passwordBox.Template,
                 "IsMouseOver", "IsKeyboardFocused", "IsEnabled", "HasError");

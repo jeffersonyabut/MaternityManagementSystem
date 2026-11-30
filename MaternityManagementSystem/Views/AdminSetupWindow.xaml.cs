@@ -24,6 +24,14 @@ public partial class AdminSetupWindow : Window
 
         InitializeComponent();
 
+        Rect workArea = SystemParameters.WorkArea;
+        MinWidth = Math.Min(560, workArea.Width);
+        MinHeight = Math.Min(480, workArea.Height);
+        MaxWidth = workArea.Width;
+        MaxHeight = workArea.Height;
+        Width = Math.Max(MinWidth, Math.Min(760, workArea.Width * 0.92));
+        Height = Math.Max(MinHeight, Math.Min(720, workArea.Height * 0.92));
+
         _viewModel = new AdminSetupWizardViewModel(
             setupService,
             reservation,
@@ -95,6 +103,8 @@ public partial class AdminSetupWindow : Window
     private void Window_Closed(object? sender, EventArgs e)
     {
         _reservationRenewalTimer.Stop();
+        PasswordInput.Clear();
+        ConfirmPasswordInput.Clear();
         _viewModel.CloseRequested -= ViewModel_CloseRequested;
     }
 

@@ -106,6 +106,27 @@ public sealed class AdminSetupWizardViewModelTests
     }
 
     [Fact]
+    public async Task AdministratorPasswordValidationReportsMissingPasswordAndConfirmation()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var service = CreateService(database);
+        var viewModel = new AdminSetupWizardViewModel(
+            service,
+            await Acquire(service));
+
+        await viewModel.NextCommand.ExecuteAsync(null);
+        await viewModel.NextCommand.ExecuteAsync(null);
+
+        await viewModel.NextAsync("admin", "", "");
+        Assert.Contains("enter an administrator password", viewModel.StatusMessage);
+        Assert.Equal(2, viewModel.CurrentStepIndex);
+
+        await viewModel.NextAsync("admin", "long-enough-password", "");
+        Assert.Contains("confirm the administrator password", viewModel.StatusMessage);
+        Assert.Equal(2, viewModel.CurrentStepIndex);
+    }
+
+    [Fact]
     public async Task FinalConfirmationCreatesSetupAndRoutesToLogin()
     {
         await using var database = await TestDatabase.CreateAsync();

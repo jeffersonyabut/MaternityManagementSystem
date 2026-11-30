@@ -1,6 +1,7 @@
 <UserControl x:Class="MaternityManagementSystem.Views.StaffManagementView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes">
 
     <UserControl.Resources>
 
@@ -292,14 +293,15 @@
                             </Grid.ColumnDefinitions>
 
                             <TextBox Grid.Column="0"
-                                     Height="38"
+                                     MinHeight="38"
                                      FontSize="12"
                                      Padding="12,9"
                                      VerticalContentAlignment="Center"
                                      BorderBrush="{DynamicResource InputBorder}"
                                      BorderThickness="1"
                                      Background="{DynamicResource SurfaceBackground}"
-                                     ToolTip="Search username"
+                                     materialDesign:HintAssist.Hint="Search username"
+                                     AutomationProperties.Name="Search username"
                                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
 
                             <ComboBox Grid.Column="1"

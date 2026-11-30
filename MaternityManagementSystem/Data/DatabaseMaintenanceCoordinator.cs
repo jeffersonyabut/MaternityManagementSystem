@@ -27,9 +27,7 @@ public sealed class DatabaseMaintenanceCoordinator
     private bool _maintenanceReleasing;
 
     public static DatabaseMaintenanceCoordinator Shared { get; } =
-        new(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Golddie"));
+        new(Path.GetDirectoryName(ClinicDbContext.GetDefaultDatabasePath())!);
 
     internal DatabaseMaintenanceCoordinator(string coordinationDirectory)
     {

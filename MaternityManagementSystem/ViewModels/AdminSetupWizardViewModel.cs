@@ -263,6 +263,12 @@ public sealed class AdminSetupWizardViewModel : ObservableObject
             return false;
         }
 
+        if (string.IsNullOrEmpty(accountPassword))
+        {
+            StatusMessage = "Please enter an administrator password.";
+            return false;
+        }
+
         if (accountPassword.Length < 12)
         {
             StatusMessage = "Use a password with at least 12 characters.";
@@ -272,6 +278,12 @@ public sealed class AdminSetupWizardViewModel : ObservableObject
         if (accountPassword.Length > 1024)
         {
             StatusMessage = "Password cannot exceed 1,024 characters.";
+            return false;
+        }
+
+        if (string.IsNullOrEmpty(passwordConfirmation))
+        {
+            StatusMessage = "Please confirm the administrator password.";
             return false;
         }
 

@@ -14,7 +14,7 @@ public class ClinicDbContext : DbContext
 
     public static string GetDefaultDatabasePath() => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Golddie",
+        "Goldi-Fresh",
         "clinic.db");
 
     public DbSet<Staff> StaffMembers => Set<Staff>();
