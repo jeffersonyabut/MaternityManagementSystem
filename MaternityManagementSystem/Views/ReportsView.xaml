@@ -67,25 +67,13 @@
 
     <Grid Background="{DynamicResource ContentBackground}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="28">
+            <StackPanel Margin="{StaticResource GoldiPageContentMargin}">
 
                 <!-- Header -->
-                <StackPanel Margin="0,0,0,28">
-                    <TextBlock Text="Goldi · Clinic Management"
-                               FontSize="10"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource PrimaryAccent}"/>
-
-                    <TextBlock Text="Reports"
-                               FontSize="28"
-                               FontWeight="Bold"
-                               Foreground="{DynamicResource PrimaryText}"
-                               Margin="0,5,0,0"/>
+                <StackPanel Margin="0,0,0,20">
 
                     <TextBlock Text="Generate, preview, and print clinic reports."
-                               FontSize="13"
-                               Foreground="{DynamicResource SecondaryText}"
-                               Margin="0,5,0,0"/>
+                               Margin="0,5,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
                 </StackPanel>
 
                 <!-- Report Introduction -->
@@ -155,7 +143,6 @@
                                        Margin="0,7,0,0"/>
                         </StackPanel>
                     </Button>
-
 
                     <!-- Prenatal Care Report -->
                     <Button Style="{StaticResource ReportCardButtonStyle}"

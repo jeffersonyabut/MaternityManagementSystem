@@ -28,7 +28,6 @@
                 <Setter Property="AutoGenerateColumns" Value="False" />
                 <Setter Property="RowHeaderWidth" Value="0" />
             </Style>
-            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GoldiDataGridHeaderStyle}" />
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -36,25 +35,12 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
 
-            <StackPanel Margin="30">
+            <StackPanel Margin="{StaticResource GoldiPageContentMargin}">
 
                 <!-- Header -->
-                <StackPanel Margin="0,0,0,24">
+                <StackPanel Margin="0,0,0,20">
 
-                    <TextBlock Text="Goldi · Clinic Management"
-                               FontSize="11"
-                               FontWeight="Bold"
-                               Foreground="{DynamicResource PrimaryText}"/>
-
-                    <TextBlock Text="Individual Patient Record"
-                               Style="{StaticResource GoldiPageTitleStyle}"
-                               Foreground="{DynamicResource PrimaryText}"
-                               Margin="0,6,0,4"/>
-
-                    <TextBlock Text="Complete patient information and clinical history."
-                               Style="{StaticResource GoldiSecondaryTextStyle}"
-                               FontSize="13"
-                               Foreground="{DynamicResource SecondaryText}"/>
+                    <TextBlock Text="Complete patient information and clinical history." Style="{StaticResource GoldiPageDescriptionStyle}"/>
 
                 </StackPanel>
 
@@ -237,19 +223,19 @@
                                   MinHeight="90">
 
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/>
+                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                                 <DataGridTextColumn Header="LMP"
                                                     Binding="{Binding LastMenstrualPeriod,
                                                         Converter={StaticResource RegionalDateOnlyConverter}}"
-                                                    Width="*"/>
+                                                    Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                 <DataGridTextColumn Header="EDD"
                                                     Binding="{Binding EstimatedDueDate,
                                                         Converter={StaticResource RegionalDateOnlyConverter}}"
-                                                    Width="*"/>
-                                <DataGridTextColumn Header="Outcome" Binding="{Binding PregnancyOutcome}" Width="*"/>
-                                <DataGridTextColumn Header="Delivery Method" Binding="{Binding DeliveryMethod}" Width="*"/>
-                                <DataGridTextColumn Header="Living Children" Binding="{Binding LivingChildrenCount}" Width="*"/>
+                                                    Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                <DataGridTextColumn Header="Outcome" Binding="{Binding PregnancyOutcome}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                <DataGridTextColumn Header="Delivery Method" Binding="{Binding DeliveryMethod}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                <DataGridTextColumn Header="Living Children" Binding="{Binding LivingChildrenCount}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                             </DataGrid.Columns>
 
                         </DataGrid>
@@ -376,8 +362,8 @@
                                 <DataGridTextColumn Header="Visit Date"
                                                     Binding="{Binding VisitDate,
                                                         Converter={StaticResource RegionalDateOnlyConverter}}"
-                                                    Width="150"/>
-                                <DataGridTextColumn Header="Clinical Notes" Binding="{Binding Notes}" Width="*"/>
+                                                    Width="150" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                <DataGridTextColumn Header="Clinical Notes" Binding="{Binding Notes}" Width="*" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
                             </DataGrid.Columns>
 
                         </DataGrid>
@@ -403,14 +389,14 @@
                                 <DataGridTextColumn Header="Recorded"
                                                     Binding="{Binding RecordedAtUtc,
                                                         Converter={StaticResource RegionalDateTimeConverter}}"
-                                                    Width="*"/>
-                                <DataGridTextColumn Header="Blood Pressure" Binding="{Binding SystolicBloodPressure}" Width="*"/>
-                                <DataGridTextColumn Header="Heart Rate" Binding="{Binding HeartRate}" Width="*"/>
-                                <DataGridTextColumn Header="Respiratory Rate" Binding="{Binding RespiratoryRate}" Width="*"/>
-                                <DataGridTextColumn Header="Temperature" Binding="{Binding TemperatureCelsius}" Width="*"/>
-                                <DataGridTextColumn Header="SpO₂" Binding="{Binding OxygenSaturation}" Width="*"/>
-                                <DataGridTextColumn Header="Weight (kg)" Binding="{Binding WeightKg}" Width="*"/>
-                                <DataGridTextColumn Header="Fetal HR" Binding="{Binding FetalHeartRate}" Width="*"/>
+                                                    Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                <DataGridTextColumn Header="Blood Pressure" Binding="{Binding SystolicBloodPressure}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                <DataGridTextColumn Header="Heart Rate" Binding="{Binding HeartRate}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                <DataGridTextColumn Header="Respiratory Rate" Binding="{Binding RespiratoryRate}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                <DataGridTextColumn Header="Temperature" Binding="{Binding TemperatureCelsius}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                <DataGridTextColumn Header="SpO₂" Binding="{Binding OxygenSaturation}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                <DataGridTextColumn Header="Weight (kg)" Binding="{Binding WeightKg}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                <DataGridTextColumn Header="Fetal HR" Binding="{Binding FetalHeartRate}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                             </DataGrid.Columns>
 
                         </DataGrid>
@@ -436,12 +422,12 @@
                                 <DataGridTextColumn Header="Test Date"
                                                     Binding="{Binding TestDate,
                                                         Converter={StaticResource RegionalDateOnlyConverter}}"
-                                                    Width="*"/>
-                                <DataGridTextColumn Header="Test Name" Binding="{Binding TestName}" Width="*"/>
-                                <DataGridTextColumn Header="Result" Binding="{Binding Result}" Width="*"/>
-                                <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" Width="*"/>
-                                <DataGridTextColumn Header="Reference Range" Binding="{Binding ReferenceRange}" Width="*"/>
-                                <DataGridTextColumn Header="Notes" Binding="{Binding Notes}" Width="*"/>
+                                                    Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                <DataGridTextColumn Header="Test Name" Binding="{Binding TestName}" Width="*" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
+                                <DataGridTextColumn Header="Result" Binding="{Binding Result}" Width="*" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
+                                <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                <DataGridTextColumn Header="Reference Range" Binding="{Binding ReferenceRange}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                <DataGridTextColumn Header="Notes" Binding="{Binding Notes}" Width="*" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
                             </DataGrid.Columns>
 
                         </DataGrid>

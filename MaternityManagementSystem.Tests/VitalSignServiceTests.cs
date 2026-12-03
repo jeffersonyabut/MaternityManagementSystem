@@ -5,12 +5,45 @@ using MaternityManagementSystem.Models;
 using MaternityManagementSystem.Repositories;
 using MaternityManagementSystem.Services;
 using MaternityManagementSystem.Sessions;
+using MaternityManagementSystem.ViewModels;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace MaternityManagementSystem.Tests;
 
 public class VitalSignServiceTests
 {
+    [Fact]
+    public async Task DeviceTransfer_SavesHrAndSpo2AndPreservesManualValuesAndVisitAssociation()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        int prenatalVisitId = await CreatePrenatalVisitAsync(testDatabase);
+        var service = await CreateServiceAsync(testDatabase);
+        var registration = new VitalSignRegistrationViewModel(service,
+            new PrenatalVisit { Id = prenatalVisitId })
+        {
+            SystolicBloodPressureInput = "120",
+            DiastolicBloodPressureInput = "80",
+            TemperatureCelsiusInput = "36.5"
+        };
+        registration.TransferDeviceReadings(76, 98m,
+            replaceHeartRate: true, replaceOxygenSaturation: true);
+        bool saved = false;
+        registration.VitalSignSaved += () => saved = true;
+
+        await registration.SaveAsync();
+
+        Assert.True(saved);
+        await using var verify = await testDatabase.Factory.CreateDbContextAsync();
+        VitalSign result = await verify.VitalSigns.SingleAsync(item => item.PrenatalVisitId == prenatalVisitId);
+        Assert.Equal(prenatalVisitId, result.PrenatalVisitId);
+        Assert.Equal(76, result.HeartRate);
+        Assert.Equal(98m, result.OxygenSaturation);
+        Assert.Equal(120, result.SystolicBloodPressure);
+        Assert.Equal(80, result.DiastolicBloodPressure);
+        Assert.Equal(36.5m, result.TemperatureCelsius);
+    }
+
     [Fact]
     public async Task CreateVitalSignAsync_WhenAuthenticated_SavesVitalSignAndAudit()
     {

@@ -10,7 +10,7 @@
     </UserControl.Resources>
 
     <Grid Background="{DynamicResource ContentBackground}">
-        <Grid Margin="28">
+        <Grid Margin="{StaticResource GoldiPageContentMargin}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -19,7 +19,7 @@
             </Grid.RowDefinitions>
 
                 <!-- Header -->
-                <StackPanel Grid.Row="0" Margin="0,0,0,24">
+                <StackPanel Grid.Row="0" Margin="0,0,0,20">
 
                     <Button Style="{StaticResource GoldiSecondaryButtonStyle}" Content="←  Back to Reports"
                             HorizontalAlignment="Left"
@@ -29,20 +29,9 @@
                             FontWeight="SemiBold"
                             Click="BackButton_Click"/>
 
-                    <TextBlock Text="Goldi · Clinic Management"
-                               FontSize="10"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource PrimaryText}"/>
-
-                    <TextBlock Text="Individual Patient Record"
-                               Style="{StaticResource GoldiPageTitleStyle}"
-                               Margin="0,5,0,0"/>
-
                     <TextBlock Text="Select a registered patient to generate their complete individual record."
-                               FontSize="13"
-                               Foreground="{DynamicResource SecondaryText}"
                                TextWrapping="Wrap"
-                               Margin="0,5,0,0"/>
+                               Margin="0,5,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
                 </StackPanel>
 
                 <!-- Patient Search -->
@@ -120,28 +109,28 @@
 
                                 <DataGridTextColumn Header="Patient No."
                                                     Binding="{Binding PatientNumber}"
-                                                    Width="150"/>
+                                                    Width="150" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                 <DataGridTextColumn Header="First Name"
                                                     Binding="{Binding FirstName}"
-                                                    Width="*"/>
+                                                    Width="*" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                 <DataGridTextColumn Header="Middle Name"
                                                     Binding="{Binding MiddleName}"
-                                                    Width="*"/>
+                                                    Width="*" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                 <DataGridTextColumn Header="Last Name"
                                                     Binding="{Binding LastName}"
-                                                    Width="*"/>
+                                                    Width="*" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                 <DataGridTextColumn Header="Date of Birth"
                                                     Binding="{Binding DateOfBirth,
                                                         Converter={StaticResource RegionalDateOnlyConverter}}"
-                                                    Width="140"/>
+                                                    Width="140" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                 <DataGridTextColumn Header="Contact Number"
                                                     Binding="{Binding ContactNumber}"
-                                                    Width="150"/>
+                                                    Width="150" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             </DataGrid.Columns>
                         </DataGrid>

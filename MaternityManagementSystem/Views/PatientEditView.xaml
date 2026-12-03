@@ -4,7 +4,7 @@
              Background="Transparent">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid Margin="28">
+        <Grid Margin="{StaticResource GoldiPageContentMargin}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -12,10 +12,7 @@
             </Grid.RowDefinitions>
 
             <!-- Header -->
-            <StackPanel Grid.Row="0" Margin="0,0,0,24">
-                <TextBlock Text="Edit Patient"
-                           FontSize="28"
-                           FontWeight="SemiBold"/>
+            <StackPanel Grid.Row="0" Margin="0,0,0,16">
 
                 <TextBlock Text="{Binding StatusMessage}"
                            Margin="0,6,0,0"
@@ -24,16 +21,11 @@
             </StackPanel>
 
             <!-- Edit form -->
-            <Border Grid.Row="1"
-                    Padding="24"
-                    CornerRadius="10"
-                    Background="{DynamicResource MaterialDesignPaper}">
+            <Border Grid.Row="1" Style="{StaticResource GoldiCardStyle}">
 
                 <StackPanel>
                     <TextBlock Text="Personal Information"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,16"/>
+                               Margin="0,0,0,16" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -65,7 +57,6 @@
 
                     <DatePicker SelectedDate="{Binding DateOfBirthForPicker, UpdateSourceTrigger=PropertyChanged}"
                                 Margin="0,4,0,16"/>
-
 
                     <Grid Margin="0,0,0,24">
                         <Grid.ColumnDefinitions>
@@ -100,9 +91,7 @@
                     <Separator Margin="0,0,0,24"/>
 
                     <TextBlock Text="Contact Information"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,16"/>
+                               Margin="0,0,0,16" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <TextBlock Text="Contact Number"/>
                     <TextBox Text="{Binding ContactNumber, UpdateSourceTrigger=PropertyChanged}"
@@ -125,9 +114,7 @@
                     <Separator Margin="0,0,0,24"/>
 
                     <TextBlock Text="Emergency Contact"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,16"/>
+                               Margin="0,0,0,16" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <TextBlock Text="Contact Name"/>
                     <TextBox Text="{Binding EmergencyContactName, UpdateSourceTrigger=PropertyChanged}"
@@ -192,7 +179,6 @@
                         </StackPanel>
 
                     </Border>
-
 
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Right">

@@ -14,41 +14,35 @@
         <converters:RegionalDateTimeConverter
             x:Key="RegionalDateTimeConverter"/>
 
-
-
         <Style x:Key="ReportCellTextStyle" TargetType="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Margin" Value="4,2"/>
+        </Style>
+        <Style x:Key="ReportPatientNameTextStyle"
+               TargetType="TextBlock"
+               BasedOn="{StaticResource ReportCellTextStyle}">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="TextAlignment" Value="Center"/>
         </Style>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
 
-        <StackPanel Margin="28">
+        <StackPanel Margin="{StaticResource GoldiPageContentMargin}">
 
             <!-- Navigation -->
             <Button Style="{StaticResource GoldiSecondaryButtonStyle}" Content="← Back to Reports"
                     HorizontalAlignment="Left"
                     Padding="12,7"
-                    Margin="0,0,0,24"
+                    Margin="0,0,0,16"
                     Click="BackButton_Click"/>
 
             <!-- Header -->
-            <TextBlock Text="Goldi · Clinic Management"
-                       FontSize="10"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource PrimaryText}"/>
-
-            <TextBlock Text="Laboratory Results Report"
-                       Style="{StaticResource GoldiPageTitleStyle}"
-                       Margin="0,5,0,0"/>
 
             <TextBlock Text="Review laboratory findings and recorded patient test results."
-                       FontSize="13"
-                       Foreground="{DynamicResource SecondaryText}"
-                       Margin="0,5,0,24"/>
+                       Margin="0,0,0,20" Style="{StaticResource GoldiPageDescriptionStyle}"/>
 
             <!-- Report Configuration -->
             <Border Style="{StaticResource GoldiCardStyle}"
@@ -57,10 +51,7 @@
 
                 <StackPanel>
 
-                    <TextBlock Text="Report Configuration"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource PrimaryText}"/>
+                    <TextBlock Text="Report Configuration" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <TextBlock Text="Filter laboratory records by request or performed date, patient, or laboratory test."
                                FontSize="13"
@@ -166,10 +157,7 @@
                         </Grid.ColumnDefinitions>
 
                         <TextBlock Text="Report Preview"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource PrimaryText}"
-                                   VerticalAlignment="Center"/>
+                                   VerticalAlignment="Center" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                         <Button Style="{StaticResource GoldiPrimaryButtonStyle}" Grid.Column="1"
                                 Content="Print Preview"
@@ -518,13 +506,13 @@
                             <DataGridTextColumn Header="Patient No."
                                                 Binding="{Binding Patient.PatientNumber}"
                                                 Width="110"
-                                                ElementStyle="{StaticResource ReportCellTextStyle}"/>
+                                                ElementStyle="{StaticResource ReportCellTextStyle}" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}"/>
 
-                            <DataGridTemplateColumn Header="Patient Name" Width="165">
+                            <DataGridTemplateColumn Header="Patient Name" Width="165" CellStyle="{StaticResource GoldiDataGridCenteredCellStyle}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock TextTrimming="CharacterEllipsis"
-                                                   Style="{StaticResource ReportCellTextStyle}">
+                                                   Style="{StaticResource ReportPatientNameTextStyle}">
                                             <TextBlock.Text>
                                                 <MultiBinding StringFormat="{}{0} {1} {2}">
                                                     <Binding Path="Patient.FirstName"/>
@@ -540,9 +528,9 @@
                             <DataGridTextColumn Header="Test Name"
                                                 Binding="{Binding TestName}"
                                                 Width="150"
-                                                ElementStyle="{StaticResource ReportCellTextStyle}"/>
+                                                ElementStyle="{StaticResource ReportCellTextStyle}" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}"/>
 
-                            <DataGridTemplateColumn Header="Result" Width="150">
+                            <DataGridTemplateColumn Header="Result" Width="150" CellStyle="{StaticResource GoldiDataGridLeftAlignedCellStyle}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Grid>
@@ -585,17 +573,17 @@
                             <DataGridTextColumn Header="Unit"
                                                 Binding="{Binding Unit}"
                                                 Width="75"
-                                                ElementStyle="{StaticResource ReportCellTextStyle}"/>
+                                                ElementStyle="{StaticResource ReportCellTextStyle}" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}"/>
 
                             <DataGridTextColumn Header="Reference Range"
                                                 Binding="{Binding ReferenceRange}"
                                                 Width="125"
-                                                ElementStyle="{StaticResource ReportCellTextStyle}"/>
+                                                ElementStyle="{StaticResource ReportCellTextStyle}" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}"/>
 
                             <DataGridTextColumn Header="Notes"
                                                 Binding="{Binding Notes}"
                                                 Width="*"
-                                                ElementStyle="{StaticResource ReportCellTextStyle}"/>
+                                                ElementStyle="{StaticResource ReportCellTextStyle}" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                     </Border>

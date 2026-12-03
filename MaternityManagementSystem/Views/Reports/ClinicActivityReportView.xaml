@@ -7,14 +7,7 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
 
-
-
-        <Style x:Key="MetricCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Padding" Value="18"/>
+        <Style x:Key="MetricCardStyle" TargetType="Border" BasedOn="{StaticResource GoldiCompactCardStyle}">
             <Setter Property="Margin" Value="0,0,12,12"/>
         </Style>
 
@@ -24,10 +17,7 @@
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
 
-        <Style x:Key="MetricValueStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="28"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+        <Style x:Key="MetricValueStyle" TargetType="TextBlock" BasedOn="{StaticResource GoldiMetricValueStyle}">
             <Setter Property="Margin" Value="0,7,0,0"/>
         </Style>
     </UserControl.Resources>
@@ -35,29 +25,19 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
 
-        <StackPanel Margin="28">
+        <StackPanel Margin="{StaticResource GoldiPageContentMargin}">
 
             <!-- Navigation -->
             <Button Style="{StaticResource GoldiSecondaryButtonStyle}" Content="← Back to Reports"
                     HorizontalAlignment="Left"
                     Padding="12,7"
-                    Margin="0,0,0,24"
+                    Margin="0,0,0,16"
                     Click="BackButton_Click"/>
 
             <!-- Header -->
-            <TextBlock Text="Goldi · Clinic Management"
-                       FontSize="10"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource PrimaryText}"/>
-
-            <TextBlock Text="Clinic Activity Report"
-                       Style="{StaticResource GoldiPageTitleStyle}"
-                       Margin="0,5,0,0"/>
 
             <TextBlock Text="A consolidated overview of patient registrations and clinic operations."
-                       FontSize="13"
-                       Foreground="{DynamicResource SecondaryText}"
-                       Margin="0,5,0,24"/>
+                       Margin="0,0,0,20" Style="{StaticResource GoldiPageDescriptionStyle}"/>
 
             <!-- Report Configuration -->
             <Border Style="{StaticResource GoldiCardStyle}"
@@ -66,10 +46,7 @@
 
                 <StackPanel>
 
-                    <TextBlock Text="Report Configuration"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource PrimaryText}"/>
+                    <TextBlock Text="Report Configuration" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <TextBlock Text="Select an optional date range to review clinic activity. Leave both dates empty to include all recorded activity."
                                FontSize="13"
@@ -151,10 +128,7 @@
                         </Grid.ColumnDefinitions>
 
                         <TextBlock Text="Report Preview"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource PrimaryText}"
-                                   VerticalAlignment="Center"/>
+                                   VerticalAlignment="Center" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                         <Button Style="{StaticResource GoldiPrimaryButtonStyle}" Grid.Column="1"
                                 Content="Print Preview"

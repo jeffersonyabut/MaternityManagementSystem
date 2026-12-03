@@ -11,7 +11,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid Margin="28">
+        <Grid Margin="{StaticResource GoldiPageContentMargin}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -23,7 +23,7 @@
             </Grid.RowDefinitions>
 
             <!-- Header -->
-            <StackPanel Grid.Row="0" Margin="0,0,0,24">
+            <StackPanel Grid.Row="0" Margin="0,0,0,16">
                 <Button Content="← Back to Patients"
                         Padding="12,7"
                         HorizontalAlignment="Left"
@@ -32,14 +32,9 @@
 
                 <DockPanel LastChildFill="False">
                     <StackPanel DockPanel.Dock="Left">
-                        <TextBlock Text="Patient Profile"
-                                   FontSize="28"
-                                   FontWeight="SemiBold"/>
 
                         <TextBlock Text="View registered patient information."
-                                   FontSize="14"
-                                   Opacity="0.7"
-                                   Margin="0,6,0,0"/>
+                                   Margin="0,6,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
                     </StackPanel>
 
                     <Button DockPanel.Dock="Right"
@@ -51,10 +46,7 @@
             </StackPanel>
 
             <!-- Patient Details -->
-            <Border Grid.Row="1"
-                    Padding="24"
-                    CornerRadius="10"
-                    Background="{DynamicResource MaterialDesignPaper}">
+            <Border Grid.Row="1" Style="{StaticResource GoldiCardStyle}">
 
                 <StackPanel>
                     <TextBlock Text="{Binding Patient.PatientNumber}"
@@ -68,9 +60,7 @@
                                Text="{Binding Patient.FirstName}"/>
 
                     <TextBlock Text="Personal Information"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,16"/>
+                               Margin="0,0,0,16" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <Grid Margin="0,0,0,24">
                         <Grid.ColumnDefinitions>
@@ -121,9 +111,7 @@
                     <Separator Margin="0,0,0,24"/>
 
                     <TextBlock Text="Contact Information"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,16"/>
+                               Margin="0,0,0,16" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <Grid Margin="0,0,0,24">
                         <Grid.ColumnDefinitions>
@@ -156,9 +144,7 @@
                     <Separator Margin="0,0,0,24"/>
 
                     <TextBlock Text="Emergency Contact"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,16"/>
+                               Margin="0,0,0,16" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -192,15 +178,10 @@
 
             <!-- Obstetric History Summary -->
             <Border Grid.Row="3"
-                    Margin="0,20,0,0"
-                    Padding="24"
-                    CornerRadius="10"
-                    Background="{DynamicResource MaterialDesignPaper}">
+                    Margin="0,20,0,0" Style="{StaticResource GoldiCardStyle}">
 
                 <StackPanel>
-                    <TextBlock Text="Obstetric History"
-                               FontSize="20"
-                               FontWeight="SemiBold"/>
+                    <TextBlock Text="Obstetric History" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <TextBlock Text="Summary based on the patient's recorded pregnancy history."
                                Margin="0,6,0,20"
@@ -209,44 +190,32 @@
                     <UniformGrid Columns="3" Rows="2">
 
                         <StackPanel Margin="0,0,12,20">
-                            <TextBlock Text="{Binding Gravida}"
-                                       FontSize="28"
-                                       FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding Gravida}" Style="{StaticResource GoldiMetricValueStyle}"/>
                             <TextBlock Text="Gravida (G)" Opacity="0.7"/>
                         </StackPanel>
 
                         <StackPanel Margin="0,0,12,20">
-                            <TextBlock Text="{Binding Term}"
-                                       FontSize="28"
-                                       FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding Term}" Style="{StaticResource GoldiMetricValueStyle}"/>
                             <TextBlock Text="Term (T)" Opacity="0.7"/>
                         </StackPanel>
 
                         <StackPanel Margin="0,0,12,20">
-                            <TextBlock Text="{Binding Preterm}"
-                                       FontSize="28"
-                                       FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding Preterm}" Style="{StaticResource GoldiMetricValueStyle}"/>
                             <TextBlock Text="Preterm (P)" Opacity="0.7"/>
                         </StackPanel>
 
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock Text="{Binding Abortion}"
-                                       FontSize="28"
-                                       FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding Abortion}" Style="{StaticResource GoldiMetricValueStyle}"/>
                             <TextBlock Text="Abortion (A)" Opacity="0.7"/>
                         </StackPanel>
 
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock Text="{Binding LivingChildrenDisplay}"
-                                       FontSize="28"
-                                       FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding LivingChildrenDisplay}" Style="{StaticResource GoldiMetricValueStyle}"/>
                             <TextBlock Text="Living Children (L)" Opacity="0.7"/>
                         </StackPanel>
 
                         <StackPanel>
-                            <TextBlock Text="{Binding UnclassifiedPregnancies}"
-                                       FontSize="28"
-                                       FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding UnclassifiedPregnancies}" Style="{StaticResource GoldiMetricValueStyle}"/>
                             <TextBlock Text="Unclassified" Opacity="0.7"/>
                         </StackPanel>
 
@@ -256,15 +225,10 @@
 
             <!-- Patient Record History -->
             <Border Grid.Row="4"
-                    Margin="0,20,0,0"
-                    Padding="24"
-                    CornerRadius="10"
-                    Background="{DynamicResource MaterialDesignPaper}">
+                    Margin="0,20,0,0" Style="{StaticResource GoldiCardStyle}">
 
                 <StackPanel>
-                    <TextBlock Text="Patient Record History"
-                               FontSize="20"
-                               FontWeight="SemiBold"/>
+                    <TextBlock Text="Patient Record History" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <TextBlock Text="Previous changes made to this patient's information."
                                Margin="0,6,0,18"
@@ -367,19 +331,14 @@
             <!-- Laboratory Results -->
             <Border x:Name="LaboratoryResultsSection"
                     Grid.Row="5"
-                    Margin="0,20,0,0"
-                    Padding="24"
-                    CornerRadius="10"
-                    Background="{DynamicResource MaterialDesignPaper}">
+                    Margin="0,20,0,0" Style="{StaticResource GoldiCardStyle}">
 
                 <StackPanel>
                     <DockPanel LastChildFill="False"
                                Margin="0,0,0,18">
 
                         <StackPanel DockPanel.Dock="Left">
-                            <TextBlock Text="Laboratory Results"
-                                       FontSize="20"
-                                       FontWeight="SemiBold"/>
+                            <TextBlock Text="Laboratory Results" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                             <TextBlock Text="Laboratory records associated with this patient."
                                        Margin="0,6,0,0"
@@ -408,7 +367,6 @@
                                         CornerRadius="8"
                                         Padding="16"
                                         Margin="0,0,0,12">
-
 
                                     <StackPanel>
                                         <DockPanel>
@@ -596,10 +554,7 @@
 
             <!-- Pregnancy History -->
             <Border Grid.Row="6"
-                    Margin="0,20,0,0"
-                    Padding="24"
-                    CornerRadius="10"
-                    Background="{DynamicResource MaterialDesignPaper}">
+                    Margin="0,20,0,0" Style="{StaticResource GoldiCardStyle}">
 
                 <StackPanel>
 
@@ -609,9 +564,7 @@
 
                         <StackPanel DockPanel.Dock="Left"
                                     VerticalAlignment="Center">
-                            <TextBlock Text="Pregnancy History"
-                                       FontSize="20"
-                                       FontWeight="SemiBold"/>
+                            <TextBlock Text="Pregnancy History" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                             <TextBlock Text="Pregnancy records associated with this patient."
                                        Margin="0,6,0,0"

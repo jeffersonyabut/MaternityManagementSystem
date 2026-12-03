@@ -1,0 +1,666 @@
+using System.Collections.ObjectModel;
+using System.Windows.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using MaternityManagementSystem.Models.Device;
+using MaternityManagementSystem.Services;
+
+namespace MaternityManagementSystem.ViewModels;
+
+public enum DeviceMeasurementState
+{
+    CheckingConnection, Disconnected, Connecting, WaitingForFinger, Acquiring,
+    Preview, Error, Cancelled, Confirmed
+}
+
+public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDisposable
+{
+    public static readonly TimeSpan DefaultStaleTimeout = TimeSpan.FromSeconds(6);
+    public static readonly TimeSpan DefaultAcquisitionTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan DisplayStatusHeartbeat = TimeSpan.FromSeconds(5);
+
+    private readonly IEsp32SerialService _service;
+    private readonly Func<IReadOnlyList<string>> _ports;
+    private readonly Action<Action> _dispatch;
+    private readonly Func<DateTimeOffset> _now;
+    private readonly TimeSpan _staleTimeout;
+    private readonly TimeSpan _acquisitionTimeout;
+    private readonly DeviceMeasurementSimulationService _simulationService;
+    private readonly DispatcherTimer _timer;
+    private DateTimeOffset? _attemptStarted;
+    private DateTimeOffset? _lastReading;
+    private bool _heartRateInvalid;
+    private bool _spo2Invalid;
+    private bool _objectTemperatureInvalid;
+    private bool _ambientTemperatureInvalid;
+    private bool _hasStaleReading;
+    private ulong? _lastReadingSequence;
+    private ulong? _lastReadingUptimeMs;
+    private bool _sessionActive;
+    private bool _disposed;
+    private bool _hasConnectedDuringDialog;
+    private DeviceDisplayStatus? _lastDisplayStatus;
+    private DateTimeOffset _lastDisplayStatusSentAt;
+    private bool IsCapturedForReview => MeasurementValid && State == DeviceMeasurementState.Preview;
+
+    public DeviceMeasurementViewModel(IEsp32SerialService service,
+        Func<IReadOnlyList<string>> ports, Action<Action> dispatch,
+        Func<DateTimeOffset>? utcNow = null, TimeSpan? staleTimeout = null,
+        TimeSpan? acquisitionTimeout = null, bool startTimer = true,
+        DeviceMeasurementSimulationService? simulationService = null)
+    {
+        _service = service ?? throw new ArgumentNullException(nameof(service));
+        _ports = ports ?? throw new ArgumentNullException(nameof(ports));
+        _dispatch = dispatch ?? throw new ArgumentNullException(nameof(dispatch));
+        _now = utcNow ?? (() => DateTimeOffset.UtcNow);
+        _staleTimeout = staleTimeout ?? DefaultStaleTimeout;
+        _acquisitionTimeout = acquisitionTimeout ?? DefaultAcquisitionTimeout;
+        _simulationService = simulationService ?? new DeviceMeasurementSimulationService();
+        _service.ConnectionStateChanged += OnConnectionChanged;
+        _service.ReadingReceived += OnReading;
+        _service.PpgBatchReceived += OnPpg;
+        _service.SensorStatusReceived += OnSensorStatus;
+        _service.DeviceErrorReceived += OnDeviceError;
+        _service.CommunicationError += OnCommunicationError;
+        RefreshPorts();
+        if (_service.SelectedPortName is { } port) SelectedPortName = port;
+        State = DeviceMeasurementState.CheckingConnection;
+        ApplyConnection(_service.State);
+        _timer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher.CurrentDispatcher)
+        { Interval = TimeSpan.FromMilliseconds(250) };
+        _timer.Tick += OnTimer;
+        if (startTimer) _timer.Start();
+    }
+
+    public ObservableCollection<string> AvailablePorts { get; } = new();
+    [ObservableProperty] private DeviceMeasurementState state;
+    [ObservableProperty] private string? selectedPortName;
+    [ObservableProperty] private string errorMessage = string.Empty;
+    [ObservableProperty] private double? heartRate;
+    [ObservableProperty] private double? liveHeartRate;
+    [ObservableProperty] private double? spo2;
+    [ObservableProperty] private double? objectTemperature;
+    [ObservableProperty] private double? ambientTemperature;
+    [ObservableProperty] private bool selectHeartRate;
+    [ObservableProperty] private bool selectSpo2;
+    [ObservableProperty] private bool replaceHeartRate;
+    [ObservableProperty] private bool replaceSpo2;
+    [ObservableProperty] private bool? fingerDetected;
+    [ObservableProperty] private bool? sensorOperational;
+    [ObservableProperty] private bool? sensorConnected;
+    [ObservableProperty] private bool? temperatureSensorOperational;
+    [ObservableProperty] private bool? temperatureSensorConnected;
+    [ObservableProperty] private bool isFresh;
+    [ObservableProperty] private bool measurementValid;
+    [ObservableProperty] private int? simulatedSystolicBloodPressure;
+    [ObservableProperty] private int? simulatedDiastolicBloodPressure;
+    [ObservableProperty] private decimal? simulatedBodyTemperatureCelsius;
+    [ObservableProperty] private string patientContext = "Patient context unavailable";
+    [ObservableProperty] private string visitContext = "Prenatal visit context unavailable";
+    [ObservableProperty] private string portStatusMessage = "Checking for available ports...";
+    [ObservableProperty] private bool hasAvailablePorts;
+
+    public const string SimulationDisclaimer =
+        "Simulated values – not measured by a sensor. Demonstration only. Not for clinical use.";
+
+    public string ConnectionIndicator => _service.State switch
+    {
+        Esp32ConnectionState.Connected => "Device connected",
+        Esp32ConnectionState.Connecting => "Connecting...",
+        _ => "Device disconnected"
+    };
+    public string FreshnessIndicator => IsCapturedForReview ? "Measurement ready" :
+        _hasStaleReading ? "Reading expired. Please measure again." :
+        IsFresh ? "Sensor update received" : "Waiting for sensor update";
+    public string FingerIndicator => FingerDetected switch
+    {
+        true => "Finger detected",
+        false => "Please place your finger on the sensor.",
+        _ => "Place your finger on the sensor."
+    };
+    public string SensorIndicator => SensorConnected switch
+    {
+        false => "Sensor is unavailable. Please check the device.",
+        true when SensorOperational == true => "Sensor ready",
+        _ => "Checking sensor..."
+    };
+    public string TemperatureSensorIndicator => TemperatureSensorConnected switch
+    {
+        false => "Temperature sensor unavailable",
+        true when TemperatureSensorOperational == true => "Temperature sensor ready",
+        _ => "Checking temperature sensor..."
+    };
+    public string ValidityIndicator => MeasurementValid
+        ? "Measurement ready for review"
+        : State == DeviceMeasurementState.Error ? "Measurement could not be completed"
+        : IsAcquiring ? "Measuring using ESP32..."
+        : "Waiting for sensor readings...";
+    public string LiveHeartRateStatus => LiveHeartRate.HasValue
+        ? "Live reading (not captured)"
+        : "Waiting for a live reading...";
+    public string ReadingAssessment => State switch
+    {
+        DeviceMeasurementState.CheckingConnection => "Checking the device connection...",
+        DeviceMeasurementState.Connecting => "Connecting to the ESP32...",
+        DeviceMeasurementState.Preview => "Measurement ready for review. This is not a clinical assessment.",
+        DeviceMeasurementState.Error => "The measurement stopped. Review the message below and try again.",
+        DeviceMeasurementState.Disconnected => "The device is disconnected. Reconnect to continue.",
+        DeviceMeasurementState.WaitingForFinger => "Place your finger on the sensor to begin.",
+        DeviceMeasurementState.Acquiring when SensorConnected == true && SensorOperational == true
+            => "Measuring using ESP32... Keep your finger still.",
+        DeviceMeasurementState.Acquiring => "Waiting for the ESP32 sensor readings...",
+        _ => "Ready to begin measurement."
+    };
+    public bool IsConnectionStageVisible => !_hasConnectedDuringDialog;
+    public bool IsAcquisitionStageVisible => _hasConnectedDuringDialog &&
+        State is not (DeviceMeasurementState.Preview or DeviceMeasurementState.Cancelled or DeviceMeasurementState.Confirmed);
+    public bool IsPreviewStageVisible => State == DeviceMeasurementState.Preview;
+    public bool IsAcquiring => State == DeviceMeasurementState.Acquiring;
+    public bool HasErrorMessage => !string.IsNullOrWhiteSpace(ErrorMessage);
+    public bool HasSelectedPort => !string.IsNullOrWhiteSpace(SelectedPortName);
+    public bool ShowAcquisitionRetry => IsAcquisitionStageVisible && State == DeviceMeasurementState.Error &&
+        _service.State == Esp32ConnectionState.Connected;
+    public bool ShowLivePreview => State is not (DeviceMeasurementState.Preview or DeviceMeasurementState.Confirmed or DeviceMeasurementState.Cancelled);
+    public string EngineeringAssessment => IsCapturedForReview
+        ? "Measurement ready for review"
+        : _service.State != Esp32ConnectionState.Connected ? "Device disconnected. Please reconnect it."
+        : _hasStaleReading ? "Reading expired. Please take a new measurement."
+        : _heartRateInvalid || _spo2Invalid
+            ? "Unable to get a complete reading. Please try again."
+        : MeasurementValid && HeartRate.HasValue && Spo2.HasValue ? "Measurement ready for review"
+        : "Waiting for measurement...";
+    public string HeartRateStatus => MetricStatus(HeartRate, _heartRateInvalid,
+        "Waiting for a complete reading...");
+    public string Spo2Status => MetricStatus(Spo2, _spo2Invalid,
+        "Waiting for a complete reading...");
+    public string ObjectTemperatureStatus => DeviceStatus(ObjectTemperature, _objectTemperatureInvalid, TemperatureSensorConnected);
+    public string AmbientTemperatureStatus => DeviceStatus(AmbientTemperature, _ambientTemperatureInvalid, TemperatureSensorConnected);
+    public string TransferGuidance => _service.State != Esp32ConnectionState.Connected
+        ? "Device disconnected. Please reconnect it."
+        : _hasStaleReading ? "Reading expired. Please take a new measurement."
+        : FingerDetected != true ? "Please place your finger on the sensor."
+        : State != DeviceMeasurementState.Preview ? ReadingAssessment
+        : CanConfirm ? "Confirm transfers the selected readings to the form. Use Save on the form to save the record."
+        : HasExistingHeartRate && SelectHeartRate && !ReplaceHeartRate || HasExistingSpo2 && SelectSpo2 && !ReplaceSpo2
+            ? "Choose which existing values to replace."
+        : "Select a reading to transfer.";
+    public bool CanConfirm => State == DeviceMeasurementState.Preview && MeasurementValid &&
+        CanTransferHeartRate && CanTransferSpo2;
+    public bool IsDisconnected => _service.State == Esp32ConnectionState.Disconnected;
+    public bool HasHeartRateReading => HeartRate.HasValue;
+    public bool HasSpo2Reading => Spo2.HasValue;
+    public bool HasExistingHeartRate { get; set; }
+    public bool HasExistingSpo2 { get; set; }
+    public bool CanTransferHeartRate => MeasurementValid && SelectHeartRate && HeartRate.HasValue && !_heartRateInvalid &&
+        (!HasExistingHeartRate || ReplaceHeartRate);
+    public bool CanTransferSpo2 => MeasurementValid && SelectSpo2 && Spo2.HasValue && !_spo2Invalid &&
+        (!HasExistingSpo2 || ReplaceSpo2);
+    public int? TransferHeartRate => CanTransferHeartRate ? (int)Math.Round(HeartRate!.Value) : null;
+    public decimal? TransferSpo2 => CanTransferSpo2 ? (decimal)Spo2!.Value : null;
+
+    partial void OnSelectHeartRateChanged(bool value) => NotifyTransferEligibility();
+    partial void OnSelectSpo2Changed(bool value) => NotifyTransferEligibility();
+    partial void OnReplaceHeartRateChanged(bool value) => NotifyTransferEligibility();
+    partial void OnReplaceSpo2Changed(bool value) => NotifyTransferEligibility();
+    partial void OnErrorMessageChanged(string value) => OnPropertyChanged(nameof(HasErrorMessage));
+    partial void OnSelectedPortNameChanged(string? value) => OnPropertyChanged(nameof(HasSelectedPort));
+    partial void OnStateChanged(DeviceMeasurementState value)
+    {
+        OnPropertyChanged(nameof(ReadingAssessment));
+        OnPropertyChanged(nameof(IsAcquisitionStageVisible));
+        OnPropertyChanged(nameof(IsPreviewStageVisible));
+        OnPropertyChanged(nameof(IsAcquiring));
+        OnPropertyChanged(nameof(ShowAcquisitionRetry));
+        OnPropertyChanged(nameof(ShowLivePreview));
+        NotifyTransferEligibility();
+        SyncDisplayStatus(value);
+    }
+
+    public void BeginMeasurement()
+    {
+        if (_disposed || IsCapturedForReview) return;
+        SimulatedMeasurements simulated = _simulationService.Generate();
+        SimulatedSystolicBloodPressure = simulated.SystolicBloodPressure;
+        SimulatedDiastolicBloodPressure = simulated.DiastolicBloodPressure;
+        SimulatedBodyTemperatureCelsius = simulated.TemperatureCelsius;
+        ClearCandidate();
+        _attemptStarted = _now();
+        _lastReading = null;
+        _hasStaleReading = false;
+        _heartRateInvalid = _spo2Invalid = _objectTemperatureInvalid = _ambientTemperatureInvalid = false;
+        FingerDetected = null;
+        SensorConnected = SensorOperational = TemperatureSensorConnected = TemperatureSensorOperational = null;
+        _lastReadingSequence = null;
+        _lastReadingUptimeMs = null;
+        ReplaceHeartRate = ReplaceSpo2 = false;
+        _sessionActive = true;
+        ErrorMessage = string.Empty;
+        ApplyConnection(_service.State);
+        if (_service.State != Esp32ConnectionState.Connected) State = DeviceMeasurementState.Disconnected;
+    }
+
+    [RelayCommand]
+    private void RefreshPorts()
+    {
+        try
+        {
+            string? prior = SelectedPortName;
+            AvailablePorts.Clear();
+            foreach (string port in _ports()) AvailablePorts.Add(port);
+            HasAvailablePorts = AvailablePorts.Count > 0;
+            SelectedPortName = prior is not null && AvailablePorts.Contains(prior) ? prior : AvailablePorts.FirstOrDefault();
+            PortStatusMessage = HasAvailablePorts
+                ? $"{AvailablePorts.Count} serial port(s) found. Select the ESP32 port."
+                : "No serial ports found. Connect the ESP32, then refresh the list.";
+            ErrorMessage = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine($"Device measurement port discovery failed: {ex}");
+            AvailablePorts.Clear();
+            HasAvailablePorts = false;
+            SelectedPortName = null;
+            PortStatusMessage = "Could not check serial ports. Check the connection and refresh the list.";
+            ErrorMessage = "Could not find the device port. Please refresh and try again.";
+        }
+    }
+
+    [RelayCommand]
+    private async Task ConnectAsync()
+    {
+        if (string.IsNullOrWhiteSpace(SelectedPortName)) return;
+        State = DeviceMeasurementState.Connecting;
+        ErrorMessage = string.Empty;
+        try
+        {
+            await _service.ConnectAsync(SelectedPortName);
+            if (_service.State == Esp32ConnectionState.Connected)
+                BeginMeasurement();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine($"Device measurement connection failed: {ex}");
+            FailAcquisition("Could not connect to the device. Check the connection and try again.");
+        }
+    }
+
+    public void Retry()
+    {
+        if (_disposed) return;
+        if (IsCapturedForReview) ClearCandidate();
+        BeginMeasurement();
+    }
+    public void Cancel() { ClearCandidate(); _sessionActive = false; State = DeviceMeasurementState.Cancelled; }
+    public void Confirm() { if (CanConfirm) { State = DeviceMeasurementState.Confirmed; _sessionActive = false; } }
+
+    public async Task ReturnDisplayToIdleAsync()
+    {
+        DeviceDisplayStatus status = IsMeasurementDeviceOperational
+            ? DeviceDisplayStatus.Ready
+            : DeviceDisplayStatus.Automatic;
+        await SendDisplayStatusAsync(status);
+    }
+
+    public void CheckTimeout(DateTimeOffset? now = null)
+    {
+        if (!_sessionActive || IsCapturedForReview) return;
+        var current = now ?? _now();
+        if (_lastReading.HasValue && current - _lastReading.Value >= _staleTimeout)
+        {
+            FailAcquisition("Reading expired. Please take a new measurement.");
+            _hasStaleReading = true;
+            _lastReading = null;
+            NotifyIndicators();
+            return;
+        }
+        if (_attemptStarted.HasValue && current - _attemptStarted.Value >= _acquisitionTimeout)
+        {
+            FailAcquisition("No complete reading was received. Please try again.");
+        }
+        NotifyAssessment();
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        if (_disposed) return ValueTask.CompletedTask;
+        _disposed = true;
+        _sessionActive = false;
+        _timer.Stop(); _timer.Tick -= OnTimer;
+        _service.ConnectionStateChanged -= OnConnectionChanged;
+        _service.ReadingReceived -= OnReading;
+        _service.PpgBatchReceived -= OnPpg;
+        _service.SensorStatusReceived -= OnSensorStatus;
+        _service.DeviceErrorReceived -= OnDeviceError;
+        _service.CommunicationError -= OnCommunicationError;
+        return ValueTask.CompletedTask;
+    }
+
+    private void OnTimer(object? sender, EventArgs e)
+    {
+        CheckTimeout();
+        SyncDisplayStatus(State);
+    }
+    private void OnConnectionChanged(Esp32ConnectionState state) => _dispatch(() => ApplyConnection(state));
+    private void ApplyConnection(Esp32ConnectionState state)
+    {
+        OnPropertyChanged(nameof(ConnectionIndicator));
+        if (state == Esp32ConnectionState.Disconnected)
+            _lastDisplayStatus = null;
+        if (state == Esp32ConnectionState.Connected && !_hasConnectedDuringDialog)
+        {
+            _hasConnectedDuringDialog = true;
+            OnPropertyChanged(nameof(IsConnectionStageVisible));
+            OnPropertyChanged(nameof(IsAcquisitionStageVisible));
+        }
+        if (IsCapturedForReview)
+        {
+            if (state == Esp32ConnectionState.Connected)
+                SyncDisplayStatus(State, force: true);
+            OnPropertyChanged(nameof(IsDisconnected));
+            NotifyIndicators();
+            return;
+        }
+        if (state == Esp32ConnectionState.Disconnected)
+        {
+            FailAcquisition("Device disconnected. Please reconnect it.");
+            State = DeviceMeasurementState.Disconnected;
+            SensorConnected = false; TemperatureSensorConnected = false;
+            OnPropertyChanged(nameof(SensorIndicator)); OnPropertyChanged(nameof(TemperatureSensorIndicator));
+            NotifyIndicators();
+            if (_sessionActive) State = DeviceMeasurementState.Disconnected;
+        }
+        else if (state == Esp32ConnectionState.Connected && _sessionActive)
+            State = DeviceMeasurementState.WaitingForFinger;
+        else if (state == Esp32ConnectionState.Connecting) State = DeviceMeasurementState.Connecting;
+        OnPropertyChanged(nameof(IsDisconnected));
+        NotifyAssessment();
+    }
+
+    private void OnPpg(PpgBatchMetadata data)
+    {
+        DateTimeOffset receivedAt = _now();
+        _dispatch(() =>
+    {
+        if (!_sessionActive || !_attemptStarted.HasValue || receivedAt < _attemptStarted.Value) return;
+        if (IsCapturedForReview)
+        {
+            if (data.SequenceGapCount == 0)
+            {
+                FingerDetected = data.FingerDetected;
+                OnPropertyChanged(nameof(FingerIndicator));
+                NotifyTransferEligibility();
+            }
+            return;
+        }
+        if (data.SequenceGapCount > 0)
+        {
+            FailAcquisition("Reading interrupted. Please keep your finger still and try again.");
+            return;
+        }
+        bool fingerWasDetected = FingerDetected == true;
+        FingerDetected = data.FingerDetected;
+        OnPropertyChanged(nameof(FingerIndicator));
+        if (!data.FingerDetected)
+        {
+            LiveHeartRate = null;
+            OnPropertyChanged(nameof(LiveHeartRateStatus));
+            if (MeasurementValid || fingerWasDetected)
+                FailAcquisition("Finger not detected. Please place your finger on the sensor.");
+            else
+                State = DeviceMeasurementState.WaitingForFinger;
+        }
+        else if (State == DeviceMeasurementState.WaitingForFinger)
+        {
+            ErrorMessage = string.Empty;
+            State = DeviceMeasurementState.Acquiring;
+        }
+    });
+    }
+
+    private void OnReading(DeviceReadingMessage data)
+    {
+        DateTimeOffset receivedAt = _now();
+        _dispatch(() =>
+    {
+        if (!_sessionActive || !_attemptStarted.HasValue || receivedAt < _attemptStarted.Value || State == DeviceMeasurementState.Preview) return;
+        if (_service.State != Esp32ConnectionState.Connected)
+        {
+            FailAcquisition("Device disconnected. Please reconnect it.");
+            return;
+        }
+        if (_lastReading.HasValue && receivedAt - _lastReading.Value >= _staleTimeout)
+        {
+            FailAcquisition("Reading expired. Please take a new measurement.");
+            _hasStaleReading = true;
+            NotifyIndicators();
+            return;
+        }
+        if ((_lastReadingSequence.HasValue && data.Sequence <= _lastReadingSequence.Value) ||
+            (_lastReadingUptimeMs.HasValue && data.UptimeMs <= _lastReadingUptimeMs.Value))
+        {
+            FailAcquisition("Unable to get a complete reading. Please try again.");
+            return;
+        }
+        _lastReadingSequence = data.Sequence;
+        _lastReadingUptimeMs = data.UptimeMs;
+        _lastReading = receivedAt; IsFresh = true; _hasStaleReading = false;
+        _heartRateInvalid = !data.HeartRateValid || !data.HeartRate.HasValue || !double.IsFinite(data.HeartRate.Value);
+        _spo2Invalid = !data.Spo2Valid || !data.Spo2.HasValue || !double.IsFinite(data.Spo2.Value);
+        _heartRateInvalid |= data.HeartRate is <= 0;
+        _spo2Invalid |= data.Spo2 is <= 0 or > 100;
+        if (!_heartRateInvalid && FingerDetected == true && data.HeartRate > 0)
+        {
+            LiveHeartRate = data.HeartRate;
+            OnPropertyChanged(nameof(LiveHeartRateStatus));
+        }
+        else if (_heartRateInvalid || FingerDetected != true)
+        {
+            LiveHeartRate = null;
+            OnPropertyChanged(nameof(LiveHeartRateStatus));
+        }
+        _objectTemperatureInvalid = !data.TemperatureValid || !data.ObjectTempC.HasValue || !double.IsFinite(data.ObjectTempC.Value);
+        _ambientTemperatureInvalid = !data.TemperatureValid || !data.AmbientTempC.HasValue || !double.IsFinite(data.AmbientTempC.Value);
+        ObjectTemperature = !_objectTemperatureInvalid ? data.ObjectTempC : null;
+        AmbientTemperature = !_ambientTemperatureInvalid ? data.AmbientTempC : null;
+        if (_heartRateInvalid || _spo2Invalid)
+        {
+            MeasurementValid = false;
+            // An incomplete update is not a terminal failure. Keep listening for
+            // a complete pair and show the active acquisition state without an error.
+            ErrorMessage = string.Empty;
+            State = FingerDetected == true ? DeviceMeasurementState.Acquiring : DeviceMeasurementState.WaitingForFinger;
+            NotifyIndicators();
+            return;
+        }
+        if (FingerDetected != true)
+        {
+            MeasurementValid = false;
+            ErrorMessage = string.Empty;
+            State = DeviceMeasurementState.WaitingForFinger;
+            NotifyIndicators();
+            return;
+        }
+        if (SensorConnected != true || SensorOperational != true)
+        {
+            MeasurementValid = false;
+            if (SensorConnected == false || SensorOperational == false)
+            {
+                FailAcquisition("The sensor is not ready. Check its connection and try again.");
+                return;
+            }
+            ErrorMessage = string.Empty;
+            State = DeviceMeasurementState.Acquiring;
+            NotifyIndicators();
+            return;
+        }
+        HeartRate = data.HeartRate;
+        Spo2 = data.Spo2;
+        MeasurementValid = true;
+        SelectHeartRate = SelectSpo2 = true;
+        ErrorMessage = string.Empty;
+        State = DeviceMeasurementState.Preview;
+        NotifyIndicators(); NotifyAssessment();
+    });
+    }
+
+    private void OnSensorStatus(DeviceSensorStatusMessage data)
+    {
+        DateTimeOffset receivedAt = _now();
+        _dispatch(() =>
+    {
+        if (!_sessionActive || !_attemptStarted.HasValue || receivedAt < _attemptStarted.Value) return;
+        SensorConnected = data.Max30102.Connected;
+        SensorOperational = data.Max30102.Operational;
+        TemperatureSensorConnected = data.Mlx90614.Connected;
+        TemperatureSensorOperational = data.Mlx90614.Operational;
+        if (SensorConnected == false || SensorOperational == false)
+        {
+            LiveHeartRate = null;
+            FailAcquisition("Sensor is unavailable. Please check the device.");
+        }
+        if (TemperatureSensorConnected == false || TemperatureSensorOperational == false)
+        {
+            ObjectTemperature = null; AmbientTemperature = null;
+            _objectTemperatureInvalid = _ambientTemperatureInvalid = false;
+        }
+        OnPropertyChanged(nameof(SensorIndicator)); OnPropertyChanged(nameof(TemperatureSensorIndicator));
+        NotifyIndicators(); NotifyAssessment();
+    });
+    }
+    private void OnDeviceError(DeviceErrorMessage data)
+    {
+        DateTimeOffset receivedAt = _now();
+        System.Diagnostics.Trace.WriteLine($"Device measurement error {data.Code}: {data.Description}");
+        _dispatch(() => { if (_sessionActive && _attemptStarted.HasValue && receivedAt >= _attemptStarted.Value && !IsCapturedForReview) { LiveHeartRate = null; FailAcquisition("The device reported a problem. Please check it and try again."); } });
+    }
+    private void OnCommunicationError(Esp32CommunicationError data)
+    {
+        DateTimeOffset receivedAt = _now();
+        System.Diagnostics.Trace.WriteLine($"Device measurement communication error {data.Code}: {data.Description}{Environment.NewLine}{data.Exception}");
+        _dispatch(() => { if (_sessionActive && _attemptStarted.HasValue && receivedAt >= _attemptStarted.Value && !IsCapturedForReview) { LiveHeartRate = null; FailAcquisition("Connection interrupted. Please reconnect the device and try again."); } });
+    }
+
+    private void ClearCandidate(bool clearQualityFlags = true)
+    {
+        HeartRate = null; LiveHeartRate = null; Spo2 = null; ObjectTemperature = null; AmbientTemperature = null;
+        OnPropertyChanged(nameof(LiveHeartRateStatus));
+        _lastReadingSequence = null; _lastReadingUptimeMs = null;
+        if (clearQualityFlags)
+        {
+            _heartRateInvalid = _spo2Invalid = _objectTemperatureInvalid = _ambientTemperatureInvalid = false;
+            _hasStaleReading = false;
+        }
+        MeasurementValid = false; SelectHeartRate = false; SelectSpo2 = false;
+        IsFresh = false; OnPropertyChanged(nameof(CanConfirm)); NotifyIndicators();
+    }
+
+    private void FailAcquisition(string reason)
+    {
+        if (IsCapturedForReview) return;
+        _sessionActive = false;
+        ClearCandidate(clearQualityFlags: false);
+        State = DeviceMeasurementState.Error;
+        ErrorMessage = reason;
+        NotifyTransferEligibility();
+    }
+    private void NotifyIndicators()
+    {
+        OnPropertyChanged(nameof(FreshnessIndicator)); OnPropertyChanged(nameof(ValidityIndicator));
+        OnPropertyChanged(nameof(ReadingAssessment));
+        OnPropertyChanged(nameof(FingerIndicator)); OnPropertyChanged(nameof(CanConfirm));
+        OnPropertyChanged(nameof(HasHeartRateReading)); OnPropertyChanged(nameof(HasSpo2Reading));
+        OnPropertyChanged(nameof(IsDisconnected));
+        OnPropertyChanged(nameof(HeartRateStatus)); OnPropertyChanged(nameof(Spo2Status));
+        OnPropertyChanged(nameof(ObjectTemperatureStatus)); OnPropertyChanged(nameof(AmbientTemperatureStatus));
+        NotifyTransferEligibility();
+        NotifyAssessment();
+        OnPropertyChanged(nameof(TransferGuidance));
+    }
+
+    private void NotifyTransferEligibility()
+    {
+        OnPropertyChanged(nameof(CanConfirm));
+        OnPropertyChanged(nameof(TransferHeartRate));
+        OnPropertyChanged(nameof(TransferSpo2));
+        OnPropertyChanged(nameof(CanTransferHeartRate)); OnPropertyChanged(nameof(CanTransferSpo2));
+        OnPropertyChanged(nameof(TransferGuidance));
+        OnPropertyChanged(nameof(CanConfirm));
+    }
+
+    private void NotifyAssessment() => OnPropertyChanged(nameof(EngineeringAssessment));
+
+    private bool IsMeasurementDeviceOperational =>
+        _service.State == Esp32ConnectionState.Connected &&
+        SensorConnected == true && SensorOperational == true;
+
+    private void SyncDisplayStatus(DeviceMeasurementState state, bool force = false)
+    {
+        DeviceDisplayStatus? desired = state switch
+        {
+            DeviceMeasurementState.WaitingForFinger => DeviceDisplayStatus.Ready,
+            DeviceMeasurementState.Acquiring => DeviceDisplayStatus.Reading,
+            DeviceMeasurementState.Preview => DeviceDisplayStatus.Preview,
+            DeviceMeasurementState.Error => IsMeasurementDeviceOperational
+                ? DeviceDisplayStatus.Ready
+                : DeviceDisplayStatus.Automatic,
+            DeviceMeasurementState.Disconnected => null,
+            _ => null
+        };
+
+        if (!desired.HasValue)
+            return;
+
+        if (_service.State != Esp32ConnectionState.Connected)
+        {
+            _lastDisplayStatus = null;
+            return;
+        }
+
+        DateTimeOffset now = _now();
+        if (!force && _lastDisplayStatus == desired &&
+            now - _lastDisplayStatusSentAt < DisplayStatusHeartbeat)
+        {
+            return;
+        }
+
+        _lastDisplayStatus = desired;
+        _lastDisplayStatusSentAt = now;
+        _ = SendDisplayStatusAsync(desired.Value);
+    }
+
+    private async Task SendDisplayStatusAsync(DeviceDisplayStatus status)
+    {
+        try
+        {
+            await _service.SetDisplayStatusAsync(status).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.WriteLine(
+                $"Device display status update failed ({status}): {exception}");
+        }
+    }
+
+    private string DeviceStatus(double? value, bool invalid, bool? sensorConnected)
+    {
+        if (_hasStaleReading) return "Reading expired";
+        if (sensorConnected == false) return "Sensor unavailable. Please check the device.";
+        if (value.HasValue) return "Device-provided · Available";
+        if (invalid) return "Unable to get a reading";
+        return "No reading available";
+    }
+
+    private string MetricStatus(double? capturedValue, bool invalid, string partialStatus)
+    {
+        if (capturedValue.HasValue && MeasurementValid) return "Device reading ready";
+        if (IsCapturedForReview) return "Device reading ready";
+        if (capturedValue.HasValue && IsCapturedForReview)
+            return "Device-provided · captured; technically eligible";
+        if (_hasStaleReading) return "Stale";
+        if (SensorConnected == false || SensorOperational == false) return "Sensor unavailable";
+        if (capturedValue.HasValue && MeasurementValid) return "Device-provided · captured; technically eligible";
+        if (invalid) return "Invalid or missing in latest message";
+        if (IsFresh) return $"Device-provided · {partialStatus}";
+        return "Missing";
+    }
+}

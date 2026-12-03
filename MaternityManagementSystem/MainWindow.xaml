@@ -7,7 +7,8 @@
         Width="520"
         MinHeight="520"
         MinWidth="480"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen"
+        TextElement.FontFamily="{StaticResource GoldiFontFamily}">
 
     <views:LoginView />
 

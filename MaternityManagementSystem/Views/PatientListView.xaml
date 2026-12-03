@@ -8,9 +8,10 @@
     <UserControl.Resources>
         <converters:RegionalDateOnlyConverter
         x:Key="RegionalDateOnlyConverter"/>
+        <converters:PatientFullNameConverter x:Key="PatientFullNameConverter"/>
     </UserControl.Resources>
 
-    <Grid Margin="28">
+    <Grid Margin="{StaticResource GoldiPageContentMargin}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -19,21 +20,16 @@
         </Grid.RowDefinitions>
 
         <!-- Heading and registration action -->
-        <Grid Grid.Row="0" Margin="0,0,0,24">
+        <Grid Grid.Row="0" Margin="0,0,0,16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                <TextBlock Text="Patients"
-                           FontSize="28"
-                           FontWeight="SemiBold"/>
 
                 <TextBlock Text="Search and view registered patient records."
-                           FontSize="14"
-                           Opacity="0.7"
-                           Margin="0,6,0,0"/>
+                           Margin="0,6,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
             </StackPanel>
 
             <Button x:Name="RegisterPatientButton"
@@ -50,10 +46,7 @@
 
         <!-- Search -->
         <Border Grid.Row="1"
-                Padding="16"
-                Margin="0,0,0,16"
-                CornerRadius="10"
-                Background="{DynamicResource MaterialDesignPaper}">
+                Margin="0,0,0,16" Style="{StaticResource GoldiCompactCardStyle}">
 
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -98,12 +91,8 @@
             </Grid>
         </Border>
 
-
         <!-- Patient table and pagination -->
-        <Border Grid.Row="2"
-        Padding="12"
-        CornerRadius="10"
-        Background="{DynamicResource MaterialDesignPaper}">
+        <Border Grid.Row="2" Style="{StaticResource GoldiCompactCardStyle}">
 
             <Grid>
                 <Grid.RowDefinitions>
@@ -129,28 +118,34 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Patient No."
                                     Binding="{Binding PatientNumber}"
+                                    HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}"
+                                    ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"
                                     Width="150"/>
 
-                        <DataGridTextColumn Header="First Name"
-                                    Binding="{Binding FirstName}"
-                                    Width="*"/>
-
-                        <DataGridTextColumn Header="Middle Name"
-                                    Binding="{Binding MiddleName}"
-                                    Width="*"/>
-
-                        <DataGridTextColumn Header="Last Name"
-                                    Binding="{Binding LastName}"
-                                    Width="*"/>
+                        <DataGridTextColumn Header="Full Name"
+                                    Width="3*"
+                                    SortMemberPath="LastName"
+                                    HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}"
+                                    ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}">
+                            <DataGridTextColumn.Binding>
+                                <MultiBinding Converter="{StaticResource PatientFullNameConverter}">
+                                    <Binding Path="FirstName"/>
+                                    <Binding Path="MiddleName"/>
+                                    <Binding Path="LastName"/>
+                                </MultiBinding>
+                            </DataGridTextColumn.Binding>
+                        </DataGridTextColumn>
 
                         <DataGridTextColumn Header="Date of Birth"
                                     Binding="{Binding DateOfBirth,
                                         Converter={StaticResource RegionalDateOnlyConverter}}"
+                                    HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}"
+                                    ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"
                                     Width="140"/>
 
                         <DataGridTextColumn Header="Contact Number"
                                     Binding="{Binding ContactNumber}"
-                                    Width="150"/>
+                                    Width="150" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 </Border>
@@ -201,8 +196,6 @@
                 </Grid>
             </Grid>
         </Border>
-
-
 
     </Grid>
 </UserControl>

@@ -4,13 +4,7 @@
 
     <UserControl.Resources>
 
-        <Style x:Key="SettingsCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
-            <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Padding" Value="24"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-        </Style>
+        <Style x:Key="SettingsCardStyle" TargetType="Border" BasedOn="{StaticResource GoldiCardStyle}"/>
 
         <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12"/>
@@ -22,24 +16,18 @@
         <Style x:Key="SettingsTextBoxStyle"
                TargetType="TextBox"
                BasedOn="{StaticResource {x:Type TextBox}}">
-            <Setter Property="Height" Value="40"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Padding" Value="12,9"/>
+            <Setter Property="Height" Value="{StaticResource GoldiControlHeight}"/>
+            <Setter Property="FontSize" Value="{StaticResource GoldiControlFontSize}"/>
+            <Setter Property="Padding" Value="{StaticResource GoldiControlPadding}"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
         </Style>
 
-        <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="17"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
-        </Style>
+        <Style x:Key="SectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource GoldiSectionTitleStyle}"/>
 
-        <Style x:Key="SectionDescriptionStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
+        <Style x:Key="SectionDescriptionStyle" TargetType="TextBlock" BasedOn="{StaticResource GoldiSecondaryTextStyle}">
             <Setter Property="Margin" Value="0,5,0,0"/>
         </Style>
 
@@ -50,11 +38,11 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
 
-            <StackPanel Margin="30">
+            <StackPanel Margin="{StaticResource GoldiPageContentMargin}">
 
                 <!-- PAGE HEADER -->
 
-                <Grid Margin="0,0,0,26">
+                <Grid Margin="0,0,0,20">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -62,15 +50,8 @@
 
                     <StackPanel VerticalAlignment="Center">
 
-                        <TextBlock Text="System Settings"
-                                   FontSize="27"
-                                   FontWeight="Bold"
-                                   Foreground="{DynamicResource PrimaryText}"/>
-
                         <TextBlock Text="Configure clinic information and application preferences."
-                                   FontSize="13"
-                                   Foreground="{DynamicResource SecondaryText}"
-                                   Margin="0,7,0,0"/>
+                                   Margin="0,7,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
 
                     </StackPanel>
 

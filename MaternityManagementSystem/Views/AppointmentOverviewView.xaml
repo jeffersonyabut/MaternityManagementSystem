@@ -8,13 +8,7 @@
         <converters:RegionalDateOnlyConverter
             x:Key="RegionalDateOnlyConverter"/>
 
-        <Style x:Key="SummaryCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
-            <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Padding" Value="20"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-        </Style>
+        <Style x:Key="SummaryCardStyle" TargetType="Border" BasedOn="{StaticResource GoldiCardStyle}"/>
 
         <Style x:Key="FilterButtonStyle" TargetType="Button" BasedOn="{StaticResource GoldiOutlinedButtonStyle}">
             <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
@@ -31,7 +25,6 @@
             <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="RowHeight" Value="44"/>
-            <Setter Property="ColumnHeaderHeight" Value="40"/>
             <Setter Property="GridLinesVisibility" Value="None"/>
             <Setter Property="HeadersVisibility" Value="Column"/>
             <Setter Property="CanUserAddRows" Value="False"/>
@@ -44,19 +37,9 @@
             <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Border}"/>
         </Style>
 
-        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GoldiDataGridHeaderStyle}">
-            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
-            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="14,0"/>
-            <Setter Property="BorderThickness" Value="0,0,0,1"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
-        </Style>
-
         <Style TargetType="DataGridCell" BasedOn="{StaticResource GoldiDataGridCellStyle}">
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Padding" Value="12,5"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
         </Style>
@@ -79,7 +62,7 @@
     </UserControl.Resources>
 
     <Grid Background="{DynamicResource ContentBackground}">
-        <Grid Margin="30">
+        <Grid Margin="{StaticResource GoldiPageContentMargin}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -88,22 +71,16 @@
 
                 <!-- PAGE HEADER -->
 
-                <Grid Grid.Row="0" Margin="0,0,0,26">
+                <Grid Grid.Row="0" Margin="0,0,0,20">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Appointment Management"
-                                   FontSize="27"
-                                   FontWeight="Bold"
-                                   Foreground="{DynamicResource PrimaryText}"/>
 
                         <TextBlock Text="Manage, monitor, and organize clinic appointments."
-                                   FontSize="13"
-                                   Foreground="{DynamicResource SecondaryText}"
-                                   Margin="0,7,0,0"/>
+                                   Margin="0,7,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
                     </StackPanel>
 
                     <Button Grid.Column="1"
@@ -132,10 +109,8 @@
                                        Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding TodayCount}"
-                                       FontSize="29"
-                                       FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryText}"
-                                       Margin="0,12,0,4"/>
+                                       Margin="0,12,0,4" Style="{StaticResource GoldiMetricValueStyle}"/>
 
                             <TextBlock Text="Scheduled for today"
                                        FontSize="11"
@@ -152,10 +127,8 @@
                                        Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding UpcomingCount}"
-                                       FontSize="29"
-                                       FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryAccent}"
-                                       Margin="0,12,0,4"/>
+                                       Margin="0,12,0,4" Style="{StaticResource GoldiMetricValueStyle}"/>
 
                             <TextBlock Text="Future appointments"
                                        FontSize="11"
@@ -172,10 +145,8 @@
                                        Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding CompletedCount}"
-                                       FontSize="29"
-                                       FontWeight="Bold"
                                        Foreground="{DynamicResource StatusSuccessAccent}"
-                                       Margin="0,12,0,4"/>
+                                       Margin="0,12,0,4" Style="{StaticResource GoldiMetricValueStyle}"/>
 
                             <TextBlock Text="Completed appointments"
                                        FontSize="11"
@@ -192,10 +163,8 @@
                                        Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding CancelledCount}"
-                                       FontSize="29"
-                                       FontWeight="Bold"
                                        Foreground="{DynamicResource StatusErrorAccent}"
-                                       Margin="0,12,0,4"/>
+                                       Margin="0,12,0,4" Style="{StaticResource GoldiMetricValueStyle}"/>
 
                             <TextBlock Text="Cancelled appointments"
                                        FontSize="11"
@@ -305,12 +274,14 @@
                             <DataGrid.Columns>
 
                                 <DataGridTemplateColumn Header="PATIENT"
-                                                        Width="1.5*">
+                                                        Width="1.5*" CellStyle="{StaticResource GoldiDataGridCenteredCellStyle}">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel VerticalAlignment="Center">
                                                 <TextBlock FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource PrimaryText}">
+                                                           Foreground="{DynamicResource PrimaryText}"
+                                                           Style="{StaticResource GoldiDataGridCenteredTextStyle}"
+                                                           VerticalAlignment="Center">
                                                     <Run Text="{Binding Patient.FirstName}"/>
                                                     <Run Text=" "/>
                                                     <Run Text="{Binding Patient.MiddleName}"/>
@@ -325,30 +296,32 @@
                                 <DataGridTextColumn Header="DATE"
                                                     Binding="{Binding AppointmentDate,
                                                         Converter={StaticResource RegionalDateOnlyConverter}}"
-                                                    Width="1.1*"/>
+                                                    Width="1.1*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                 <DataGridTextColumn Header="TIME"
                                                     Binding="{Binding StartTime}"
-                                                    Width="1*"/>
+                                                    Width="1*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                 <DataGridTextColumn Header="PURPOSE"
                                                     Binding="{Binding Purpose}"
-                                                    Width="1.5*"/>
+                                                    Width="1.5*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                 <DataGridTemplateColumn Header="PREGNANCY"
-                                                        Width="1*">
+                                                        Width="1*"
+                                                        HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}"
+                                                        CellStyle="{StaticResource GoldiDataGridCenteredCellStyle}">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding PregnancyId,
                                                 StringFormat='Pregnancy #{0}'}"
-                                                       VerticalAlignment="Center"/>
+                                                       Style="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
 
                                 <DataGridTextColumn Header="STATUS"
                                                     Binding="{Binding Status}"
-                                                    Width="1*"/>
+                                                    Width="1*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             </DataGrid.Columns>
 

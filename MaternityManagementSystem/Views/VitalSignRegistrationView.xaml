@@ -4,7 +4,7 @@
              Background="Transparent">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid Margin="28">
+        <Grid Margin="{StaticResource GoldiPageContentMargin}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -12,7 +12,7 @@
 
             <!-- Header -->
             <StackPanel Grid.Row="0"
-                        Margin="0,0,0,24">
+                        Margin="0,0,0,16">
 
                 <Button Content="← Back to Vital Signs"
                         Padding="12,7"
@@ -20,29 +20,18 @@
                         Margin="0,0,0,20"
                         Click="CancelButton_Click"/>
 
-                <TextBlock Text="Record Vital Signs"
-                           FontSize="28"
-                           FontWeight="SemiBold"/>
-
                 <TextBlock Text="Enter the patient's measurements for this prenatal visit."
-                           Margin="0,6,0,0"
-                           FontSize="14"
-                           Opacity="0.7"/>
+                           Margin="0,6,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
             </StackPanel>
 
             <!-- Registration Form -->
-            <Border Grid.Row="1"
-                    Padding="24"
-                    CornerRadius="10"
-                    Background="{DynamicResource MaterialDesignPaper}">
+            <Border Grid.Row="1" Style="{StaticResource GoldiCardStyle}">
 
                 <StackPanel>
 
-                    <!-- Blood Pressure -->
-                    <TextBlock Text="Blood Pressure"
-                               FontSize="20"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,16"/>
+                    <!-- Smart Measurements -->
+                    <TextBlock Text="SMART MEASUREMENTS"
+                               Margin="0,0,0,16" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <Grid Margin="0,0,0,24">
                         <Grid.ColumnDefinitions>
@@ -75,13 +64,7 @@
                         </StackPanel>
                     </Grid>
 
-                    <!-- Other Measurements -->
-                    <TextBlock Text="Other Measurements"
-                               FontSize="20"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,16"/>
-
-                    <!-- Heart Rate and Respiratory Rate -->
+                    <!-- Heart Rate and Oxygen Saturation -->
                     <Grid Margin="0,0,0,16">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -103,18 +86,18 @@
                         <StackPanel Grid.Column="1"
                                     Margin="10,0,0,0">
 
-                            <TextBlock Text="Respiratory Rate (breaths/min)"
+                            <TextBlock Text="Oxygen Saturation (%)"
                                        FontWeight="SemiBold"
                                        Margin="0,0,0,8"/>
 
-                            <TextBox Text="{Binding RespiratoryRateInput,
+                            <TextBox Text="{Binding OxygenSaturationInput,
                                                     UpdateSourceTrigger=PropertyChanged}"
                                      Padding="10"/>
                         </StackPanel>
                     </Grid>
 
-                    <!-- Temperature and Oxygen Saturation -->
-                    <Grid Margin="0,0,0,16">
+                    <!-- Temperature -->
+                    <Grid Margin="0,0,0,24">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
@@ -131,21 +114,13 @@
                                                     UpdateSourceTrigger=PropertyChanged}"
                                      Padding="10"/>
                         </StackPanel>
-
-                        <StackPanel Grid.Column="1"
-                                    Margin="10,0,0,0">
-
-                            <TextBlock Text="Oxygen Saturation (%)"
-                                       FontWeight="SemiBold"
-                                       Margin="0,0,0,8"/>
-
-                            <TextBox Text="{Binding OxygenSaturationInput,
-                                                    UpdateSourceTrigger=PropertyChanged}"
-                                     Padding="10"/>
-                        </StackPanel>
                     </Grid>
 
-                    <!-- Weight and Fetal Heart Rate -->
+                    <!-- Other Measurements -->
+                    <TextBlock Text="OTHER MEASUREMENTS"
+                               Margin="0,0,0,16" Style="{StaticResource GoldiSectionTitleStyle}"/>
+
+                    <!-- Respiratory Rate and Weight -->
                     <Grid Margin="0,0,0,24">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -155,6 +130,18 @@
                         <StackPanel Grid.Column="0"
                                     Margin="0,0,10,0">
 
+                            <TextBlock Text="Respiratory Rate (breaths/min)"
+                                       FontWeight="SemiBold"
+                                       Margin="0,0,0,8"/>
+
+                            <TextBox Text="{Binding RespiratoryRateInput,
+                                                    UpdateSourceTrigger=PropertyChanged}"
+                                     Padding="10"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1"
+                                    Margin="10,0,0,0">
+
                             <TextBlock Text="Weight (kg)"
                                        FontWeight="SemiBold"
                                        Margin="0,0,0,8"/>
@@ -163,9 +150,17 @@
                                                     UpdateSourceTrigger=PropertyChanged}"
                                      Padding="10"/>
                         </StackPanel>
+                    </Grid>
 
-                        <StackPanel Grid.Column="1"
-                                    Margin="10,0,0,0">
+                    <!-- Fetal Heart Rate -->
+                    <Grid Margin="0,0,0,24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0"
+                                    Margin="0,0,10,0">
 
                             <TextBlock Text="Fetal Heart Rate (bpm)"
                                        FontWeight="SemiBold"
@@ -210,6 +205,11 @@
                     <!-- Actions -->
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Right">
+
+                        <Button Content="Measure using Device"
+                                Padding="16,8"
+                                Margin="0,0,10,0"
+                                Click="MeasureUsingDevice_Click"/>
 
                         <Button Content="Cancel"
                                 Padding="16,8"

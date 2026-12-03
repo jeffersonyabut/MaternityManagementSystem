@@ -13,8 +13,6 @@
         <converters:RegionalDateTimeConverter
             x:Key="RegionalDateTimeConverter"/>
 
-
-
         <Style x:Key="ReportInputStyle" TargetType="Control">
             <Setter Property="MinHeight" Value="38"/>
             <Setter Property="Padding" Value="9,6"/>
@@ -25,29 +23,19 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
 
-        <StackPanel Margin="28">
+        <StackPanel Margin="{StaticResource GoldiPageContentMargin}">
 
             <!-- Navigation -->
             <Button Style="{StaticResource GoldiSecondaryButtonStyle}" Content="← Back to Reports"
                     HorizontalAlignment="Left"
                     Padding="12,7"
-                    Margin="0,0,0,24"
+                    Margin="0,0,0,16"
                     Click="BackButton_Click"/>
 
             <!-- Header -->
-            <TextBlock Text="Goldi · Clinic Management"
-                       FontSize="10"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource PrimaryText}"/>
-
-            <TextBlock Text="Patient Master List"
-                       Style="{StaticResource GoldiPageTitleStyle}"
-                       Margin="0,5,0,0"/>
 
             <TextBlock Text="Generate and preview registered patient records."
-                       FontSize="13"
-                       Foreground="{DynamicResource SecondaryText}"
-                       Margin="0,5,0,24"/>
+                       Margin="0,0,0,20" Style="{StaticResource GoldiPageDescriptionStyle}"/>
 
             <!-- Report Configuration -->
             <Border Style="{StaticResource GoldiCardStyle}"
@@ -56,10 +44,7 @@
 
                 <StackPanel>
 
-                    <TextBlock Text="Report Configuration"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource PrimaryText}"/>
+                    <TextBlock Text="Report Configuration" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <TextBlock Text="Apply filters to customize the patient records included in your report."
                                FontSize="13"
@@ -163,10 +148,7 @@
                         </Grid.ColumnDefinitions>
 
                         <TextBlock Text="Report Preview"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource PrimaryText}"
-                                   VerticalAlignment="Center"/>
+                                   VerticalAlignment="Center" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                         <Button Style="{StaticResource GoldiPrimaryButtonStyle}" Grid.Column="1"
                                 Content="Print Preview"
@@ -418,13 +400,13 @@
 
                             <DataGridTextColumn Header="Patient No."
                                                 Binding="{Binding PatientNumber}"
-                                                Width="110"/>
+                                                Width="110" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             <DataGridTemplateColumn Header="Full Name"
-                                                    Width="190">
+                                                    Width="190" CellStyle="{StaticResource GoldiDataGridCenteredCellStyle}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <TextBlock TextTrimming="CharacterEllipsis">
+                                        <TextBlock TextTrimming="CharacterEllipsis" Style="{StaticResource GoldiDataGridCenteredTextStyle}">
                                             <TextBlock.Text>
                                                 <MultiBinding StringFormat="{}{0} {1} {2}">
                                                     <Binding Path="FirstName"/>
@@ -440,28 +422,28 @@
                             <DataGridTextColumn Header="Date of Birth"
                                                 Binding="{Binding DateOfBirth,
                                                                   Converter={StaticResource RegionalDateOnlyConverter}}"
-                                                Width="120"/>
+                                                Width="120" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             <DataGridTextColumn Header="Sex"
                                                 Binding="{Binding Sex}"
-                                                Width="110"/>
+                                                Width="110" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             <DataGridTextColumn Header="Civil Status"
                                                 Binding="{Binding CivilStatus}"
-                                                Width="110"/>
+                                                Width="110" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             <DataGridTextColumn Header="Contact Number"
                                                 Binding="{Binding ContactNumber}"
-                                                Width="130"/>
+                                                Width="130" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             <DataGridTextColumn Header="Address"
                                                 Binding="{Binding Address}"
-                                                Width="200"/>
+                                                Width="200" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
 
                             <DataGridTextColumn Header="Registration Date"
                                                 Binding="{Binding CreatedAtUtc,
                                                                   Converter={StaticResource RegionalDateTimeConverter}}"
-                                                Width="165"/>
+                                                Width="165" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                         </DataGrid.Columns>
                     </DataGrid>

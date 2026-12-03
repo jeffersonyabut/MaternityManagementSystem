@@ -9,19 +9,12 @@
         <local:DateOnlyDateTimeConverter x:Key="DateOnlyDateTimeConverter"/>
         <local:RegionalDateTimeConverter x:Key="RegionalDateTimeConverter"/>
 
-        <Style x:Key="SummaryCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
-            <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Padding" Value="16"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-        </Style>
+        <Style x:Key="SummaryCardStyle" TargetType="Border" BasedOn="{StaticResource GoldiCompactCardStyle}"/>
 
         <Style x:Key="MonitoringDataGridStyle" TargetType="DataGrid" BasedOn="{StaticResource GoldiDataGridStyle}">
             <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="RowHeight" Value="44"/>
-            <Setter Property="ColumnHeaderHeight" Value="40"/>
             <Setter Property="GridLinesVisibility" Value="None"/>
             <Setter Property="HeadersVisibility" Value="Column"/>
             <Setter Property="CanUserAddRows" Value="False"/>
@@ -32,19 +25,9 @@
             <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Border}"/>
         </Style>
 
-        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GoldiDataGridHeaderStyle}">
-            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
-            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="12,0"/>
-            <Setter Property="BorderThickness" Value="0,0,0,1"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
-        </Style>
-
         <Style TargetType="DataGridCell" BasedOn="{StaticResource GoldiDataGridCellStyle}">
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="Padding" Value="12,5"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
         </Style>
@@ -62,7 +45,7 @@
     </UserControl.Resources>
 
     <Grid Background="{DynamicResource ContentBackground}">
-        <Grid Margin="28">
+        <Grid Margin="{StaticResource GoldiPageContentMargin}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -72,21 +55,15 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="0,0,0,20">
+                <Grid Grid.Row="0" Margin="0,0,0,16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
                     <StackPanel>
-                        <TextBlock Text="SMS Reminder Monitoring"
-                                   FontSize="27"
-                                   FontWeight="Bold"
-                                   Foreground="{DynamicResource PrimaryText}"/>
                         <TextBlock Text="Review locally recorded appointment reminder activity and status."
-                                   FontSize="13"
-                                   Foreground="{DynamicResource SecondaryText}"
-                                   Margin="0,7,0,0"/>
+                                   Margin="0,7,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
                     </StackPanel>
 
                     <Button Grid.Column="1"
@@ -301,7 +278,7 @@
                           ScrollViewer.VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Auto">
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="PATIENT" Width="170">
+                        <DataGridTemplateColumn Header="PATIENT" Width="170" CellStyle="{StaticResource GoldiDataGridLeftAlignedCellStyle}">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                             <TextBlock>
@@ -316,7 +293,7 @@
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="PATIENT NO."
                                             Binding="{Binding PatientNumber, TargetNullValue=—}"
-                                            Width="120"/>
+                                            Width="120" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                         <DataGridTemplateColumn Header="APPOINTMENT" Width="125">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
@@ -331,25 +308,25 @@
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="REMINDER"
                                             Binding="{Binding ReminderType}"
-                                            Width="120"/>
+                                            Width="120" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                         <DataGridTextColumn Header="STATUS"
                                             Binding="{Binding Status}"
-                                            Width="135"/>
+                                            Width="135" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                         <DataGridTextColumn Header="SCHEDULED (LOCAL)"
                                             Binding="{Binding ScheduledAtUtc, Converter={StaticResource RegionalDateTimeConverter}}"
-                                            Width="165"/>
+                                            Width="165" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                         <DataGridTextColumn Header="CREATED (LOCAL)"
                                             Binding="{Binding CreatedAtUtc, Converter={StaticResource RegionalDateTimeConverter}}"
-                                            Width="165"/>
+                                            Width="165" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                         <DataGridTextColumn Header="ATTEMPT STARTED (LOCAL)"
                                             Binding="{Binding AttemptStartedAtUtc, Converter={StaticResource RegionalDateTimeConverter}}"
-                                            Width="180"/>
+                                            Width="180" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                         <DataGridTextColumn Header="STATUS CHANGED (LOCAL)"
                                             Binding="{Binding StatusChangedAtUtc, Converter={StaticResource RegionalDateTimeConverter}}"
-                                            Width="185"/>
+                                            Width="185" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                         <DataGridTextColumn Header="FINALIZED (LOCAL)"
                                             Binding="{Binding FinalizedAtUtc, Converter={StaticResource RegionalDateTimeConverter}}"
-                                            Width="165"/>
+                                            Width="165" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                     </DataGrid.Columns>
                 </DataGrid>
 

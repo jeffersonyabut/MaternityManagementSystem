@@ -5,19 +5,12 @@
 
     <UserControl.Resources>
 
-        <Style x:Key="SummaryCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
-            <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Padding" Value="20"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-        </Style>
+        <Style x:Key="SummaryCardStyle" TargetType="Border" BasedOn="{StaticResource GoldiCardStyle}"/>
 
         <Style x:Key="AuditDataGridStyle" TargetType="DataGrid" BasedOn="{StaticResource GoldiDataGridStyle}">
             <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="RowHeight" Value="44"/>
-            <Setter Property="ColumnHeaderHeight" Value="40"/>
             <Setter Property="GridLinesVisibility" Value="None"/>
             <Setter Property="HeadersVisibility" Value="Column"/>
             <Setter Property="CanUserAddRows" Value="False"/>
@@ -30,19 +23,9 @@
             <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Border}"/>
         </Style>
 
-        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GoldiDataGridHeaderStyle}">
-            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
-            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="14,0"/>
-            <Setter Property="BorderThickness" Value="0,0,0,1"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
-        </Style>
-
         <Style TargetType="DataGridCell" BasedOn="{StaticResource GoldiDataGridCellStyle}">
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Padding" Value="12,5"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
         </Style>
@@ -65,7 +48,7 @@
     </UserControl.Resources>
 
     <Grid Background="{DynamicResource ContentBackground}">
-        <Grid Margin="30">
+        <Grid Margin="{StaticResource GoldiPageContentMargin}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -74,22 +57,16 @@
 
                 <!-- PAGE HEADER -->
 
-                <Grid Grid.Row="0" Margin="0,0,0,26">
+                <Grid Grid.Row="0" Margin="0,0,0,20">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Audit Log Management"
-                                   FontSize="27"
-                                   FontWeight="Bold"
-                                   Foreground="{DynamicResource PrimaryText}"/>
 
                         <TextBlock Text="Monitor and review recorded clinic system activities."
-                                   FontSize="13"
-                                   Foreground="{DynamicResource SecondaryText}"
-                                   Margin="0,7,0,0"/>
+                                   Margin="0,7,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
                     </StackPanel>
 
                     <Button Grid.Column="1"
@@ -120,10 +97,8 @@
                                        Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding TotalActivities}"
-                                       FontSize="29"
-                                       FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryText}"
-                                       Margin="0,12,0,4"/>
+                                       Margin="0,12,0,4" Style="{StaticResource GoldiMetricValueStyle}"/>
 
                             <TextBlock Text="All recorded actions"
                                        FontSize="11"
@@ -140,10 +115,8 @@
                                        Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding TodayActivities}"
-                                       FontSize="29"
-                                       FontWeight="Bold"
                                        Foreground="{DynamicResource StatusSuccessAccent}"
-                                       Margin="0,12,0,4"/>
+                                       Margin="0,12,0,4" Style="{StaticResource GoldiMetricValueStyle}"/>
 
                             <TextBlock Text="Activities recorded today"
                                        FontSize="11"
@@ -263,7 +236,6 @@
                                       SelectedItem="{Binding SelectedStaffOption, Mode=TwoWay}"
                                       ToolTip="Filter by staff account"/>
 
-
                             <ComboBox Grid.Column="1"
                                       Height="38"
                                       Margin="0,0,8,0"
@@ -345,23 +317,23 @@
 
                                 <DataGridTextColumn Header="DATE &amp; TIME"
                                                     Binding="{Binding OccurredAtRegionalDisplay}"
-                                                    Width="1.8*"/>
+                                                    Width="1.8*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                 <DataGridTextColumn Header="STAFF ACCOUNT"
                                                     Binding="{Binding Username}"
-                                                    Width="1.3*"/>
+                                                    Width="1.3*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                 <DataGridTextColumn Header="ACTION"
                                                     Binding="{Binding Action}"
-                                                    Width="1.1*"/>
+                                                    Width="1.1*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                 <DataGridTextColumn Header="ENTITY"
                                                     Binding="{Binding EntityType}"
-                                                    Width="1.3*"/>
+                                                    Width="1.3*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                 <DataGridTextColumn Header="RECORD ID"
                                                     Binding="{Binding EntityId, TargetNullValue=—}"
-                                                    Width="0.8*"/>
+                                                    Width="0.8*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             </DataGrid.Columns>
 
@@ -383,8 +355,6 @@
                                     FontWeight="SemiBold"
                                     Cursor="Hand"/>
                         </Grid>
-
-
 
                         <!-- FOOTER / PAGINATION -->
 

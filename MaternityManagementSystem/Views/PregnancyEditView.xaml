@@ -4,31 +4,23 @@
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid Margin="28">
+        <Grid Margin="{StaticResource GoldiPageContentMargin}">
             <StackPanel>
 
                 <!-- Header -->
-                <StackPanel Margin="0,0,0,24">
-                    <TextBlock Text="Edit Pregnancy Record"
-                               FontSize="28"
-                               FontWeight="SemiBold"/>
+                <StackPanel Margin="0,0,0,16">
 
                     <TextBlock Text="Update the pregnancy information below."
-                               Margin="0,6,0,0"
-                               Opacity="0.7"/>
+                               Margin="0,6,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
                 </StackPanel>
 
-                <Border Padding="24"
-                        CornerRadius="10"
-                        Background="{DynamicResource MaterialDesignPaper}">
+                <Border Style="{StaticResource GoldiCardStyle}">
 
                     <StackPanel>
 
                         <!-- Pregnancy Information -->
                         <TextBlock Text="Pregnancy Information"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Margin="0,0,0,20"/>
+                                   Margin="0,0,0,20" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                         <TextBlock Text="Pregnancy Status"
                                    FontWeight="SemiBold"/>
@@ -63,9 +55,7 @@
 
                         <!-- Obstetric Details -->
                         <TextBlock Text="Obstetric Details"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Margin="0,0,0,6"/>
+                                   Margin="0,0,0,6" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                         <TextBlock Text="These details are optional while the pregnancy is ongoing."
                                    FontSize="13"
@@ -147,9 +137,7 @@
 
                         <!-- Clinical Notes -->
                         <TextBlock Text="Clinical Notes"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Margin="0,0,0,12"/>
+                                   Margin="0,0,0,12" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                         <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
                                  MaxLength="2000"

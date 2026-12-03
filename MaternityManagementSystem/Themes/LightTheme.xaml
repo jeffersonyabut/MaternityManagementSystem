@@ -51,10 +51,10 @@
     <SolidColorBrush x:Key="Border" Color="#FFE0E0E0" />
     <SolidColorBrush x:Key="SidebarBackground" Color="#FFFFFFFF" />
     <SolidColorBrush x:Key="NavigationText" Color="#FF404040" />
-    <SolidColorBrush x:Key="NavigationSelectedBackground" Color="#FFE5E5E5" />
-    <SolidColorBrush x:Key="NavigationSelectedText" Color="#FF000000" />
-    <SolidColorBrush x:Key="NavigationHoverBackground" Color="#FFF0F0F0" />
-    <SolidColorBrush x:Key="NavigationPressedBackground" Color="#FFD6D6D6" />
+    <SolidColorBrush x:Key="NavigationSelectedBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="NavigationSelectedText" Color="#FF1D4ED8" />
+    <SolidColorBrush x:Key="NavigationHoverBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="NavigationPressedBackground" Color="Transparent" />
     <SolidColorBrush x:Key="PrimaryAccent" Color="#FF1D4ED8" />
     <SolidColorBrush x:Key="PrimaryButtonBackground" Color="#FF2563EB" />
     <SolidColorBrush x:Key="PrimaryButtonForeground" Color="#FFFFFFFF" />

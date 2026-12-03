@@ -13,35 +13,24 @@
         <converters:RegionalDateTimeConverter
             x:Key="RegionalDateTimeConverter"/>
 
-
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
 
-        <StackPanel Margin="28">
+        <StackPanel Margin="{StaticResource GoldiPageContentMargin}">
 
             <!-- Navigation -->
             <Button Style="{StaticResource GoldiSecondaryButtonStyle}" Content="← Back to Reports"
                     HorizontalAlignment="Left"
                     Padding="12,7"
-                    Margin="0,0,0,24"
+                    Margin="0,0,0,16"
                     Click="BackButton_Click"/>
 
             <!-- Header -->
-            <TextBlock Text="Goldi · Clinic Management"
-                       FontSize="10"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource PrimaryText}"/>
-
-            <TextBlock Text="Appointment Report"
-                       Style="{StaticResource GoldiPageTitleStyle}"
-                       Margin="0,5,0,0"/>
 
             <TextBlock Text="Review scheduled appointments and patient appointment records."
-                       FontSize="13"
-                       Foreground="{DynamicResource SecondaryText}"
-                       Margin="0,5,0,24"/>
+                       Margin="0,0,0,20" Style="{StaticResource GoldiPageDescriptionStyle}"/>
 
             <!-- Report Configuration -->
             <Border Style="{StaticResource GoldiCardStyle}"
@@ -50,10 +39,7 @@
 
                 <StackPanel>
 
-                    <TextBlock Text="Report Configuration"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource PrimaryText}"/>
+                    <TextBlock Text="Report Configuration" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <TextBlock Text="Filter appointments by appointment date, patient, or appointment status."
                                FontSize="13"
@@ -159,10 +145,7 @@
                         </Grid.ColumnDefinitions>
 
                         <TextBlock Text="Report Preview"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource PrimaryText}"
-                                   VerticalAlignment="Center"/>
+                                   VerticalAlignment="Center" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                         <Button Style="{StaticResource GoldiPrimaryButtonStyle}" Grid.Column="1"
                                 Content="Print Preview"
@@ -374,25 +357,25 @@
                             <DataGridTextColumn Header="Date"
                                                 Binding="{Binding AppointmentDate,
                                                     Converter={StaticResource RegionalDateOnlyConverter}}"
-                                                Width="110"/>
+                                                Width="110" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             <DataGridTextColumn Header="Start Time"
                                                 Binding="{Binding StartTime}"
-                                                Width="100"/>
+                                                Width="100" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             <DataGridTextColumn Header="End Time"
                                                 Binding="{Binding EndTime, TargetNullValue=—}"
-                                                Width="100"/>
+                                                Width="100" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             <DataGridTextColumn Header="Patient No."
                                                 Binding="{Binding Patient.PatientNumber}"
-                                                Width="105"/>
+                                                Width="105" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             <DataGridTemplateColumn Header="Patient Name"
-                                                    Width="165">
+                                                    Width="165" CellStyle="{StaticResource GoldiDataGridCenteredCellStyle}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <TextBlock TextTrimming="CharacterEllipsis">
+                                        <TextBlock TextTrimming="CharacterEllipsis" Style="{StaticResource GoldiDataGridCenteredTextStyle}">
                                             <TextBlock.Text>
                                                 <MultiBinding StringFormat="{}{0} {1} {2}">
                                                     <Binding Path="Patient.FirstName"/>
@@ -407,11 +390,11 @@
 
                             <DataGridTextColumn Header="Purpose"
                                                 Binding="{Binding Purpose}"
-                                                Width="180"/>
+                                                Width="180" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
 
                             <DataGridTextColumn Header="Status"
                                                 Binding="{Binding Status}"
-                                                Width="100"/>
+                                                Width="100" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                         </DataGrid.Columns>
                     </DataGrid>

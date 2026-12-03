@@ -4,38 +4,28 @@
              Background="Transparent">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid Margin="28">
+        <Grid Margin="{StaticResource GoldiPageContentMargin}">
             <StackPanel>
 
                 <!-- Header -->
-                <StackPanel Margin="0,0,0,24">
+                <StackPanel Margin="0,0,0,16">
                     <Button Content="← Cancel"
                             Padding="12,7"
                             HorizontalAlignment="Left"
                             Margin="0,0,0,20"
                             Click="CancelButton_Click"/>
 
-                    <TextBlock Text="Edit Laboratory Result"
-                               FontSize="28"
-                               FontWeight="SemiBold"/>
-
                     <TextBlock Text="Update the recorded laboratory findings."
-                               Margin="0,6,0,0"
-                               FontSize="14"
-                               Opacity="0.7"/>
+                               Margin="0,6,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
                 </StackPanel>
 
-                <Border Padding="24"
-                        CornerRadius="10"
-                        Background="{DynamicResource MaterialDesignPaper}">
+                <Border Style="{StaticResource GoldiCardStyle}">
 
                     <StackPanel>
 
                         <!-- Patient Information -->
                         <TextBlock Text="Patient Information"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Margin="0,0,0,16"/>
+                                   Margin="0,0,0,16" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                         <TextBlock Text="Selected Patient"
                                    Opacity="0.7"/>
@@ -56,9 +46,7 @@
 
                         <!-- Laboratory Information -->
                         <TextBlock Text="Laboratory Information"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Margin="0,0,0,20"/>
+                                   Margin="0,0,0,20" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                         <TextBlock Text="Test Name"/>
 
@@ -103,9 +91,7 @@
 
                         <!-- Result Details -->
                         <TextBlock Text="Result Details"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Margin="0,0,0,6"/>
+                                   Margin="0,0,0,6" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                         <TextBlock Text="Enter the laboratory findings as stated in the laboratory report."
                                    FontSize="13"
@@ -146,9 +132,7 @@
 
                         <!-- Notes -->
                         <TextBlock Text="Clinical Notes"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Margin="0,0,0,12"/>
+                                   Margin="0,0,0,12" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                         <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
                                  MaxLength="2000"

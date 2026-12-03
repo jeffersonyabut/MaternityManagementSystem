@@ -10,7 +10,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid Margin="28">
+        <Grid Margin="{StaticResource GoldiPageContentMargin}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -18,7 +18,7 @@
 
             <!-- Header -->
             <StackPanel Grid.Row="0"
-                        Margin="0,0,0,24">
+                        Margin="0,0,0,16">
 
                 <Button Content="← Back to Vital Signs"
                         Padding="12,7"
@@ -26,28 +26,17 @@
                         Margin="0,0,0,20"
                         Click="CancelButton_Click"/>
 
-                <TextBlock Text="Edit Vital Signs"
-                           FontSize="28"
-                           FontWeight="SemiBold"/>
-
                 <TextBlock Text="Update the patient's recorded measurements."
-                           Margin="0,6,0,0"
-                           FontSize="14"
-                           Opacity="0.7"/>
+                           Margin="0,6,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
             </StackPanel>
 
             <!-- Edit Form -->
-            <Border Grid.Row="1"
-                    Padding="24"
-                    CornerRadius="10"
-                    Background="{DynamicResource MaterialDesignPaper}">
+            <Border Grid.Row="1" Style="{StaticResource GoldiCardStyle}">
 
                 <StackPanel>
 
                     <TextBlock Text="Blood Pressure"
-                               FontSize="20"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,16"/>
+                               Margin="0,0,0,16" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <Grid Margin="0,0,0,24">
                         <Grid.ColumnDefinitions>
@@ -77,9 +66,7 @@
                     </Grid>
 
                     <TextBlock Text="Other Measurements"
-                               FontSize="20"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,16"/>
+                               Margin="0,0,0,16" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <Grid Margin="0,0,0,16">
                         <Grid.ColumnDefinitions>

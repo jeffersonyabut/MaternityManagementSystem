@@ -13,35 +13,24 @@
         <converters:RegionalDateTimeConverter
             x:Key="RegionalDateTimeConverter"/>
 
-
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
 
-        <StackPanel Margin="28">
+        <StackPanel Margin="{StaticResource GoldiPageContentMargin}">
 
             <!-- Navigation -->
             <Button Style="{StaticResource GoldiSecondaryButtonStyle}" Content="← Back to Reports"
                     HorizontalAlignment="Left"
                     Padding="12,7"
-                    Margin="0,0,0,24"
+                    Margin="0,0,0,16"
                     Click="BackButton_Click"/>
 
             <!-- Header -->
-            <TextBlock Text="Goldi · Clinic Management"
-                       FontSize="10"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource PrimaryText}"/>
-
-            <TextBlock Text="Prenatal Care Report"
-                       Style="{StaticResource GoldiPageTitleStyle}"
-                       Margin="0,5,0,0"/>
 
             <TextBlock Text="Review prenatal consultations and recorded vital signs."
-                       FontSize="13"
-                       Foreground="{DynamicResource SecondaryText}"
-                       Margin="0,5,0,24"/>
+                       Margin="0,0,0,20" Style="{StaticResource GoldiPageDescriptionStyle}"/>
 
             <!-- Report Configuration -->
             <Border Style="{StaticResource GoldiCardStyle}"
@@ -50,10 +39,7 @@
 
                 <StackPanel>
 
-                    <TextBlock Text="Report Configuration"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource PrimaryText}"/>
+                    <TextBlock Text="Report Configuration" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <TextBlock Text="Filter prenatal visits by consultation date or patient."
                                FontSize="13"
@@ -147,10 +133,7 @@
                         </Grid.ColumnDefinitions>
 
                         <TextBlock Text="Report Preview"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource PrimaryText}"
-                                   VerticalAlignment="Center"/>
+                                   VerticalAlignment="Center" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                         <Button Style="{StaticResource GoldiPrimaryButtonStyle}" Grid.Column="1"
                                 Content="Print Preview"
@@ -322,7 +305,6 @@
                         </TextBlock.Style>
                     </TextBlock>
 
-
                     <!-- Prenatal Visit Records -->
                     <Border Style="{StaticResource GoldiDataGridContainerStyle}">
                     <DataGrid ItemsSource="{Binding Report.PrenatalVisits}"
@@ -340,23 +322,11 @@
                               ScrollViewer.HorizontalScrollBarVisibility="Auto"
                               ScrollViewer.VerticalScrollBarVisibility="Auto">
 
-                        <DataGrid.ColumnHeaderStyle>
-                            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GoldiDataGridHeaderStyle}">
-                                <Setter Property="Background" Value="{DynamicResource TableHeaderBackground}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
-                                <Setter Property="FontWeight" Value="SemiBold"/>
-                                <Setter Property="FontSize" Value="12"/>
-                                <Setter Property="Padding" Value="10,12"/>
-                                <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
-                                <Setter Property="BorderThickness" Value="0,0,0,1"/>
-                            </Style>
-                        </DataGrid.ColumnHeaderStyle>
-
                         <DataGrid.CellStyle>
                             <Style TargetType="DataGridCell" BasedOn="{StaticResource GoldiDataGridCellStyle}">
                                 <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
                                 <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
-                                <Setter Property="Padding" Value="10,8"/>
+                                <Setter Property="Padding" Value="12,5"/>
                                 <Setter Property="BorderThickness" Value="0"/>
                                 <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                             </Style>
@@ -366,17 +336,18 @@
 
                             <DataGridTextColumn Header="Visit Date"
                             Binding="{Binding VisitDate, Converter={StaticResource RegionalDateOnlyConverter}}"
-                            Width="115"/>
+                            Width="115" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             <DataGridTextColumn Header="Patient No."
                             Binding="{Binding Pregnancy.Patient.PatientNumber}"
-                            Width="115"/>
+                            Width="115" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             <DataGridTemplateColumn Header="Patient Name"
-                                Width="190">
+                                Width="190" CellStyle="{StaticResource GoldiDataGridCenteredCellStyle}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Foreground="{DynamicResource PrimaryText}"
+                               Style="{StaticResource GoldiDataGridCenteredTextStyle}"
                                TextTrimming="CharacterEllipsis">
                                             <TextBlock.Text>
                                                 <MultiBinding StringFormat="{}{0} {1} {2}">
@@ -392,14 +363,14 @@
 
                             <DataGridTextColumn Header="Pregnancy Status"
                             Binding="{Binding Pregnancy.Status}"
-                            Width="115"/>
+                            Width="115" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             <DataGridTextColumn Header="Vital Records"
                             Binding="{Binding VitalSigns.Count}"
-                            Width="100"/>
+                            Width="100" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             <DataGridTemplateColumn Header="Clinical Notes"
-                                Width="*">
+                                Width="*" CellStyle="{StaticResource GoldiDataGridLeftAlignedCellStyle}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Foreground="{DynamicResource PrimaryText}"
@@ -414,7 +385,6 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     </Border>
-
 
                     <!-- Vital Signs Detail -->
                     <TextBlock Text="Vital Signs Details"
@@ -481,31 +451,31 @@
 
                                                 <DataGridTextColumn Header="BP"
                                                                     Binding="{Binding SystolicBloodPressure, StringFormat={}{0} / }"
-                                                                    Width="95"/>
+                                                                    Width="95" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                                 <DataGridTextColumn Header="Heart Rate"
                                                                     Binding="{Binding HeartRate, StringFormat={}{0} bpm}"
-                                                                    Width="100"/>
+                                                                    Width="100" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                                 <DataGridTextColumn Header="Respiratory Rate"
                                                                     Binding="{Binding RespiratoryRate, StringFormat={}{0} /min}"
-                                                                    Width="115"/>
+                                                                    Width="115" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                                 <DataGridTextColumn Header="Temperature"
                                                                     Binding="{Binding TemperatureCelsius, StringFormat={}{0:F1} °C}"
-                                                                    Width="105"/>
+                                                                    Width="105" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                                 <DataGridTextColumn Header="SpO₂"
                                                                     Binding="{Binding OxygenSaturation, StringFormat={}{0}%}"
-                                                                    Width="85"/>
+                                                                    Width="85" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                                 <DataGridTextColumn Header="Weight"
                                                                     Binding="{Binding WeightKg, StringFormat={}{0:F1} kg}"
-                                                                    Width="95"/>
+                                                                    Width="95" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                                 <DataGridTextColumn Header="Fetal HR"
                                                                     Binding="{Binding FetalHeartRate, StringFormat={}{0} bpm}"
-                                                                    Width="100"/>
+                                                                    Width="100" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                             </DataGrid.Columns>
                                         </DataGrid>

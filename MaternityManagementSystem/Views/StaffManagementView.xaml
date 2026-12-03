@@ -5,19 +5,12 @@
 
     <UserControl.Resources>
 
-        <Style x:Key="SummaryCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
-            <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Padding" Value="20"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-        </Style>
+        <Style x:Key="SummaryCardStyle" TargetType="Border" BasedOn="{StaticResource GoldiCardStyle}"/>
 
         <Style x:Key="StaffDataGridStyle" TargetType="DataGrid" BasedOn="{StaticResource GoldiDataGridStyle}">
             <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="RowHeight" Value="44"/>
-            <Setter Property="ColumnHeaderHeight" Value="40"/>
             <Setter Property="GridLinesVisibility" Value="None"/>
             <Setter Property="HeadersVisibility" Value="Column"/>
             <Setter Property="CanUserAddRows" Value="False"/>
@@ -30,19 +23,9 @@
             <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Border}"/>
         </Style>
 
-        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GoldiDataGridHeaderStyle}">
-            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
-            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="14,0"/>
-            <Setter Property="BorderThickness" Value="0,0,0,1"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
-        </Style>
-
         <Style TargetType="DataGridCell" BasedOn="{StaticResource GoldiDataGridCellStyle}">
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Padding" Value="12,5"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
         </Style>
@@ -65,7 +48,7 @@
     </UserControl.Resources>
 
     <Grid Background="{DynamicResource ContentBackground}">
-        <Grid Margin="30">
+        <Grid Margin="{StaticResource GoldiPageContentMargin}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -74,22 +57,16 @@
 
                 <!-- PAGE HEADER -->
 
-                <Grid Grid.Row="0" Margin="0,0,0,26">
+                <Grid Grid.Row="0" Margin="0,0,0,20">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Staff Management"
-                                   FontSize="27"
-                                   FontWeight="Bold"
-                                   Foreground="{DynamicResource PrimaryText}"/>
 
                         <TextBlock Text="Manage clinic staff accounts, roles, and access status."
-                                   FontSize="13"
-                                   Foreground="{DynamicResource SecondaryText}"
-                                   Margin="0,7,0,0"/>
+                                   Margin="0,7,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1"
@@ -163,10 +140,8 @@
                                        Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding TotalStaffCount}"
-                                       FontSize="29"
-                                       FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryText}"
-                                       Margin="0,12,0,4"/>
+                                       Margin="0,12,0,4" Style="{StaticResource GoldiMetricValueStyle}"/>
 
                             <TextBlock Text="Registered accounts"
                                        FontSize="11"
@@ -183,10 +158,8 @@
                                        Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding ActiveStaffCount}"
-                                       FontSize="29"
-                                       FontWeight="Bold"
                                        Foreground="{DynamicResource StatusSuccessAccent}"
-                                       Margin="0,12,0,4"/>
+                                       Margin="0,12,0,4" Style="{StaticResource GoldiMetricValueStyle}"/>
 
                             <TextBlock Text="Currently active"
                                        FontSize="11"
@@ -203,10 +176,8 @@
                                        Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding InactiveStaffCount}"
-                                       FontSize="29"
-                                       FontWeight="Bold"
                                        Foreground="{DynamicResource StatusErrorAccent}"
-                                       Margin="0,12,0,4"/>
+                                       Margin="0,12,0,4" Style="{StaticResource GoldiMetricValueStyle}"/>
 
                             <TextBlock Text="Deactivated accounts"
                                        FontSize="11"
@@ -223,10 +194,8 @@
                                        Foreground="{DynamicResource SecondaryText}"/>
 
                             <TextBlock Text="{Binding AdminCount}"
-                                       FontSize="29"
-                                       FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryAccent}"
-                                       Margin="0,12,0,4"/>
+                                       Margin="0,12,0,4" Style="{StaticResource GoldiMetricValueStyle}"/>
 
                             <TextBlock Text="Administrator accounts"
                                        FontSize="11"
@@ -350,25 +319,25 @@
 
                                 <DataGridTextColumn Header="ID"
                                                     Binding="{Binding Id}"
-                                                    Width="0.6*"/>
+                                                    Width="0.6*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                 <DataGridTextColumn Header="USERNAME"
                                                     Binding="{Binding Username}"
-                                                    Width="1.6*"/>
+                                                    Width="1.6*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                 <DataGridTextColumn Header="ROLE"
                                                     Binding="{Binding Role}"
-                                                    Width="1*"/>
+                                                    Width="1*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
-
-                                <DataGridTemplateColumn Header="ACCOUNT STATUS" Width="1.2*">
+                                <DataGridTemplateColumn Header="ACCOUNT STATUS" Width="1.2*"
+                                                        CellStyle="{StaticResource GoldiDataGridCenteredCellStyle}">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border x:Name="StatusBadge"
                                                     Background="{DynamicResource AccentSurface}"
                                                     CornerRadius="12"
                                                     Padding="10,5"
-                                                    HorizontalAlignment="Left"
+                                                    HorizontalAlignment="Center"
                                                     VerticalAlignment="Center">
 
                                                 <TextBlock x:Name="StatusText"
@@ -401,11 +370,9 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
 
-
-
                                 <DataGridTextColumn Header="DATE CREATED"
                                                     Binding="{Binding CreatedAtRegionalDisplay}"
-                                                    Width="1.5*"/>
+                                                    Width="1.5*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                                 
                             </DataGrid.Columns>
 

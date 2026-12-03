@@ -9,7 +9,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
 
-        <Grid Margin="28">
+        <Grid Margin="{StaticResource GoldiPageContentMargin}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -18,7 +18,7 @@
             </Grid.RowDefinitions>
 
             <!-- Page heading -->
-            <StackPanel Grid.Row="0" Margin="0,0,0,24">
+            <StackPanel Grid.Row="0" Margin="0,0,0,16">
                 <Button Style="{StaticResource GoldiSecondaryButtonStyle}"
                         x:Name="BackToPatientListButton"
                         HorizontalAlignment="Left"
@@ -37,28 +37,17 @@
                     </StackPanel>
                 </Button>
 
-                <TextBlock Text="Register Patient"
-                           FontSize="28"
-                           FontWeight="SemiBold"/>
-
                 <TextBlock Text="Create a new patient record in Goldi."
-                           FontSize="14"
-                           Opacity="0.7"
-                           Margin="0,6,0,0"/>
+                           Margin="0,6,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
             </StackPanel>
 
             <!-- Personal information -->
             <Border Grid.Row="1"
-                    Padding="22"
-                    Margin="0,0,0,18"
-                    CornerRadius="12"
-                    Background="{DynamicResource MaterialDesignPaper}">
+                    Margin="0,0,0,18" Style="{StaticResource GoldiCardStyle}">
 
                 <StackPanel>
                     <TextBlock Text="Personal Information"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,18"/>
+                               Margin="0,0,0,18" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -129,16 +118,11 @@
 
             <!-- Contact information -->
             <Border Grid.Row="2"
-                    Padding="22"
-                    Margin="0,0,0,18"
-                    CornerRadius="12"
-                    Background="{DynamicResource MaterialDesignPaper}">
+                    Margin="0,0,0,18" Style="{StaticResource GoldiCardStyle}">
 
                 <StackPanel>
                     <TextBlock Text="Contact Information"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,18"/>
+                               Margin="0,0,0,18" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -176,11 +160,12 @@
                         <StackPanel>
                             <CheckBox IsChecked="{Binding HasSmsReminderConsent, UpdateSourceTrigger=PropertyChanged}"
                                       VerticalContentAlignment="Center">
-                                <TextBlock Text="I agree to receive SMS notifications from Goldenstate Maternity Clinic about my upcoming appointments."
+                                <TextBlock x:Name="SmsConsentWordingText"
+                                           Text="The patient agrees to receive SMS notifications from {ClinicName} regarding upcoming appointments."
                                            TextWrapping="Wrap"/>
                             </CheckBox>
 
-                            <TextBlock Text="Optional. Leave unchecked to decline. Consent can be withdrawn at any time."
+                            <TextBlock Text="Optional. Leave unchecked to decline. Consent may be withdrawn at any time."
                                        Margin="28,6,0,0"
                                        FontSize="12"
                                        Opacity="0.7"
@@ -192,16 +177,11 @@
             </Border>
 
             <!-- Emergency contact -->
-            <Border Grid.Row="3"
-                    Padding="22"
-                    CornerRadius="12"
-                    Background="{DynamicResource MaterialDesignPaper}">
+            <Border Grid.Row="3" Style="{StaticResource GoldiCardStyle}">
 
                 <StackPanel>
                     <TextBlock Text="Emergency Contact"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,18"/>
+                               Margin="0,0,0,18" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <Grid>
                         <Grid.ColumnDefinitions>

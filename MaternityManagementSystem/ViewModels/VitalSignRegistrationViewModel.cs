@@ -12,7 +12,6 @@ public partial class VitalSignRegistrationViewModel : ObservableObject
 {
     private readonly VitalSignService _vitalSignService;
     private readonly int _prenatalVisitId;
-
     private bool HasIncompleteBloodPressure =>
     string.IsNullOrWhiteSpace(SystolicBloodPressureInput) !=
     string.IsNullOrWhiteSpace(DiastolicBloodPressureInput);
@@ -100,7 +99,9 @@ public partial class VitalSignRegistrationViewModel : ObservableObject
 
     public event Action? VitalSignSaved;
 
-    // Refresh CanSave whenever an input changes.
+    public bool HasHeartRate => !string.IsNullOrWhiteSpace(HeartRateInput);
+    public bool HasOxygenSaturation => !string.IsNullOrWhiteSpace(OxygenSaturationInput);
+
     partial void OnSystolicBloodPressureInputChanged(string value)
     {
         RefreshCanSave();
@@ -116,7 +117,7 @@ public partial class VitalSignRegistrationViewModel : ObservableObject
         RefreshCanSave();
     }
 
-    partial void OnRespiratoryRateInputChanged(string value)
+    partial void OnOxygenSaturationInputChanged(string value)
     {
         RefreshCanSave();
     }
@@ -126,7 +127,17 @@ public partial class VitalSignRegistrationViewModel : ObservableObject
         RefreshCanSave();
     }
 
-    partial void OnOxygenSaturationInputChanged(string value)
+    public void TransferDeviceReadings(int? heartRate, decimal? oxygenSaturation,
+        bool replaceHeartRate, bool replaceOxygenSaturation)
+    {
+        if (heartRate.HasValue && (replaceHeartRate || !HasHeartRate))
+            HeartRateInput = heartRate.Value.ToString(CultureInfo.CurrentCulture);
+        if (oxygenSaturation.HasValue && (replaceOxygenSaturation || !HasOxygenSaturation))
+            OxygenSaturationInput = oxygenSaturation.Value.ToString(CultureInfo.CurrentCulture);
+    }
+
+    // Refresh CanSave whenever an input changes.
+    partial void OnRespiratoryRateInputChanged(string value)
     {
         RefreshCanSave();
     }

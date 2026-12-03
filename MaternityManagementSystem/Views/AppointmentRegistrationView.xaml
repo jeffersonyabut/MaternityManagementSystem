@@ -8,7 +8,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
 
-        <Grid Margin="28">
+        <Grid Margin="{StaticResource GoldiPageContentMargin}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -17,29 +17,19 @@
             </Grid.RowDefinitions>
 
             <!-- Heading -->
-            <StackPanel Grid.Row="0" Margin="0,0,0,24">
-                <TextBlock Text="Schedule Appointment"
-                           FontSize="28"
-                           FontWeight="SemiBold"/>
+            <StackPanel Grid.Row="0" Margin="0,0,0,16">
 
                 <TextBlock Text="Create an appointment for a registered patient."
-                           FontSize="14"
-                           Opacity="0.7"
-                           Margin="0,6,0,0"/>
+                           Margin="0,6,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
             </StackPanel>
 
             <!-- Patient selection -->
             <Border Grid.Row="1"
-                    Padding="22"
-                    Margin="0,0,0,18"
-                    CornerRadius="12"
-                    Background="{DynamicResource MaterialDesignPaper}">
+                    Margin="0,0,0,18" Style="{StaticResource GoldiCardStyle}">
 
                 <StackPanel>
                     <TextBlock Text="Patient Information"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,18"/>
+                               Margin="0,0,0,18" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <!-- Live patient search -->
                     <Grid Margin="0,0,0,12">
@@ -74,23 +64,23 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Patient Number"
                                                 Binding="{Binding PatientNumber}"
-                                                Width="1.2*"/>
+                                                Width="1.2*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                             <DataGridTextColumn Header="First Name"
                                                 Binding="{Binding FirstName}"
-                                                Width="*"/>
+                                                Width="*" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
 
                             <DataGridTextColumn Header="Middle Name"
                                                 Binding="{Binding MiddleName}"
-                                                Width="*"/>
+                                                Width="*" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
 
                             <DataGridTextColumn Header="Last Name"
                                                 Binding="{Binding LastName}"
-                                                Width="*"/>
+                                                Width="*" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
 
                             <DataGridTextColumn Header="Contact Number"
                                                 Binding="{Binding ContactNumber}"
-                                                Width="1.2*"/>
+                                                Width="1.2*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                     </Border>
@@ -206,16 +196,11 @@
 
             <!-- Schedule information -->
             <Border Grid.Row="2"
-                    Padding="22"
-                    Margin="0,0,0,18"
-                    CornerRadius="12"
-                    Background="{DynamicResource MaterialDesignPaper}">
+                    Margin="0,0,0,18" Style="{StaticResource GoldiCardStyle}">
 
                 <StackPanel>
                     <TextBlock Text="Appointment Schedule"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,18"/>
+                               Margin="0,0,0,18" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -258,16 +243,11 @@
             </Border>
 
             <!-- Appointment details -->
-            <Border Grid.Row="3"
-                    Padding="22"
-                    CornerRadius="12"
-                    Background="{DynamicResource MaterialDesignPaper}">
+            <Border Grid.Row="3" Style="{StaticResource GoldiCardStyle}">
 
                 <StackPanel>
                     <TextBlock Text="Appointment Details"
-                               FontSize="18"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,18"/>
+                               Margin="0,0,0,18" Style="{StaticResource GoldiSectionTitleStyle}"/>
 
                     <TextBox x:Name="PurposeBox"
                              Padding="10"

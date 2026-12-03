@@ -19,12 +19,7 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
 
-        <Style x:Key="CardStyle" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="14"/>
-            <Setter Property="Padding" Value="20"/>
+        <Style x:Key="CardStyle" TargetType="Border" BasedOn="{StaticResource GoldiCardStyle}">
         </Style>
 
         <Style x:Key="InteractiveCardStyle"
@@ -42,21 +37,13 @@
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="16"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+        <Style x:Key="SectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource GoldiCardTitleStyle}">
         </Style>
 
-        <Style x:Key="SecondaryTextStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
+        <Style x:Key="SecondaryTextStyle" TargetType="TextBlock" BasedOn="{StaticResource GoldiSecondaryTextStyle}">
         </Style>
 
-        <Style x:Key="MetricValueStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="28"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+        <Style x:Key="MetricValueStyle" TargetType="TextBlock" BasedOn="{StaticResource GoldiMetricValueStyle}">
         </Style>
 
         <Style x:Key="EmptyStateStyle" TargetType="TextBlock">
@@ -77,59 +64,20 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
 
-            <StackPanel Margin="28">
+            <StackPanel Margin="{StaticResource GoldiPageContentMargin}">
 
                 <!-- Header -->
-                <Grid Margin="0,0,0,28">
-
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel Grid.Column="0"
-                                VerticalAlignment="Center">
-
-                        <TextBlock Text="Goldi · Clinic Management"
-                                   FontSize="10"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource PrimaryAccent}"/>
-
-                        <TextBlock Text="Dashboard"
-                                   FontSize="28"
-                                   FontWeight="Bold"
-                                   Foreground="{DynamicResource PrimaryText}"
-                                   Margin="0,5,0,0"/>
-
-                        <TextBlock Text="Overview of your maternity clinic's activity."
-                                   FontSize="13"
-                                   Foreground="{DynamicResource SecondaryText}"
-                                   Margin="0,5,0,0"/>
-
-                    </StackPanel>
+                <Grid Margin="0,0,0,16">
 
                     <!-- Header Status -->
-                    <StackPanel Grid.Column="1"
-                                VerticalAlignment="Center"
+                    <StackPanel VerticalAlignment="Center"
                                 HorizontalAlignment="Right">
-
-                        <Border Background="{DynamicResource AccentSurface}"
-                                CornerRadius="8"
-                                Padding="14,8"
-                                HorizontalAlignment="Right">
-
-                            <TextBlock Text="OVERVIEW"
-                                       FontSize="10"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource PrimaryAccent}"/>
-
-                        </Border>
 
                         <!-- Refresh Indicator -->
                         <StackPanel Orientation="Horizontal"
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="Center"
-                                    Margin="0,10,0,0"
+                                    Margin="0,0,0,0"
                                     Visibility="{Binding IsRefreshing,
                                         Converter={StaticResource BooleanToVisibilityConverter}}">
 
@@ -185,11 +133,11 @@
 
                 <!-- Summary Cards -->
                 <UniformGrid Columns="4"
-                             Margin="0,0,0,20">
+                             Margin="0,0,0,16">
 
                     <!-- Total Patients -->
                     <Border Style="{StaticResource InteractiveCardStyle}"
-                            Margin="0,0,10,0"
+                            Margin="6,0"
                             Cursor="Hand"
                             MouseLeftButtonUp="NavigateToPatients">
 
@@ -226,7 +174,7 @@
 
                     <!-- Active Pregnancies -->
                     <Border Style="{StaticResource InteractiveCardStyle}"
-                            Margin="5,0"
+                            Margin="6,0"
                             Cursor="Hand"
                             MouseLeftButtonUp="NavigateToPatients">
 
@@ -263,7 +211,7 @@
 
                     <!-- Today's Appointments -->
                     <Border Style="{StaticResource InteractiveCardStyle}"
-                            Margin="5,0"
+                            Margin="6,0"
                             Cursor="Hand"
                             MouseLeftButtonUp="NavigateToAppointments">
 
@@ -300,7 +248,7 @@
 
                     <!-- Prenatal Visits -->
                     <Border Style="{StaticResource InteractiveCardStyle}"
-                            Margin="10,0,0,0"
+                            Margin="6,0"
                             Cursor="Hand"
                             MouseLeftButtonUp="NavigateToPrenatalCare">
 
@@ -338,7 +286,7 @@
                 </UniformGrid>
 
                 <!-- Charts Row -->
-                <Grid Margin="0,0,0,20">
+                <Grid Margin="0,0,0,16">
 
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -348,7 +296,7 @@
                     <!-- Patient Registration Chart -->
                     <Border Grid.Column="0"
                             Style="{StaticResource CardStyle}"
-                            Margin="0,0,10,0">
+                            Margin="6,0">
 
                         <StackPanel>
                             <TextBlock Text="Patient Registrations"
@@ -408,7 +356,7 @@
                     <!-- Prenatal Activity Chart -->
                     <Border Grid.Column="1"
                             Style="{StaticResource CardStyle}"
-                            Margin="10,0,0,0">
+                            Margin="6,0">
 
                         <StackPanel>
                             <TextBlock Text="Prenatal Activity"
@@ -442,7 +390,6 @@
                                     </lvc:CartesianChart.Style>
 
                                 </lvc:CartesianChart>
-
 
                                 <TextBlock Text="No prenatal visits recorded during this period.">
                                 
@@ -479,7 +426,7 @@
                     <!-- Appointment Distribution -->
                     <Border Grid.Column="0"
                             Style="{StaticResource CardStyle}"
-                            Margin="0,0,10,0">
+                            Margin="6,0">
 
                         <StackPanel>
                             <TextBlock Text="Appointment Distribution"
@@ -516,7 +463,6 @@
 
                                 </lvc:PieChart>
 
-
                                 <TextBlock Text="No appointment records available.">
 
                                     <TextBlock.Style>
@@ -542,7 +488,7 @@
                     <!-- Upcoming Appointments -->
                     <Border Grid.Column="1"
                             Style="{StaticResource CardStyle}"
-                            Margin="10,0,0,0">
+                            Margin="6,0">
 
                         <StackPanel>
                             <TextBlock Text="Upcoming Appointments"
@@ -707,15 +653,15 @@
 
                                         <DataGridTextColumn Header="Patient"
                                                             Binding="{Binding PatientName}"
-                                                            Width="*"/>
+                                                            Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                         <DataGridTextColumn Header="Date"
                                                             Binding="{Binding AppointmentDate}"
-                                                            Width="100"/>
+                                                            Width="100" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                         <DataGridTextColumn Header="Time"
                                                             Binding="{Binding StartTime}"
-                                                            Width="85"/>
+                                                            Width="85" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                         <DataGridTemplateColumn Header="Status"
                                                                 Width="100">

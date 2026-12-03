@@ -11,40 +11,54 @@
         MinHeight="600"
         MinWidth="950"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource AppBackground}">
+        Background="{DynamicResource AppBackground}"
+        TextElement.FontFamily="{StaticResource GoldiFontFamily}">
 
     <Window.Resources>
         <Style x:Key="SidebarButtonStyle" TargetType="{x:Type Button}">
             <Setter Property="Foreground" Value="{DynamicResource NavigationText}"/>
             <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="Padding" Value="16,11"/>
-            <Setter Property="Margin" Value="10,2"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="9,3"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type Button}">
-                        <Border x:Name="ButtonBorder"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="8"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter x:Name="SidebarContent"
-                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                              RecognizesAccessKey="True"/>
-                        </Border>
+                        <Grid>
+                            <Border x:Name="ButtonBorder"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="9"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter x:Name="SidebarContent"
+                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                  RecognizesAccessKey="True"/>
+                            </Border>
+                            <Border x:Name="ActiveIndicator" Width="3" Margin="1,7"
+                                    HorizontalAlignment="Left" CornerRadius="2"
+                                    Background="{DynamicResource PrimaryAccent}"
+                                    Visibility="Collapsed" IsHitTestVisible="False"/>
+                        </Grid>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource NavigationHoverBackground}"/>
+                            <Trigger Property="Tag" Value="Active">
+                                <Setter TargetName="ActiveIndicator" Property="Visibility" Value="Visible"/>
                             </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource NavigationPressedBackground}"/>
-                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="Tag" Value="{x:Null}"/>
+                                </MultiTrigger.Conditions>
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryAccent}"/>
+                            </MultiTrigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Foreground" Value="{DynamicResource DisabledButtonForeground}"/>
                                 <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource DisabledButtonBackground}"/>
@@ -68,7 +82,7 @@
         <Style x:Key="DashboardNavButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource SidebarNavButtonStyle}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="DashboardView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
             </Style.Triggers>
@@ -77,55 +91,55 @@
         <Style x:Key="PatientsNavButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource SidebarNavButtonStyle}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="PatientsView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="PatientProfileView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="PatientEditView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="PregnancyRegistrationView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="PregnancyEditView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="PrenatalVisitView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="PrenatalVisitRegistrationView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="PrenatalVisitEditView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="VitalSignsView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="VitalSignRegistrationView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="VitalSignEditView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="LaboratoryResultRegistrationView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="LaboratoryResultEditView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
             </Style.Triggers>
@@ -134,11 +148,11 @@
         <Style x:Key="AppointmentsNavButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource SidebarNavButtonStyle}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="AppointmentOverviewView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="AppointmentRegistrationView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
             </Style.Triggers>
@@ -147,35 +161,35 @@
         <Style x:Key="ReportsNavButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource SidebarNavButtonStyle}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="ReportsView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="IndividualPatientRecordSelectionView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="IndividualPatientRecordReportView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="PrenatalVisitReportView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="AppointmentReportView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="PregnancySummaryReportView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="LaboratoryResultsReportView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="PrenatalCareReportView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
             </Style.Triggers>
@@ -184,7 +198,7 @@
         <Style x:Key="StaffManagementNavButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource SidebarNavButtonStyle}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="StaffManagementView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
             </Style.Triggers>
@@ -193,7 +207,7 @@
         <Style x:Key="AuditLogNavButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource SidebarNavButtonStyle}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="AuditLogManagementView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
             </Style.Triggers>
@@ -202,7 +216,7 @@
         <Style x:Key="SmsMonitoringNavButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource SidebarNavButtonStyle}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="AppointmentSmsReminderMonitoringView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
             </Style.Triggers>
@@ -211,7 +225,16 @@
         <Style x:Key="SystemSettingsNavButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource SidebarNavButtonStyle}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding CurrentPage}" Value="SystemSettingsView">
-                    <Setter Property="Background" Value="{DynamicResource NavigationSelectedBackground}"/>
+                    <Setter Property="Tag" Value="Active"/>
+                    <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="HardwareDiagnosticsNavButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource SidebarNavButtonStyle}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CurrentPage}" Value="HardwareDiagnosticsView">
+                    <Setter Property="Tag" Value="Active"/>
                     <Setter Property="Foreground" Value="{DynamicResource NavigationSelectedText}"/>
                 </DataTrigger>
             </Style.Triggers>
@@ -224,7 +247,7 @@
             <Setter Property="Background" Value="{DynamicResource SurfaceBackground}" />
             <Setter Property="Padding" Value="10,7" />
             <Setter Property="MinHeight" Value="36" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
             <Style.Triggers>
                 <Trigger Property="IsHighlighted" Value="True">
                     <Setter Property="Background" Value="{DynamicResource InteractiveSurfaceHover}" />
@@ -238,19 +261,25 @@
     </Window.Resources>
 
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="64"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="248"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Background="{DynamicResource SidebarBackground}">
+        <Border Grid.RowSpan="2" Grid.Column="0" Background="{DynamicResource SidebarBackground}">
             <DockPanel LastChildFill="True">
-                <StackPanel DockPanel.Dock="Top" Margin="24,24,20,20">
-                    <TextBlock Text="Goldi" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource PrimaryText}"/>
-                    <TextBlock x:Name="ClinicNameText" Text="Maternity Clinic" FontSize="11"
-                               FontWeight="SemiBold" Foreground="{DynamicResource SecondaryText}"
-                               Margin="1,5,0,0" TextWrapping="Wrap"/>
-                </StackPanel>
+                <Grid DockPanel.Dock="Top" Height="64">
+                    <StackPanel Margin="24,0,20,0" VerticalAlignment="Center">
+                        <TextBlock Text="Goldi" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource PrimaryText}"/>
+                        <TextBlock x:Name="ClinicNameText" Text="Maternity Clinic" FontSize="11"
+                                   FontWeight="SemiBold" Foreground="{DynamicResource SecondaryText}"
+                                   Margin="1,2,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Grid>
 
                 <StackPanel DockPanel.Dock="Bottom" Margin="10,10,10,14">
                     <Button x:Name="LogoutButton" HorizontalAlignment="Stretch" Click="LogoutButton_Click">
@@ -310,6 +339,9 @@
                                         <DataTrigger Binding="{Binding Visibility, ElementName=SystemSettingsButton}" Value="Visible">
                                             <Setter Property="Visibility" Value="Visible"/>
                                         </DataTrigger>
+                                        <DataTrigger Binding="{Binding Visibility, ElementName=HardwareDiagnosticsButton}" Value="Visible">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </StackPanel.Style>
@@ -327,20 +359,24 @@
                             <Button x:Name="SystemSettingsButton" Visibility="Collapsed" HorizontalAlignment="Stretch" Click="SystemSettingsButton_Click" Style="{StaticResource SystemSettingsNavButtonStyle}">
                                 <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.SystemSettings}" Style="{StaticResource NavigationIconStyle}"/><TextBlock Text="System Settings" VerticalAlignment="Center"/></StackPanel>
                             </Button>
+                            <Button x:Name="HardwareDiagnosticsButton" Visibility="Collapsed" HorizontalAlignment="Stretch" Click="HardwareDiagnosticsButton_Click" Style="{StaticResource HardwareDiagnosticsNavButtonStyle}">
+                                <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="Chip" Style="{StaticResource NavigationIconStyle}"/><TextBlock Text="Hardware Diagnostics" VerticalAlignment="Center"/></StackPanel>
+                            </Button>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>
         </Border>
 
-        <Grid Grid.Column="1" Background="{DynamicResource AppBackground}">
+        <Border Grid.RowSpan="2" Grid.Column="0" Width="1" HorizontalAlignment="Right"
+                Background="{DynamicResource Border}" IsHitTestVisible="False"/>
+
+        <Grid Grid.Row="0" Grid.Column="1" Background="{DynamicResource AppBackground}">
             <Grid.RowDefinitions>
-                <RowDefinition Height="80"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Background="{DynamicResource SurfaceBackground}" Padding="28,0"
-                    BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
+            <Border Grid.Row="0" Background="{DynamicResource SurfaceBackground}" Padding="24,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -349,15 +385,13 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock x:Name="CurrentPageTitleText" Text="Dashboard" FontSize="18"
-                                   FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}"/>
-                        <TextBlock x:Name="ClinicContextText" Text="Maternity Clinic" FontSize="11"
-                                   Margin="0,3,0,0" Foreground="{DynamicResource SecondaryText}"/>
+                        <TextBlock x:Name="CurrentPageTitleText" Text="Dashboard"
+                                   Style="{StaticResource GoldiPageTitleStyle}"/>
                     </StackPanel>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,0">
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0">
                         <ComboBox x:Name="ThemePreferenceComboBox"
-                                  Width="154"
+                                  Width="112"
                                   Height="36"
                                   ToolTip="Choose the application theme"
                                   AutomationProperties.Name="Application theme"
@@ -367,30 +401,15 @@
                                   SelectionChanged="ThemePreferenceComboBox_SelectionChanged">
                             <ComboBoxItem Tag="{x:Static themes:ThemePreference.Light}"
                                           AutomationProperties.Name="Light theme">
-                                <StackPanel Orientation="Horizontal">
-                                    <materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.ThemeLight}"
-                                                             Width="18" Height="18" Margin="0,0,8,0"
-                                                             Foreground="{DynamicResource ThemeLightAccent}" />
-                                    <TextBlock Text="Light" VerticalAlignment="Center" />
-                                </StackPanel>
+                                <TextBlock Text="Light" VerticalAlignment="Center" />
                             </ComboBoxItem>
                             <ComboBoxItem Tag="{x:Static themes:ThemePreference.Dark}"
                                           AutomationProperties.Name="Dark theme">
-                                <StackPanel Orientation="Horizontal">
-                                    <materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.ThemeDark}"
-                                                             Width="18" Height="18" Margin="0,0,8,0"
-                                                             Foreground="{DynamicResource ThemeDarkAccent}" />
-                                    <TextBlock Text="Dark" VerticalAlignment="Center" />
-                                </StackPanel>
+                                <TextBlock Text="Dark" VerticalAlignment="Center" />
                             </ComboBoxItem>
                             <ComboBoxItem Tag="{x:Static themes:ThemePreference.System}"
                                           AutomationProperties.Name="System theme">
-                                <StackPanel Orientation="Horizontal">
-                                    <materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.ThemeSystem}"
-                                                             Width="18" Height="18" Margin="0,0,8,0"
-                                                             Foreground="{DynamicResource ThemeSystemAccent}" />
-                                    <TextBlock Text="System" VerticalAlignment="Center" />
-                                </StackPanel>
+                                <TextBlock Text="System" VerticalAlignment="Center" />
                             </ComboBoxItem>
                         </ComboBox>
                     </StackPanel>
@@ -398,13 +417,17 @@
                     <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
                         <TextBlock x:Name="UserInfoText" Text="Signed in" FontSize="13" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryText}" HorizontalAlignment="Right"/>
-                        <TextBlock Text="Active session" FontSize="11" Foreground="{DynamicResource SecondaryText}"
-                                   HorizontalAlignment="Right" Margin="0,3,0,0"/>
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <ContentControl Grid.Row="1" x:Name="ContentArea" Content="{Binding CurrentView}"/>
         </Grid>
+
+        <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource AppBackground}">
+            <ContentControl x:Name="ContentArea" Content="{Binding CurrentView}"/>
+        </Border>
+
+        <Border Grid.Row="0" Grid.ColumnSpan="2" Height="1" VerticalAlignment="Bottom"
+                Background="{DynamicResource Border}" IsHitTestVisible="False"/>
     </Grid>
 </Window>

@@ -1,0 +1,245 @@
+<UserControl x:Class="MaternityManagementSystem.Views.HardwareDiagnosticsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="clr-namespace:MaternityManagementSystem.Services">
+    <UserControl.Resources>
+        <Style x:Key="DiagnosticsCardStyle" TargetType="Border" BasedOn="{StaticResource GoldiCardStyle}">
+            <Setter Property="Margin" Value="0,0,12,12"/>
+        </Style>
+
+        <Style x:Key="SensorStatusTextStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Mode=OneWay}" Value="Connected and operational">
+                    <Setter Property="Foreground" Value="{DynamicResource ValidationSuccessText}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Mode=OneWay}" Value="Disconnected">
+                    <Setter Property="Foreground" Value="{DynamicResource ValidationErrorText}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Mode=OneWay}" Value="Connected, not operational">
+                    <Setter Property="Foreground" Value="{DynamicResource ThemeLightAccent}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Mode=OneWay}" Value="ACK; begin returned; update attempted; pixels unverified">
+                    <Setter Property="Foreground" Value="{DynamicResource StatusWarningAccent}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="ConnectionStatusTextStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource ValidationErrorText}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ConnectionState, Mode=OneWay}"
+                             Value="{x:Static services:Esp32ConnectionState.Connected}">
+                    <Setter Property="Foreground" Value="{DynamicResource ValidationSuccessText}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ConnectionState, Mode=OneWay}"
+                             Value="{x:Static services:Esp32ConnectionState.Connecting}">
+                    <Setter Property="Foreground" Value="{DynamicResource StatusWarningAccent}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled"
+                  Background="{DynamicResource ContentBackground}">
+        <Grid Margin="{StaticResource GoldiPageContentMargin}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Monitor ESP32 sensor messages. This screen does not save clinical records."
+                               Margin="0,6,0,0"
+                               TextWrapping="Wrap" Style="{StaticResource GoldiPageDescriptionStyle}"/>
+                </StackPanel>
+                <Border Grid.Column="1" VerticalAlignment="Center"
+                        Background="{DynamicResource AccentSurface}"
+                        BorderBrush="{DynamicResource Border}" BorderThickness="1"
+                        CornerRadius="16" Padding="12,7">
+                    <TextBlock Text="{Binding ConnectionStatusText, Mode=OneWay}"
+                               FontWeight="SemiBold" FontSize="12"
+                               Style="{StaticResource ConnectionStatusTextStyle}"/>
+                </Border>
+            </Grid>
+
+            <Border Grid.Row="1" Style="{StaticResource DiagnosticsCardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="COM port" FontSize="11"
+                                   Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,5"/>
+                        <ComboBox ItemsSource="{Binding AvailablePorts, Mode=OneWay}"
+                                  SelectedItem="{Binding SelectedPortName, Mode=TwoWay}"
+                                  MinHeight="38" MinWidth="160" Padding="6"
+                                  AutomationProperties.Name="ESP32 COM port"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Refresh ports"
+                            Command="{Binding RefreshPortsCommand, Mode=OneWay}"
+                            Style="{StaticResource GoldiSecondaryButtonStyle}"
+                            Margin="10,18,8,0" VerticalAlignment="Top"/>
+                    <Button Grid.Column="2" Content="Connect"
+                            Command="{Binding ConnectCommand, Mode=OneWay}"
+                            Style="{StaticResource GoldiPrimaryButtonStyle}"
+                            Margin="0,18,8,0" VerticalAlignment="Top"/>
+                    <Button Grid.Column="3" Content="Disconnect"
+                            Command="{Binding DisconnectCommand, Mode=OneWay}"
+                            Style="{StaticResource GoldiSecondaryButtonStyle}"
+                            Margin="0,18,0,0" VerticalAlignment="Top"/>
+                    <StackPanel Grid.Row="1" Grid.ColumnSpan="4" Margin="0,12,0,0">
+                        <TextBlock Text="USB Serial · 115200 baud · 8-N-1 · no flow control"
+                                   FontSize="11" Foreground="{DynamicResource SecondaryText}"/>
+                        <TextBlock Text="{Binding ConnectionErrorMessage, Mode=OneWay}"
+                                   Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource ValidationErrorText}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="2" Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource DiagnosticsCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="HEART RATE" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource SecondaryText}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="{Binding HeartRateDisplay, Mode=OneWay}" FontSize="28" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryText}"/>
+                            <TextBlock Text="BPM" Margin="8,11,0,0" FontSize="11"
+                                       Foreground="{DynamicResource SecondaryText}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource DiagnosticsCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="SpO₂" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource SecondaryText}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="{Binding Spo2Display, Mode=OneWay}" FontSize="28" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryText}"/>
+                            <TextBlock Text="%" Margin="8,11,0,0" FontSize="14"
+                                       Foreground="{DynamicResource SecondaryText}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource DiagnosticsCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="OBJECT TEMPERATURE · MLX90614" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource SecondaryText}" TextWrapping="Wrap"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="{Binding ObjectTemperatureDisplay, Mode=OneWay}" FontSize="26" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryText}"/>
+                            <TextBlock Text="°C" Margin="8,10,0,0" FontSize="13"
+                                       Foreground="{DynamicResource SecondaryText}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="3" Style="{StaticResource DiagnosticsCardStyle}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="AMBIENT TEMPERATURE · MLX90614" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource SecondaryText}" TextWrapping="Wrap"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="{Binding AmbientTemperatureDisplay, Mode=OneWay}" FontSize="26" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryText}"/>
+                            <TextBlock Text="°C" Margin="8,10,0,0" FontSize="13"
+                                       Foreground="{DynamicResource SecondaryText}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Grid Grid.Row="3" Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource DiagnosticsCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="DEVICE" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource SecondaryText}"/>
+                        <UniformGrid Columns="2" Margin="0,10,0,0">
+                            <TextBlock Text="Device ID" Foreground="{DynamicResource SecondaryText}" Margin="0,3"/>
+                            <TextBlock Text="{Binding DeviceId, Mode=OneWay}" Foreground="{DynamicResource PrimaryText}" TextTrimming="CharacterEllipsis" Margin="0,3"/>
+                            <TextBlock Text="Firmware" Foreground="{DynamicResource SecondaryText}" Margin="0,3"/>
+                            <TextBlock Text="{Binding FirmwareVersion, Mode=OneWay}" Foreground="{DynamicResource PrimaryText}" Margin="0,3"/>
+                            <TextBlock Text="Board" Foreground="{DynamicResource SecondaryText}" Margin="0,3"/>
+                            <TextBlock Text="{Binding BoardInformation, Mode=OneWay}" Foreground="{DynamicResource PrimaryText}" Margin="0,3"/>
+                            <TextBlock Text="Protocol" Foreground="{DynamicResource SecondaryText}" Margin="0,3"/>
+                            <TextBlock Text="{Binding ProtocolVersion, Mode=OneWay}" Foreground="{DynamicResource PrimaryText}" Margin="0,3"/>
+                            <TextBlock Text="Readiness" Foreground="{DynamicResource SecondaryText}" Margin="0,3"/>
+                            <TextBlock Text="{Binding DeviceReadiness, Mode=OneWay}" Foreground="{DynamicResource PrimaryText}" Margin="0,3" TextWrapping="Wrap"/>
+                            <TextBlock Text="Finger" Foreground="{DynamicResource SecondaryText}" Margin="0,3"/>
+                            <TextBlock Text="{Binding FingerStatusText, Mode=OneWay}" Foreground="{DynamicResource PrimaryText}" Margin="0,3"/>
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource DiagnosticsCardStyle}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="SENSOR STATUS" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource SecondaryText}"/>
+                        <UniformGrid Columns="2" Margin="0,10,0,0">
+                            <TextBlock Text="MAX30102" Foreground="{DynamicResource SecondaryText}" Margin="0,5"/>
+                            <TextBlock Text="{Binding Max30102Status, Mode=OneWay}" Style="{StaticResource SensorStatusTextStyle}" Margin="0,5" TextWrapping="Wrap"/>
+                            <TextBlock Text="MLX90614" Foreground="{DynamicResource SecondaryText}" Margin="0,5"/>
+                            <TextBlock Text="{Binding Mlx90614Status, Mode=OneWay}" Style="{StaticResource SensorStatusTextStyle}" Margin="0,5" TextWrapping="Wrap"/>
+                            <TextBlock Text="SSD1306 OLED" Foreground="{DynamicResource SecondaryText}" Margin="0,5"/>
+                            <TextBlock Text="{Binding OledStatus, Mode=OneWay}" Style="{StaticResource SensorStatusTextStyle}" Margin="0,5" TextWrapping="Wrap"/>
+                        </UniformGrid>
+                        <TextBlock Text="The OLED library cannot confirm visible pixels; check the physical panel."
+                                   Margin="0,6,0,0" FontSize="11"
+                                   Foreground="{DynamicResource SecondaryText}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Grid.Row="4" Style="{StaticResource DiagnosticsCardStyle}" Margin="0,0,0,0">
+                <StackPanel>
+                    <TextBlock Text="COMMUNICATION" FontSize="11" FontWeight="SemiBold"
+                               Foreground="{DynamicResource SecondaryText}"/>
+                    <UniformGrid Columns="2" Margin="0,10,0,0">
+                        <TextBlock Text="Reading state" Foreground="{DynamicResource SecondaryText}" Margin="0,4"/>
+                        <TextBlock Text="{Binding ReadingStatusText, Mode=OneWay}" Foreground="{DynamicResource PrimaryText}" Margin="0,4"/>
+                        <TextBlock Text="Last message" Foreground="{DynamicResource SecondaryText}" Margin="0,4"/>
+                        <TextBlock Text="{Binding LastMessageReceivedDisplay, Mode=OneWay}" Foreground="{DynamicResource PrimaryText}" Margin="0,4"/>
+                        <TextBlock Text="Message type / sequence" Foreground="{DynamicResource SecondaryText}" Margin="0,4"/>
+                        <TextBlock Foreground="{DynamicResource PrimaryText}" Margin="0,4">
+                            <Run Text="{Binding LastMessageType, Mode=OneWay}"/><Run Text=" · #"/><Run Text="{Binding LatestDeviceSequenceDisplay, Mode=OneWay}"/>
+                        </TextBlock>
+                        <TextBlock Text="PPG batch / samples / gaps" Foreground="{DynamicResource SecondaryText}" Margin="0,4"/>
+                        <TextBlock Foreground="{DynamicResource PrimaryText}" Margin="0,4">
+                            <Run Text="{Binding LatestPpgBatchDisplay, Mode=OneWay}"/>
+                        </TextBlock>
+                        <TextBlock Text="Latest communication error" Foreground="{DynamicResource SecondaryText}" Margin="0,4"/>
+                        <TextBlock Text="{Binding LatestCommunicationError, Mode=OneWay}" Foreground="{DynamicResource ValidationErrorText}"
+                                   TextWrapping="Wrap" Margin="0,4"/>
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

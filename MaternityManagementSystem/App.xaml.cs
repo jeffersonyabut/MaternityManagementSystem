@@ -20,6 +20,8 @@ public partial class App : Application
     private static readonly TimeSpan DatabaseDrainShutdownTimeout = TimeSpan.FromSeconds(30);
     private CancellationTokenSource? _reminderWorkerCancellation;
     private Task? _reminderWorkerTask;
+    private SingleInstanceGuard? _singleInstanceGuard;
+    private int _esp32SerialServiceDisposed;
     private const string NormalizedUsernameColumnMigration =
         "20261125035926_AddNormalizedUsernameColumn";
 
@@ -30,6 +32,9 @@ public partial class App : Application
 
     public ThemeService ThemeService { get; private set; } = null!;
 
+    public IEsp32SerialService Esp32SerialService { get; } =
+        new Esp32SerialService();
+
     public RegionalSettingsService RegionalSettings { get; } =
         new(new SystemSettingRepository());
 
@@ -39,10 +44,23 @@ public partial class App : Application
 
     protected override async void OnStartup(StartupEventArgs e)
     {
-        base.OnStartup(e);
-
         try
         {
+            _singleInstanceGuard = new SingleInstanceGuard(
+                SingleInstanceGuard.MutexName);
+            if (!_singleInstanceGuard.IsFirstInstance)
+            {
+                MessageBox.Show(
+                    "Goldi is already running. Please use the existing application window.",
+                    "Goldi",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+                Shutdown();
+                return;
+            }
+
+            base.OnStartup(e);
+
             var startupAuthorization = new AuthorizationService(
                 SessionService,
                 new StaffRepository());
@@ -204,6 +222,16 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        DisposeEsp32SerialService();
+
+        if (_singleInstanceGuard is { IsFirstInstance: false })
+        {
+            _singleInstanceGuard.Dispose();
+            _singleInstanceGuard = null;
+            base.OnExit(e);
+            return;
+        }
+
         DatabaseMaintenanceCoordinator coordinator =
             DatabaseMaintenanceCoordinator.Shared;
         coordinator.BeginShutdown();
@@ -237,7 +265,34 @@ public partial class App : Application
                 "Goldi shutdown timed out while maintenance or database operations were still active. No database maintenance or replacement may proceed until all leases and connections are confirmed closed.");
         }
 
+        try
+        {
+            _singleInstanceGuard?.Dispose();
+        }
+        finally
+        {
+            _singleInstanceGuard = null;
+        }
+
         base.OnExit(e);
+    }
+
+    private void DisposeEsp32SerialService()
+    {
+        if (Interlocked.Exchange(ref _esp32SerialServiceDisposed, 1) != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            Esp32SerialService.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.WriteLine(
+                $"ESP32 serial service shutdown failed: {exception}");
+        }
     }
 
     private static async Task InitializeDatabaseAsync()

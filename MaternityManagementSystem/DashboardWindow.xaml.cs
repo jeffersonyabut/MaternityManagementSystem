@@ -85,6 +85,10 @@ public partial class DashboardWindow : Window
             ? Visibility.Visible
             : Visibility.Collapsed;
 
+        HardwareDiagnosticsButton.Visibility = user.IsAdmin
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
         AuditLogManagementButton.Click += AuditLogManagementButton_Click;
 
         StaffManagementButton.Click += StaffManagementButton_Click;
@@ -225,7 +229,6 @@ public partial class DashboardWindow : Window
     private void SetClinicName(string clinicName)
     {
         ClinicNameText.Text = clinicName;
-        ClinicContextText.Text = clinicName;
     }
 
     private void NavigationService_PropertyChanged(
@@ -259,6 +262,8 @@ public partial class DashboardWindow : Window
             "AppointmentOverviewView" => "Appointments",
             "AppointmentRegistrationView" => "Register Appointment",
             "ReportsView" => "Reports",
+            "PatientMasterListReportView" => "Patient Master List",
+            "ClinicActivityReportView" => "Clinic Activity Report",
             "IndividualPatientRecordSelectionView" => "Patient Record Report",
             "IndividualPatientRecordReportView" => "Patient Record Report",
             "PrenatalVisitReportView" => "Prenatal Visit Report",
@@ -270,6 +275,7 @@ public partial class DashboardWindow : Window
             "AuditLogManagementView" => "Audit Log Management",
             "AppointmentSmsReminderMonitoringView" => "SMS Reminder Monitoring",
             "SystemSettingsView" => "System Settings",
+            "HardwareDiagnosticsView" => "Hardware Diagnostics",
             _ => "Clinic Management"
         };
     }
@@ -388,7 +394,7 @@ public partial class DashboardWindow : Window
         ArgumentNullException.ThrowIfNull(visit);
         ArgumentNullException.ThrowIfNull(pregnancy);
 
-        var registrationView = new VitalSignRegistrationView(visit);
+        var registrationView = new VitalSignRegistrationView(visit, pregnancy);
 
         registrationView.VitalSignSaved += () =>
         {
@@ -803,5 +809,37 @@ public partial class DashboardWindow : Window
         RoutedEventArgs e)
     {
         ShowSystemSettings();
+    }
+
+    private void HardwareDiagnosticsButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        ShowHardwareDiagnostics();
+    }
+
+    public void ShowHardwareDiagnostics()
+    {
+        if (_sessionService.CurrentUser?.IsAdmin != true)
+        {
+            return;
+        }
+
+        System.Diagnostics.Trace.WriteLine(
+            $"[{DateTimeOffset.UtcNow:O}] [ESP32-Navigation] diagnostics view creation started; " +
+            $"thread={Environment.CurrentManagedThreadId}");
+        IEsp32SerialService serialService =
+            ((App)Application.Current).Esp32SerialService;
+        var viewModel = new HardwareDiagnosticsViewModel(
+            serialService,
+            Esp32SerialService.GetAvailablePorts,
+            action => Dispatcher.BeginInvoke(
+                action,
+                System.Windows.Threading.DispatcherPriority.DataBind));
+        var view = new HardwareDiagnosticsView(viewModel);
+        _navigationService.NavigateToView(view);
+        System.Diagnostics.Trace.WriteLine(
+            $"[{DateTimeOffset.UtcNow:O}] [ESP32-Navigation] diagnostics view navigation completed; " +
+            $"thread={Environment.CurrentManagedThreadId}");
     }
 }

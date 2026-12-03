@@ -5,6 +5,8 @@
                     xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes">
     <!-- Shared sizing and typography tokens for the existing Goldi styles. -->
     <FontFamily x:Key="GoldiFontFamily">Segoe UI</FontFamily>
+    <Thickness x:Key="GoldiPageContentMargin">24</Thickness>
+    <system:Double x:Key="GoldiMetricValueFontSize">26</system:Double>
     <system:Double x:Key="GoldiControlFontSize">12</system:Double>
     <system:Double x:Key="GoldiControlHeight">36</system:Double>
     <CornerRadius x:Key="GoldiCardCornerRadius">10</CornerRadius>
@@ -23,9 +25,13 @@
         <Setter Property="Padding" Value="20" />
     </Style>
 
+    <Style x:Key="GoldiCompactCardStyle" TargetType="Border" BasedOn="{StaticResource GoldiCardStyle}">
+        <Setter Property="Padding" Value="16" />
+    </Style>
+
     <Style x:Key="GoldiPageTitleStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="26" />
-        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
     </Style>
 
@@ -35,8 +41,23 @@
         <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
     </Style>
 
+    <Style x:Key="GoldiMetricValueStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource GoldiMetricValueFontSize}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
+    </Style>
+
+    <Style x:Key="GoldiCardTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource GoldiSectionTitleStyle}">
+        <Setter Property="FontSize" Value="14" />
+    </Style>
+
     <Style x:Key="GoldiSecondaryTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource SecondaryText}" />
+    </Style>
+
+    <Style x:Key="GoldiPageDescriptionStyle" TargetType="TextBlock" BasedOn="{StaticResource GoldiSecondaryTextStyle}">
+        <Setter Property="FontSize" Value="13" />
     </Style>
 
     <Style x:Key="GoldiFormLabelStyle" TargetType="TextBlock">
@@ -562,13 +583,14 @@
            TargetType="ComboBox"
            BasedOn="{StaticResource {x:Type ComboBox}}">
         <Setter Property="MinHeight" Value="{StaticResource GoldiControlHeight}" />
-        <Setter Property="Padding" Value="9,4" />
+        <Setter Property="Padding" Value="12,4,8,4" />
         <Setter Property="Background" Value="{DynamicResource SurfaceBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
         <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontFamily" Value="{StaticResource GoldiFontFamily}" />
         <Setter Property="FontSize" Value="{StaticResource GoldiControlFontSize}" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
     </Style>
 
     <Style x:Key="GoldiReportCalendarStyle" TargetType="Calendar">
@@ -780,6 +802,7 @@
         <Setter Property="ColumnHeaderHeight" Value="{StaticResource GoldiDataGridHeaderHeight}" />
         <Setter Property="FontFamily" Value="{StaticResource GoldiFontFamily}" />
         <Setter Property="FontSize" Value="{StaticResource GoldiControlFontSize}" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="HeadersVisibility" Value="Column" />
         <Setter Property="CanUserResizeRows" Value="False" />
         <Setter Property="CanUserAddRows" Value="False" />
@@ -804,9 +827,50 @@
         <Setter Property="Padding" Value="12,8" />
         <Setter Property="FontSize" Value="11" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
     <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GoldiDataGridHeaderStyle}" />
+
+    <!-- Use these column styles for short categorical and numeric fields so the
+         header and displayed value share the same alignment. Descriptive columns
+         keep the default left alignment. -->
+    <Style x:Key="GoldiDataGridCenteredHeaderStyle"
+           TargetType="DataGridColumnHeader"
+           BasedOn="{StaticResource GoldiDataGridHeaderStyle}">
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="GoldiDataGridRightAlignedHeaderStyle"
+           TargetType="DataGridColumnHeader"
+           BasedOn="{StaticResource GoldiDataGridHeaderStyle}">
+        <Setter Property="HorizontalContentAlignment" Value="Right" />
+    </Style>
+
+    <Style x:Key="GoldiDataGridCenteredTextStyle" TargetType="TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="GoldiDataGridLeftAlignedHeaderStyle"
+           TargetType="DataGridColumnHeader"
+           BasedOn="{StaticResource GoldiDataGridHeaderStyle}">
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+
+    <Style x:Key="GoldiDataGridLeftAlignedTextStyle" TargetType="TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="TextAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="GoldiDataGridRightAlignedTextStyle" TargetType="TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
 
     <Style x:Key="GoldiDataGridRowStyle" TargetType="DataGridRow">
         <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
@@ -830,6 +894,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="12,5" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Style.Triggers>
             <Trigger Property="IsSelected" Value="True">
@@ -841,6 +906,16 @@
                 <Setter Property="BorderThickness" Value="1" />
             </Trigger>
         </Style.Triggers>
+    </Style>
+    <Style x:Key="GoldiDataGridLeftAlignedCellStyle"
+           TargetType="DataGridCell"
+           BasedOn="{StaticResource GoldiDataGridCellStyle}">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style x:Key="GoldiDataGridCenteredCellStyle"
+           TargetType="DataGridCell"
+           BasedOn="{StaticResource GoldiDataGridCellStyle}">
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
     <Style TargetType="DataGridCell" BasedOn="{StaticResource GoldiDataGridCellStyle}" />
 </ResourceDictionary>
