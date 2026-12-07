@@ -1,0 +1,45 @@
+<Window x:Class="MaternityManagementSystem.Views.LegacySuperAdminEnrollmentWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Goldi | Existing Clinic Super Admin Enrollment"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanResize"
+        Width="650" Height="760" MinWidth="520" MinHeight="650"
+        Background="{DynamicResource AppBackground}"
+        TextElement.FontFamily="Segoe UI">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Border Margin="20" Padding="24" MaxWidth="600" HorizontalAlignment="Center"
+                Background="{DynamicResource SurfaceBackground}"
+                BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="10">
+            <StackPanel>
+                <TextBlock Text="Goldi" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,12" />
+                <TextBlock Text="One-time Super Admin enrollment" FontSize="24" FontWeight="SemiBold"
+                           TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource PrimaryText}" Margin="0,0,0,10" />
+                <TextBlock Text="This existing clinic installation needs its Super Admin account. The clinic owner or an officially designated representative must be physically present, personally authorize enrollment, and create the account. Goldi records this attestation but cannot independently verify identity. Existing Admin and Staff accounts will remain unchanged. Enrollment cannot be repeated after completion."
+                           TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,18" />
+                <TextBlock Text="Representative name" FontSize="12" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,4" />
+                <TextBox x:Name="RepresentativeNameInput" Style="{StaticResource GoldiLoginTextBoxStyle}" Margin="0,0,0,12" AutomationProperties.Name="Representative name" />
+                <TextBlock Text="Role or capacity" FontSize="12" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,4" />
+                <TextBox x:Name="RepresentativeCapacityInput" Style="{StaticResource GoldiLoginTextBoxStyle}" Margin="0,0,0,12" AutomationProperties.Name="Representative role or capacity" />
+                <CheckBox x:Name="AuthorizationAttestationInput" Margin="0,0,0,16" Foreground="{DynamicResource PrimaryText}"
+                          Content="I am the clinic owner or officially designated representative, I am physically present, and I personally authorize and create this Super Admin account."
+                          AutomationProperties.Name="Owner authorization attestation" />
+                <TextBlock Text="New Super Admin username" FontSize="12" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,4" />
+                <TextBox x:Name="UsernameInput" Style="{StaticResource GoldiLoginTextBoxStyle}" Margin="0,0,0,12" AutomationProperties.Name="Super Admin username" />
+                <TextBlock Text="New password" FontSize="12" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,4" />
+                <PasswordBox x:Name="PasswordInput" Style="{StaticResource GoldiLoginPasswordBoxStyle}" Margin="0,0,0,12" AutomationProperties.Name="Super Admin password" />
+                <TextBlock Text="Confirm password" FontSize="12" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,4" />
+                <PasswordBox x:Name="ConfirmPasswordInput" Style="{StaticResource GoldiLoginPasswordBoxStyle}" Margin="0,0,0,16" AutomationProperties.Name="Confirm Super Admin password" />
+                <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" MinHeight="20" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,12" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Enroll Super Admin" Click="EnrollButton_Click"
+                            MinWidth="160" IsDefault="True" Style="{StaticResource GoldiPrimaryButtonStyle}" />
+                    <Button Content="Continue to Login" Command="{Binding ContinueCommand}" MinWidth="150" Margin="10,0,0,0"
+                            IsEnabled="{Binding IsComplete}" Style="{StaticResource GoldiSecondaryButtonStyle}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </ScrollViewer>
+</Window>

@@ -13,7 +13,7 @@ public enum FirstAdminSetupStatus
     ReservationExpired,
     ReservationLostOrInvalid,
     SetupAlreadyCompleted,
-    InitialAdminCreated,
+    InitialSuperAdminCreated,
     PersistenceFailure
 }
 
@@ -121,7 +121,7 @@ public sealed class FirstAdminSetupService
         }
     }
 
-    public async Task<FirstAdminSetupResult> CreateInitialAdminAsync(
+    public async Task<FirstAdminSetupResult> CreateInitialSuperAdminAsync(
         FirstAdminSetupReservation? reservation,
         Staff admin,
         IReadOnlyDictionary<string, string>? clinicProfile = null)
@@ -145,7 +145,7 @@ public sealed class FirstAdminSetupService
             };
 
             FirstAdminSetupStatus status =
-                await _staffRepository.TryCreateFirstAdminAsync(
+                await _staffRepository.TryCreateFirstSuperAdminAsync(
                     admin,
                     reservation.OwnerToken,
                     clinicProfile);

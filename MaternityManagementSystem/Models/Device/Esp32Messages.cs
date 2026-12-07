@@ -30,6 +30,7 @@ public sealed record DeviceReadingMessage(
     ulong UptimeMs,
     double? HeartRate,
     bool HeartRateValid,
+    ulong? HrSampleSequence,
     double? Spo2,
     bool Spo2Valid,
     double? ObjectTempC,

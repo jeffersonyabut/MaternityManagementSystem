@@ -135,10 +135,12 @@ public sealed class DatabaseRestoreService
                 BackupAuthenticityStatus.Failed).ConfigureAwait(false);
         }
 
-        if (File.Exists(candidatePath + "-wal") || File.Exists(candidatePath + "-shm"))
+        string? candidateSidecar =
+            DatabaseBackupValidationService.FindSqliteSidecar(candidatePath);
+        if (candidateSidecar is not null)
         {
             return await RejectAsync(operationId, candidatePath, actor,
-                "The selected backup has unexpected SQLite sidecar files and is not a complete backup package.",
+                $"The selected backup has an adjacent SQLite sidecar file ('{candidateSidecar}') and is not a standalone backup package.",
                 BackupAuthenticityStatus.Failed).ConfigureAwait(false);
         }
 
@@ -394,7 +396,7 @@ public sealed class DatabaseRestoreService
             if (!safetyValidation.IsEligible)
             {
                 throw new InvalidDataException(
-                    "The independent safety backup failed Goldi database validation.");
+                    $"The independent safety backup failed Goldi database validation: {safetyValidation.Message}");
             }
 
             string safetyHash = Convert.ToHexString(
@@ -1398,6 +1400,22 @@ public sealed class DatabaseRestoreService
         await Task.Run(() => source.BackupDatabase(destination), cancellationToken)
             .ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
+        // A snapshot of a WAL-mode source can retain WAL mode on the destination.
+        // Force the completed online-backup snapshot into a standalone database
+        // before closing and renaming it; validation intentionally rejects
+        // packages with adjacent SQLite sidecars.
+        await using (var journalMode = destination.CreateCommand())
+        {
+            journalMode.CommandText = "PRAGMA journal_mode=DELETE;";
+            string? mode = (string?)await journalMode.ExecuteScalarAsync(cancellationToken)
+                .ConfigureAwait(false);
+            if (!string.Equals(mode, "delete", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new IOException(
+                    "The safety snapshot could not be finalized as a standalone SQLite database.");
+            }
+        }
+
         destination.Close();
         source.Close();
         using var flush = new FileStream(destinationPath, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);

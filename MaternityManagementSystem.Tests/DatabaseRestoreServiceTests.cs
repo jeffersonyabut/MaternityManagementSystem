@@ -47,6 +47,111 @@ public sealed class DatabaseRestoreServiceTests
     }
 
     [Fact]
+    public async Task ValidateAsync_ThenRestoreAsync_AcceptsSameValidPackage()
+    {
+        await using var fixture = await RestoreFixture.CreateAsync();
+
+        DatabaseBackupValidationResult validation = await fixture.Validator
+            .ValidateAsync(fixture.BackupPath);
+        Assert.True(validation.IsEligible);
+        Assert.False(File.Exists(fixture.BackupPath + "-wal"));
+        Assert.False(File.Exists(fixture.BackupPath + "-shm"));
+        Assert.False(File.Exists(fixture.BackupPath + "-journal"));
+
+        DatabaseRestoreResult restored = await fixture.RestoreService.RestoreAsync(
+            fixture.TargetPath,
+            fixture.BackupPath,
+            new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
+
+        Assert.True(
+            restored.Outcome == DatabaseRestoreOutcome.Completed,
+            $"Restore failed after successful validation: {restored.Message}");
+        Assert.Equal("RESTORE-CANDIDATE", await fixture.ReadPatientNumberAsync());
+    }
+
+    [Fact]
+    public async Task RestoreAsync_JournalPersistenceFailureBlocksAndPreservesOriginalEvidence()
+    {
+        await using var fixture = await RestoreFixture.CreateAsync();
+        string originalHash = await HashAsync(fixture.TargetPath);
+        string journalPath = DatabaseRestoreService.GetJournalPath(fixture.TargetPath);
+        Directory.CreateDirectory(journalPath);
+
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+            fixture.TargetPath,
+            fixture.BackupPath,
+            new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
+
+        Assert.Equal(DatabaseRestoreOutcome.RecoveryRequired, result.Outcome);
+        Assert.Equal(originalHash, await HashAsync(fixture.TargetPath));
+        Assert.True(Directory.Exists(journalPath));
+        Assert.True(File.Exists(Path.Combine(
+            fixture.CoordinatorDirectory,
+            "clinic.db.maintenance.pending")));
+        Assert.NotEmpty(Directory.GetFiles(
+            Path.GetDirectoryName(journalPath)!,
+            Path.GetFileName(journalPath) + ".*.tmp"));
+        Assert.ThrowsAny<Exception>(() =>
+            fixture.Coordinator.EnterOperation("blocked after journal persistence failure"));
+    }
+
+    [Theory]
+    [InlineData("-wal")]
+    [InlineData("-shm")]
+    [InlineData("-journal")]
+    public async Task RestoreAsync_PreExistingCandidateSidecarsAreRejectedAndPreserved(
+        string suffix)
+    {
+        await using var fixture = await RestoreFixture.CreateAsync();
+        string sidecarPath = fixture.BackupPath + suffix;
+        byte[] sidecarBytes = [0x47, 0x4f, 0x4c, 0x44, 0x49];
+        await File.WriteAllBytesAsync(sidecarPath, sidecarBytes);
+        string databaseHash = await HashAsync(fixture.BackupPath);
+        string manifestHash = await HashAsync(
+            DatabaseBackupService.GetManifestPath(fixture.BackupPath));
+
+        DatabaseBackupValidationResult validation = await fixture.Validator
+            .ValidateAsync(fixture.BackupPath);
+        DatabaseRestoreResult restored = await fixture.RestoreService.RestoreAsync(
+            fixture.TargetPath,
+            fixture.BackupPath,
+            new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
+
+        Assert.Equal(DatabaseBackupValidationStatus.IncompleteBackupPackage, validation.Status);
+        Assert.Equal(DatabaseRestoreOutcome.Rejected, restored.Outcome);
+        Assert.Equal(databaseHash, await HashAsync(fixture.BackupPath));
+        Assert.Equal(manifestHash, await HashAsync(
+            DatabaseBackupService.GetManifestPath(fixture.BackupPath)));
+        Assert.Equal(sidecarBytes, await File.ReadAllBytesAsync(sidecarPath));
+        Assert.Equal("RESTORE-ORIGINAL", await fixture.ReadPatientNumberAsync());
+    }
+
+    [Fact]
+    public async Task RestoreAsync_PendingFinalizationPackageIsRejectedAndPreserved()
+    {
+        await using var fixture = await RestoreFixture.CreateAsync();
+        string markerPath = DatabaseBackupService.GetPendingFinalizationPath(fixture.BackupPath);
+        byte[] marker = System.Text.Encoding.UTF8.GetBytes("synthetic interrupted finalization");
+        await File.WriteAllBytesAsync(markerPath, marker);
+        string backupHash = await HashAsync(fixture.BackupPath);
+        string manifestHash = await HashAsync(DatabaseBackupService.GetManifestPath(fixture.BackupPath));
+
+        DatabaseBackupValidationResult validation = await fixture.Validator
+            .ValidateAsync(fixture.BackupPath);
+        DatabaseRestoreResult restored = await fixture.RestoreService.RestoreAsync(
+            fixture.TargetPath,
+            fixture.BackupPath,
+            new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
+
+        Assert.Equal(DatabaseBackupValidationStatus.IncompleteBackupPackage, validation.Status);
+        Assert.Equal(DatabaseRestoreOutcome.Rejected, restored.Outcome);
+        Assert.Equal(backupHash, await HashAsync(fixture.BackupPath));
+        Assert.Equal(manifestHash, await HashAsync(DatabaseBackupService.GetManifestPath(fixture.BackupPath)));
+        Assert.Equal(marker, await File.ReadAllBytesAsync(markerPath));
+        Assert.Equal("RESTORE-ORIGINAL", await fixture.ReadPatientNumberAsync());
+    }
+
+    [Fact]
     public async Task RecoverAtStartup_NoJournalAllowsUnchangedDatabase()
     {
         await using var fixture = await RestoreFixture.CreateAsync();
@@ -495,6 +600,7 @@ public sealed class DatabaseRestoreServiceTests
         Assert.Equal(DatabaseRestoreState.Completed, recovery.State);
         Assert.Equal("RESTORE-CANDIDATE", await fixture.ReadPatientNumberAsync());
         Assert.True(File.Exists(recovery.SafetyBackupPath));
+        Assert.True(File.Exists(recovery.RecoveryJournalPath));
         Assert.False(fixture.Coordinator.GetDiagnostics().MaintenanceRequested);
     }
 

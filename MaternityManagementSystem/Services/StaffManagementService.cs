@@ -31,7 +31,7 @@ public sealed class StaffManagementService
 
     public async Task<IReadOnlyList<StaffDisplayModel>> GetAllStaffAsync()
     {
-        await _authorizationService.EnsureAdminAsync();
+        await _authorizationService.EnsureCanManageStaffAccountsAsync();
 
         List<Staff> staffMembers =
             await _staffRepository.GetAllAsync();
@@ -50,7 +50,7 @@ public sealed class StaffManagementService
 
     public async Task<bool> IsUsernameAvailableAsync(string username)
     {
-        await _authorizationService.EnsureAdminAsync();
+        await _authorizationService.EnsureCanManageStaffAccountsAsync();
 
         if (string.IsNullOrWhiteSpace(username))
         {
@@ -69,7 +69,7 @@ public sealed class StaffManagementService
         string password,
         string role)
     {
-        await _authorizationService.EnsureAdminAsync();
+        await _authorizationService.EnsureCanManageStaffAccountsAsync();
 
         username = username?.Trim() ?? string.Empty;
 
@@ -101,19 +101,24 @@ public sealed class StaffManagementService
                 "Password is too long.");
         }
 
-        if (!StaffRoles.IsValid(role))
+        if (!StaffRoles.IsValid(role) ||
+            string.Equals(role, StaffRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase))
         {
             throw new ArgumentException(
-                "Please select a valid staff role.");
+                "Super Admin accounts cannot be created through Staff Management.");
         }
 
-        string normalizedRole =
-            string.Equals(
-                role,
-                StaffRoles.Admin,
-                StringComparison.OrdinalIgnoreCase)
-                ? StaffRoles.Admin
-                : StaffRoles.Staff;
+        if (string.Equals(role, StaffRoles.Admin, StringComparison.OrdinalIgnoreCase))
+        {
+            await _authorizationService.EnsureCanManageAdminAccountsAsync();
+        }
+
+        string normalizedRole = string.Equals(
+            role,
+            StaffRoles.Admin,
+            StringComparison.OrdinalIgnoreCase)
+            ? StaffRoles.Admin
+            : StaffRoles.Staff;
 
         if (await _staffRepository.UsernameExistsAsync(
             normalizedUsername))
@@ -146,7 +151,8 @@ public sealed class StaffManagementService
 
         await _staffRepository.AddWithAuditAsync(
             staff,
-            auditLog);
+            auditLog,
+            currentUser);
     }
 
     public async Task UpdateStaffAsync(
@@ -154,7 +160,7 @@ public sealed class StaffManagementService
         string username,
         string role)
     {
-        await _authorizationService.EnsureAdminAsync();
+        await _authorizationService.EnsureCanManageStaffAccountsAsync();
 
         username = username?.Trim() ?? string.Empty;
 
@@ -179,10 +185,16 @@ public sealed class StaffManagementService
         string normalizedUsername =
             UsernameNormalizer.Normalize(username);
 
-        if (!StaffRoles.IsValid(role))
+        if (!StaffRoles.IsValid(role) ||
+            string.Equals(role, StaffRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase))
         {
             throw new ArgumentException(
-                "Please select a valid staff role.");
+                "Super Admin privileges cannot be assigned through Staff Management.");
+        }
+
+        if (string.Equals(role, StaffRoles.Admin, StringComparison.OrdinalIgnoreCase))
+        {
+            await _authorizationService.EnsureCanManageAdminAccountsAsync();
         }
 
         string normalizedRole =
@@ -200,6 +212,17 @@ public sealed class StaffManagementService
         {
             throw new InvalidOperationException(
                 "Staff account was not found.");
+        }
+
+        if (string.Equals(existingStaff.Role, StaffRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "The Super Admin account cannot be modified through Staff Management.");
+        }
+
+        if (string.Equals(existingStaff.Role, StaffRoles.Admin, StringComparison.OrdinalIgnoreCase))
+        {
+            await _authorizationService.EnsureCanManageAdminAccountsAsync();
         }
 
         UserSession currentUser = _sessionService.CurrentUser!;
@@ -243,7 +266,8 @@ public sealed class StaffManagementService
             staffId,
             username,
             normalizedRole,
-            auditLog);
+            auditLog,
+            currentUser);
 
         if (!updated)
         {
@@ -256,7 +280,7 @@ public sealed class StaffManagementService
         int staffId,
         bool isActive)
     {
-        await _authorizationService.EnsureAdminAsync();
+        await _authorizationService.EnsureCanManageStaffAccountsAsync();
 
         if (staffId <= 0)
         {
@@ -271,6 +295,17 @@ public sealed class StaffManagementService
         {
             throw new InvalidOperationException(
                 "Staff account was not found.");
+        }
+
+        if (string.Equals(staff.Role, StaffRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "The Super Admin account cannot be modified through Staff Management.");
+        }
+
+        if (string.Equals(staff.Role, StaffRoles.Admin, StringComparison.OrdinalIgnoreCase))
+        {
+            await _authorizationService.EnsureCanManageAdminAccountsAsync();
         }
 
         if (staff.IsActive == isActive)
@@ -289,20 +324,6 @@ public sealed class StaffManagementService
                 "You cannot deactivate your own account.");
         }
 
-        if (!isActive && staff.Role == StaffRoles.Admin)
-        {
-            int activeAdminCount = (await _staffRepository.GetAllAsync())
-                .Count(member =>
-                    member.IsActive &&
-                    member.Role == StaffRoles.Admin);
-
-            if (activeAdminCount <= 1)
-            {
-                throw new InvalidOperationException(
-                    "You cannot deactivate the last active administrator.");
-            }
-        }
-
         AuditLog auditLog = new()
         {
             StaffId = currentUser.StaffId,
@@ -316,7 +337,8 @@ public sealed class StaffManagementService
         bool updated = await _staffRepository.UpdateStatusWithAuditAsync(
             staffId,
             isActive,
-            auditLog);
+            auditLog,
+            currentUser);
 
         if (!updated)
         {
@@ -329,7 +351,7 @@ public sealed class StaffManagementService
         int staffId,
         string newPassword)
     {
-        await _authorizationService.EnsureAdminAsync();
+        await _authorizationService.EnsureCanManageStaffAccountsAsync();
 
         if (staffId <= 0)
         {
@@ -359,6 +381,17 @@ public sealed class StaffManagementService
                 "Staff account was not found.");
         }
 
+        if (string.Equals(staff.Role, StaffRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "The Super Admin password cannot be reset through Staff Management.");
+        }
+
+        if (string.Equals(staff.Role, StaffRoles.Admin, StringComparison.OrdinalIgnoreCase))
+        {
+            await _authorizationService.EnsureCanManageAdminAccountsAsync();
+        }
+
         UserSession currentUser = _sessionService.CurrentUser!;
 
         if (staff.Id == currentUser.StaffId)
@@ -383,7 +416,8 @@ public sealed class StaffManagementService
         bool updated = await _staffRepository.ResetPasswordWithAuditAsync(
             staffId,
             passwordHash,
-            auditLog);
+            auditLog,
+            currentUser);
 
         if (!updated)
         {

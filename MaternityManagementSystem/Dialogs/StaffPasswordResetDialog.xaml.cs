@@ -42,10 +42,10 @@ public partial class StaffPasswordResetDialog : Window
             return;
         }
 
-        if (newPassword.Length < 8)
+        if (newPassword.Length < 12)
         {
             ShowValidation(
-                "Password must contain at least 8 characters.");
+                "Password must contain at least 12 characters.");
 
             NewPasswordBox.Focus();
             return;

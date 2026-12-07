@@ -69,23 +69,23 @@ public partial class DashboardWindow : Window
 
         UserInfoText.Text = $"{user.Username} · {user.Role}";
 
-        StaffManagementButton.Visibility = user.IsAdmin
+        StaffManagementButton.Visibility = user.IsAdministrator
             ? Visibility.Visible
             : Visibility.Collapsed;
 
-        AuditLogManagementButton.Visibility = user.IsAdmin
+        AuditLogManagementButton.Visibility = user.IsAdministrator
             ? Visibility.Visible
             : Visibility.Collapsed;
 
-        SmsReminderMonitoringButton.Visibility = user.IsAdmin
+        SmsReminderMonitoringButton.Visibility = user.IsAdministrator
             ? Visibility.Visible
             : Visibility.Collapsed;
 
-        SystemSettingsButton.Visibility = user.IsAdmin
+        SystemSettingsButton.Visibility = user.IsAdministrator
             ? Visibility.Visible
             : Visibility.Collapsed;
 
-        HardwareDiagnosticsButton.Visibility = user.IsAdmin
+        HardwareDiagnosticsButton.Visibility = user.IsAdministrator
             ? Visibility.Visible
             : Visibility.Collapsed;
 
@@ -637,7 +637,8 @@ public partial class DashboardWindow : Window
 
         var viewModel = new StaffManagementViewModel(
             staffManagementService,
-            app.RegionalSettings);
+            app.RegionalSettings,
+            authorizationService);
 
         var view = new StaffManagementView
         {
@@ -749,7 +750,7 @@ public partial class DashboardWindow : Window
 
     public void ShowSmsReminderMonitoring()
     {
-        if (_sessionService.CurrentUser?.IsAdmin != true)
+        if (_sessionService.CurrentUser?.IsAdministrator != true)
         {
             return;
         }
@@ -820,7 +821,7 @@ public partial class DashboardWindow : Window
 
     public void ShowHardwareDiagnostics()
     {
-        if (_sessionService.CurrentUser?.IsAdmin != true)
+        if (_sessionService.CurrentUser?.IsAdministrator != true)
         {
             return;
         }

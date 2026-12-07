@@ -17,13 +17,20 @@ public partial class StaffEditDialog : Window
         (RoleComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString()
         ?? string.Empty;
 
-    public StaffEditDialog(StaffDisplayModel staff)
+    public StaffEditDialog(
+        StaffDisplayModel staff,
+        bool canManageAdminAccounts = false)
     {
         ArgumentNullException.ThrowIfNull(staff);
 
         InitializeComponent();
 
         _originalStaff = staff;
+
+        if (!canManageAdminAccounts)
+        {
+            RoleComboBox.Items.Remove(AdminRoleItem);
+        }
 
         LoadStaffDetails();
 

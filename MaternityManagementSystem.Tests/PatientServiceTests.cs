@@ -83,6 +83,49 @@ public class PatientServiceTests
             CreateValidPatient());
     }
 
+    [Theory]
+    [InlineData("Male")]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task RegisterPatientAsync_AlwaysAssignsFemaleSex(string? submittedSex)
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateAuthenticatedServiceAsync(testDatabase);
+        Patient candidate = CreateValidPatient();
+        candidate.Sex = submittedSex;
+
+        Patient registered = await service.RegisterPatientAsync(candidate);
+
+        Assert.Equal("Female", registered.Sex);
+        await using var verify = await testDatabase.Factory.CreateDbContextAsync();
+        Patient saved = await verify.Patients.SingleAsync(patient => patient.Id == registered.Id);
+        Assert.Equal("Female", saved.Sex);
+    }
+
+    [Fact]
+    public async Task RegisterPatientAsync_LeavesExistingPatientRecordsUntouched()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        Patient existing = CreateValidPatient();
+        existing.PatientNumber = "PT-EXISTING-MALE";
+        existing.Sex = "Male";
+        await using (var seed = await testDatabase.Factory.CreateDbContextAsync())
+        {
+            seed.Patients.Add(existing);
+            await seed.SaveChangesAsync();
+        }
+
+        var service = await CreateAuthenticatedServiceAsync(testDatabase);
+        Patient created = await service.RegisterPatientAsync(CreateValidPatient());
+
+        await using var verify = await testDatabase.Factory.CreateDbContextAsync();
+        Patient stillExisting = await verify.Patients.SingleAsync(patient => patient.Id == existing.Id);
+        Assert.Equal("PT-EXISTING-MALE", stillExisting.PatientNumber);
+        Assert.Equal("Male", stillExisting.Sex);
+        Assert.Equal(2, await verify.Patients.CountAsync());
+        Assert.Equal("Female", created.Sex);
+    }
+
     [Fact]
     public async Task UpdatePatientAsync_WhenInformationChanges_SavesPatientAuditAndVersion()
     {

@@ -54,6 +54,10 @@ public class PatientService
         await _authorizationService.EnsureAuthenticatedAsync();
         ArgumentNullException.ThrowIfNull(patient);
 
+        // The maternity patient registration workflow only creates female patients.
+        // Keep this invariant in the service so callers cannot override the form default.
+        patient.Sex = "Female";
+
         ValidatePatient(patient);
 
         patient.PatientNumber =

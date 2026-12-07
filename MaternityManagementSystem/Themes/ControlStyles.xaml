@@ -2,7 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:system="clr-namespace:System;assembly=mscorlib"
                     xmlns:converters="clr-namespace:MaterialDesignThemes.Wpf.Converters;assembly=MaterialDesignThemes.Wpf"
-                    xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes">
+                    xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+                    xmlns:behaviors="clr-namespace:MaternityManagementSystem.Behaviors">
     <!-- Shared sizing and typography tokens for the existing Goldi styles. -->
     <FontFamily x:Key="GoldiFontFamily">Segoe UI</FontFamily>
     <Thickness x:Key="GoldiPageContentMargin">24</Thickness>
@@ -566,6 +567,7 @@
 
     <Style TargetType="ComboBox">
         <Setter Property="Template" Value="{StaticResource GoldiComboBoxTemplate}" />
+        <Setter Property="behaviors:ComboBoxClickBehavior.OpenDropDownOnFieldClick" Value="True" />
         <Setter Property="Background" Value="{DynamicResource InputBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
         <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
@@ -761,6 +763,7 @@
 
     <Style TargetType="DatePicker">
         <Setter Property="Template" Value="{StaticResource GoldiDatePickerTemplate}" />
+        <Setter Property="behaviors:DatePickerClickBehavior.OpenCalendarOnFieldClick" Value="True" />
         <Setter Property="Background" Value="{DynamicResource InputBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
         <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />

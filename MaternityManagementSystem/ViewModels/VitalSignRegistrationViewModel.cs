@@ -12,6 +12,10 @@ public partial class VitalSignRegistrationViewModel : ObservableObject
 {
     private readonly VitalSignService _vitalSignService;
     private readonly int _prenatalVisitId;
+    private string? _simulatedSystolicInput;
+    private string? _simulatedDiastolicInput;
+    private bool _systolicBloodPressureIsSimulated;
+    private bool _diastolicBloodPressureIsSimulated;
     private bool HasIncompleteBloodPressure =>
     string.IsNullOrWhiteSpace(SystolicBloodPressureInput) !=
     string.IsNullOrWhiteSpace(DiastolicBloodPressureInput);
@@ -71,6 +75,18 @@ public partial class VitalSignRegistrationViewModel : ObservableObject
     [ObservableProperty]
     private bool isBusy;
 
+    [ObservableProperty]
+    private bool isHeartRateReadOnly;
+
+    [ObservableProperty]
+    private bool isOxygenSaturationReadOnly;
+
+    [ObservableProperty]
+    private bool isTemperatureReadOnly;
+
+    [ObservableProperty]
+    private bool areBloodPressureFieldsReadOnly;
+
     // Determine whether any input contains invalid numeric data.
     private bool HasInvalidInput =>
         !IsValidIntegerInput(SystolicBloodPressureInput) ||
@@ -101,14 +117,24 @@ public partial class VitalSignRegistrationViewModel : ObservableObject
 
     public bool HasHeartRate => !string.IsNullOrWhiteSpace(HeartRateInput);
     public bool HasOxygenSaturation => !string.IsNullOrWhiteSpace(OxygenSaturationInput);
+    public bool BloodPressureIsSimulated =>
+        _systolicBloodPressureIsSimulated || _diastolicBloodPressureIsSimulated;
 
     partial void OnSystolicBloodPressureInputChanged(string value)
     {
+        if (_systolicBloodPressureIsSimulated &&
+            !MatchesSimulatedInput(value, _simulatedSystolicInput))
+            _systolicBloodPressureIsSimulated = false;
+        OnPropertyChanged(nameof(BloodPressureIsSimulated));
         RefreshCanSave();
     }
 
     partial void OnDiastolicBloodPressureInputChanged(string value)
     {
+        if (_diastolicBloodPressureIsSimulated &&
+            !MatchesSimulatedInput(value, _simulatedDiastolicInput))
+            _diastolicBloodPressureIsSimulated = false;
+        OnPropertyChanged(nameof(BloodPressureIsSimulated));
         RefreshCanSave();
     }
 
@@ -128,12 +154,41 @@ public partial class VitalSignRegistrationViewModel : ObservableObject
     }
 
     public void TransferDeviceReadings(int? heartRate, decimal? oxygenSaturation,
-        bool replaceHeartRate, bool replaceOxygenSaturation)
+        bool replaceHeartRate, bool replaceOxygenSaturation,
+        decimal? temperatureCelsius = null,
+        int? systolicBloodPressure = null,
+        int? diastolicBloodPressure = null,
+        bool bloodPressureIsSimulated = false)
     {
+        if (heartRate.HasValue && (replaceHeartRate || !HasHeartRate))
+            IsHeartRateReadOnly = true;
+        if (oxygenSaturation.HasValue && (replaceOxygenSaturation || !HasOxygenSaturation))
+            IsOxygenSaturationReadOnly = true;
         if (heartRate.HasValue && (replaceHeartRate || !HasHeartRate))
             HeartRateInput = heartRate.Value.ToString(CultureInfo.CurrentCulture);
         if (oxygenSaturation.HasValue && (replaceOxygenSaturation || !HasOxygenSaturation))
             OxygenSaturationInput = oxygenSaturation.Value.ToString(CultureInfo.CurrentCulture);
+        if (temperatureCelsius.HasValue)
+        {
+            TemperatureCelsiusInput = temperatureCelsius.Value.ToString(CultureInfo.CurrentCulture);
+            IsTemperatureReadOnly = true;
+        }
+
+        if (systolicBloodPressure.HasValue && diastolicBloodPressure.HasValue)
+        {
+            AreBloodPressureFieldsReadOnly = true;
+            _simulatedSystolicInput = bloodPressureIsSimulated
+                ? systolicBloodPressure.Value.ToString(CultureInfo.CurrentCulture)
+                : null;
+            _simulatedDiastolicInput = bloodPressureIsSimulated
+                ? diastolicBloodPressure.Value.ToString(CultureInfo.CurrentCulture)
+                : null;
+            _systolicBloodPressureIsSimulated = bloodPressureIsSimulated;
+            _diastolicBloodPressureIsSimulated = bloodPressureIsSimulated;
+            SystolicBloodPressureInput = systolicBloodPressure.Value.ToString(CultureInfo.CurrentCulture);
+            DiastolicBloodPressureInput = diastolicBloodPressure.Value.ToString(CultureInfo.CurrentCulture);
+            OnPropertyChanged(nameof(BloodPressureIsSimulated));
+        }
     }
 
     // Refresh CanSave whenever an input changes.
@@ -204,6 +259,12 @@ public partial class VitalSignRegistrationViewModel : ObservableObject
                 : null;
     }
 
+    private static bool MatchesSimulatedInput(string value, string? simulatedValue) =>
+        simulatedValue is not null &&
+        int.TryParse(value, NumberStyles.Integer, CultureInfo.CurrentCulture, out int parsedValue) &&
+        int.TryParse(simulatedValue, NumberStyles.Integer, CultureInfo.CurrentCulture, out int expectedValue) &&
+        parsedValue == expectedValue;
+
     public async Task SaveAsync()
     {
         if (IsBusy || !CanSave)
@@ -248,7 +309,8 @@ public partial class VitalSignRegistrationViewModel : ObservableObject
 
                 Notes = string.IsNullOrWhiteSpace(Notes)
                     ? null
-                    : Notes.Trim()
+                    : Notes.Trim(),
+                IsSimulatedBloodPressure = BloodPressureIsSimulated
             };
 
             await _vitalSignService.CreateVitalSignAsync(vitalSign);

@@ -24,6 +24,7 @@ public sealed class DatabaseBackupService
 
     private readonly AuthorizationService _authorizationService;
     private readonly IDbContextFactory<ClinicDbContext>? _contextFactory;
+    private readonly Action<BackupFinalizationStage>? _finalizationFaultInjector;
     private readonly SemaphoreSlim _backupGate = new(1, 1);
 
     public DatabaseBackupService(
@@ -35,11 +36,20 @@ public sealed class DatabaseBackupService
     public DatabaseBackupService(
         AuthorizationService authorizationService,
         IDbContextFactory<ClinicDbContext>? contextFactory)
+        : this(authorizationService, contextFactory, null)
+    {
+    }
+
+    internal DatabaseBackupService(
+        AuthorizationService authorizationService,
+        IDbContextFactory<ClinicDbContext>? contextFactory,
+        Action<BackupFinalizationStage>? finalizationFaultInjector)
     {
         ArgumentNullException.ThrowIfNull(authorizationService);
 
         _authorizationService = authorizationService;
         _contextFactory = contextFactory;
+        _finalizationFaultInjector = finalizationFaultInjector;
     }
 
     public async Task<string> CreateBackupAsync(
@@ -76,6 +86,7 @@ public sealed class DatabaseBackupService
                 throw new DatabaseBackupAuditException(
                     artifact.BackupPath,
                     artifact.ManifestCreated,
+                    artifact.PendingMarkerPath,
                     exception);
             }
 
@@ -83,7 +94,10 @@ public sealed class DatabaseBackupService
             {
                 throw new DatabaseBackupMetadataException(
                     artifact.BackupPath,
-                    artifact.ManifestError);
+                    artifact.ManifestError)
+                {
+                    PendingMarkerPath = artifact.PendingMarkerPath
+                };
             }
 
             return artifact.BackupPath;
@@ -100,12 +114,21 @@ public sealed class DatabaseBackupService
         return Path.GetFullPath(backupPath) + ".manifest.json";
     }
 
+    public static string GetPendingFinalizationPath(string backupPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(backupPath);
+        return Path.GetFullPath(backupPath) + ".pending";
+    }
+
     private BackupArtifactResult CreateBackupFiles(
         string destinationDirectory,
         CancellationToken cancellationToken)
     {
         string? temporaryBackupPath = null;
         string? temporaryManifestPath = null;
+        string? finalBackupPath = null;
+        string? pendingMarkerPath = null;
+        bool pendingMarkerCreated = false;
 
         try
         {
@@ -127,10 +150,11 @@ public sealed class DatabaseBackupService
 
             string backupId = Guid.NewGuid().ToString("N");
             string fileName = $"Goldi_Backup_{timestamp}_{backupId}.db";
-            string finalBackupPath = Path.Combine(
+            finalBackupPath = Path.Combine(
                 fullDestinationDirectory,
                 fileName);
             string finalManifestPath = GetManifestPath(finalBackupPath);
+            pendingMarkerPath = GetPendingFinalizationPath(finalBackupPath);
 
             temporaryBackupPath = Path.Combine(
                 fullDestinationDirectory,
@@ -190,17 +214,31 @@ public sealed class DatabaseBackupService
             }
 
             cancellationToken.ThrowIfCancellationRequested();
+            // If marker creation is interrupted after creating the file, retain
+            // all associated artifacts for deterministic inspection.
+            pendingMarkerCreated = true;
+            WritePendingFinalizationMarker(
+                pendingMarkerPath,
+                fileName,
+                Path.GetFileName(finalManifestPath),
+                Path.GetFileName(temporaryBackupPath),
+                Path.GetFileName(temporaryManifestPath),
+                createdAtUtc);
+            _finalizationFaultInjector?.Invoke(
+                BackupFinalizationStage.AfterPendingMarkerCreated);
+
             bool manifestCreated = false;
             Exception? manifestError = null;
-
             try
             {
+                _finalizationFaultInjector?.Invoke(
+                    BackupFinalizationStage.BeforeManifestTemporaryWrite);
                 string manifestJson = JsonSerializer.Serialize(
                     manifest,
                     ManifestJsonOptions);
-                File.WriteAllText(temporaryManifestPath, manifestJson);
+                WriteDurableNewFile(temporaryManifestPath, manifestJson);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 manifestError = exception;
                 TryDeleteTemporaryFile(temporaryManifestPath);
@@ -210,40 +248,109 @@ public sealed class DatabaseBackupService
             cancellationToken.ThrowIfCancellationRequested();
             File.Move(temporaryBackupPath, finalBackupPath);
             temporaryBackupPath = null;
+            _finalizationFaultInjector?.Invoke(
+                BackupFinalizationStage.AfterDatabaseFinalized);
 
             if (temporaryManifestPath is not null)
             {
                 try
                 {
+                    _finalizationFaultInjector?.Invoke(
+                        BackupFinalizationStage.BeforeManifestFinalization);
                     File.Move(temporaryManifestPath, finalManifestPath);
                     temporaryManifestPath = null;
                     manifestCreated = true;
                 }
-                catch (Exception exception)
+                catch (Exception exception) when (exception is not OperationCanceledException)
                 {
                     manifestError = exception;
                 }
+            }
+
+            if (manifestCreated)
+            {
+                _finalizationFaultInjector?.Invoke(
+                    BackupFinalizationStage.AfterManifestFinalized);
+                _finalizationFaultInjector?.Invoke(
+                    BackupFinalizationStage.BeforePendingMarkerRemoval);
+                File.Delete(pendingMarkerPath);
+                pendingMarkerCreated = false;
             }
 
             return new BackupArtifactResult(
                 finalBackupPath,
                 manifestCreated,
                 manifestError,
-                createdAtUtc);
+                createdAtUtc,
+                manifestCreated ? null : pendingMarkerPath);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (!pendingMarkerCreated)
         {
             throw;
         }
         catch (Exception exception)
         {
+            if (pendingMarkerCreated && finalBackupPath is not null && pendingMarkerPath is not null)
+            {
+                throw new DatabaseBackupFinalizationException(
+                    finalBackupPath,
+                    pendingMarkerPath,
+                    exception);
+            }
+
             throw new IOException(BackupFailureMessage, exception);
         }
         finally
         {
-            TryDeleteTemporaryFile(temporaryBackupPath);
-            TryDeleteTemporaryFile(temporaryManifestPath);
+            if (!pendingMarkerCreated)
+            {
+                TryDeleteTemporaryFile(temporaryBackupPath);
+                TryDeleteTemporaryFile(temporaryManifestPath);
+            }
         }
+    }
+
+    private static void WritePendingFinalizationMarker(
+        string path,
+        string databaseFileName,
+        string manifestFileName,
+        string temporaryDatabaseFileName,
+        string temporaryManifestFileName,
+        DateTime createdAtUtc)
+    {
+        byte[] marker = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            FormatVersion = 1,
+            Protocol = "GoldiBackupPackageFinalization",
+            DatabaseFileName = databaseFileName,
+            ManifestFileName = manifestFileName,
+            TemporaryDatabaseFileName = temporaryDatabaseFileName,
+            TemporaryManifestFileName = temporaryManifestFileName,
+            CreatedAtUtc = createdAtUtc
+        }, ManifestJsonOptions);
+        using var stream = new FileStream(
+            path,
+            FileMode.CreateNew,
+            FileAccess.Write,
+            FileShare.None,
+            4096,
+            FileOptions.WriteThrough);
+        stream.Write(marker);
+        stream.Flush(flushToDisk: true);
+    }
+
+    private static void WriteDurableNewFile(string path, string contents)
+    {
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(contents);
+        using var stream = new FileStream(
+            path,
+            FileMode.CreateNew,
+            FileAccess.Write,
+            FileShare.None,
+            4096,
+            FileOptions.WriteThrough);
+        stream.Write(bytes);
+        stream.Flush(flushToDisk: true);
     }
 
     private async Task WriteBackupAuditAsync(
@@ -263,7 +370,7 @@ public sealed class DatabaseBackupService
             EntityType = "DatabaseBackup",
             Details = artifact.ManifestCreated
                 ? $"Created database backup '{Path.GetFileName(artifact.BackupPath)}'. Outcome: Success."
-                : $"Created database backup '{Path.GetFileName(artifact.BackupPath)}'. Outcome: SuccessWithMetadataWarning.",
+                : $"Created database file '{Path.GetFileName(artifact.BackupPath)}', but package finalization is pending. Preserve marker '{Path.GetFileName(artifact.PendingMarkerPath)}'.",
             OccurredAtUtc = DateTime.UtcNow
         });
 
@@ -400,11 +507,22 @@ public sealed class DatabaseBackupService
         string BackupPath,
         bool ManifestCreated,
         Exception? ManifestError,
-        DateTime CreatedAtUtc);
+        DateTime CreatedAtUtc,
+        string? PendingMarkerPath);
 
     private sealed record MigrationHistoryState(
         bool IsAvailable,
         IReadOnlyList<DatabaseMigrationInfo> Migrations);
+}
+
+internal enum BackupFinalizationStage
+{
+    AfterPendingMarkerCreated,
+    BeforeManifestTemporaryWrite,
+    AfterDatabaseFinalized,
+    BeforeManifestFinalization,
+    AfterManifestFinalized,
+    BeforePendingMarkerRemoval
 }
 
 public sealed class DatabaseBackupInProgressException : InvalidOperationException
@@ -426,6 +544,27 @@ public sealed class DatabaseBackupMetadataException : IOException
     }
 
     public string BackupPath { get; }
+
+    public string? PendingMarkerPath { get; init; }
+}
+
+public sealed class DatabaseBackupFinalizationException : IOException
+{
+    public DatabaseBackupFinalizationException(
+        string backupPath,
+        string pendingMarkerPath,
+        Exception innerException)
+        : base(
+            "Backup finalization was interrupted. Preserve the pending marker and every named temporary or final artifact for review.",
+            innerException)
+    {
+        BackupPath = backupPath;
+        PendingMarkerPath = pendingMarkerPath;
+    }
+
+    public string BackupPath { get; }
+
+    public string PendingMarkerPath { get; }
 }
 
 public sealed class DatabaseBackupAuditException : IOException
@@ -433,14 +572,18 @@ public sealed class DatabaseBackupAuditException : IOException
     public DatabaseBackupAuditException(
         string backupPath,
         bool manifestCreated,
+        string? pendingMarkerPath,
         Exception innerException)
         : base("The database backup was created, but its audit entry could not be saved.", innerException)
     {
         BackupPath = backupPath;
         ManifestCreated = manifestCreated;
+        PendingMarkerPath = pendingMarkerPath;
     }
 
     public string BackupPath { get; }
 
     public bool ManifestCreated { get; }
+
+    public string? PendingMarkerPath { get; }
 }

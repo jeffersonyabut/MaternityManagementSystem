@@ -96,9 +96,9 @@ public sealed class AdminSetupWizardViewModelTests
             "long-enough-password");
 
         Assert.Equal(3, viewModel.CurrentStepIndex);
-        Assert.Equal("admin", viewModel.ReviewAdministratorUsername);
-        Assert.Equal("Create Administrator", viewModel.NextActionText);
-        Assert.DoesNotContain("Password", viewModel.ReviewAdministratorUsername);
+        Assert.Equal("admin", viewModel.ReviewSuperAdminUsername);
+        Assert.Equal("Create Super Admin", viewModel.NextActionText);
+        Assert.DoesNotContain("Password", viewModel.ReviewSuperAdminUsername);
         Assert.DoesNotContain(
             viewModel.GetType().GetProperties().Select(property => property.Name),
             name => name.Contains("Password", StringComparison.OrdinalIgnoreCase) ||
@@ -118,11 +118,11 @@ public sealed class AdminSetupWizardViewModelTests
         await viewModel.NextCommand.ExecuteAsync(null);
 
         await viewModel.NextAsync("admin", "", "");
-        Assert.Contains("enter an administrator password", viewModel.StatusMessage);
+        Assert.Contains("enter the Super Admin password", viewModel.StatusMessage);
         Assert.Equal(2, viewModel.CurrentStepIndex);
 
         await viewModel.NextAsync("admin", "long-enough-password", "");
-        Assert.Contains("confirm the administrator password", viewModel.StatusMessage);
+        Assert.Contains("confirm the Super Admin password", viewModel.StatusMessage);
         Assert.Equal(2, viewModel.CurrentStepIndex);
     }
 
@@ -154,7 +154,7 @@ public sealed class AdminSetupWizardViewModelTests
         await using (var db = await database.Factory.CreateDbContextAsync())
         {
             Staff admin = await db.StaffMembers.SingleAsync();
-            Assert.Equal(StaffRoles.Admin, admin.Role);
+            Assert.Equal(StaffRoles.SuperAdmin, admin.Role);
             Assert.True(admin.IsActive);
             Assert.True(PasswordHasher.VerifyPassword(
                 "long-enough-password",
@@ -227,7 +227,7 @@ public sealed class AdminSetupWizardViewModelTests
         await using var database = await TestDatabase.CreateAsync();
         var service = CreateService(database);
         FirstAdminSetupReservation reservation = await Acquire(service);
-        await new StaffRepository(database.Factory).AddAsync(new Staff
+        await TestStaffSeeder.AddAsync(database.Factory, new Staff
         {
             Username = "alreadycreated",
             PasswordHash = "test-hash",

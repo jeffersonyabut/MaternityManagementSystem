@@ -47,6 +47,47 @@ public class VitalSignRepositoryTests
     }
 
     [Fact]
+    public async Task AddAsync_ExcludesBloodPressureMarkedAsSimulatedAtPersistenceBoundary()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        int prenatalVisitId = await CreatePrenatalVisitAsync(testDatabase);
+        var repository = new VitalSignRepository(testDatabase.Factory);
+        VitalSign vitalSign = CreateValidVitalSign(prenatalVisitId);
+        vitalSign.IsSimulatedBloodPressure = true;
+
+        VitalSign saved = await repository.AddAsync(vitalSign, CreateAuditLog("Created"));
+
+        Assert.Null(saved.SystolicBloodPressure);
+        Assert.Null(saved.DiastolicBloodPressure);
+        VitalSign? reloaded = await repository.GetByIdAsync(saved.Id);
+        Assert.NotNull(reloaded);
+        Assert.Null(reloaded.SystolicBloodPressure);
+        Assert.Null(reloaded.DiastolicBloodPressure);
+        Assert.Equal(80, reloaded.HeartRate);
+    }
+
+    [Fact]
+    public async Task ClinicDbContext_ExcludesSimulatedBloodPressureFromDirectSaves()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        int prenatalVisitId = await CreatePrenatalVisitAsync(testDatabase);
+        VitalSign vitalSign = CreateValidVitalSign(prenatalVisitId);
+        vitalSign.IsSimulatedBloodPressure = true;
+
+        await using (var dbContext = await testDatabase.Factory.CreateDbContextAsync())
+        {
+            dbContext.VitalSigns.Add(vitalSign);
+            await dbContext.SaveChangesAsync();
+        }
+
+        await using var verify = await testDatabase.Factory.CreateDbContextAsync();
+        VitalSign saved = await verify.VitalSigns.SingleAsync(item => item.Id == vitalSign.Id);
+        Assert.Null(saved.SystolicBloodPressure);
+        Assert.Null(saved.DiastolicBloodPressure);
+        Assert.Equal(80, saved.HeartRate);
+    }
+
+    [Fact]
     public async Task UpdateAsync_UpdatesVitalSignAndAuditLog()
     {
         await using var testDatabase = await TestDatabase.CreateAsync();
@@ -84,6 +125,26 @@ public class VitalSignRepositoryTests
 
         Assert.NotNull(savedAudit);
         Assert.Equal("test-nurse", savedAudit.Username);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ExcludesBloodPressureMarkedAsSimulatedAtPersistenceBoundary()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        int prenatalVisitId = await CreatePrenatalVisitAsync(testDatabase);
+        var repository = new VitalSignRepository(testDatabase.Factory);
+        VitalSign vitalSign = await repository.AddAsync(
+            CreateValidVitalSign(prenatalVisitId), CreateAuditLog("Created"));
+
+        vitalSign.IsSimulatedBloodPressure = true;
+        vitalSign.UpdatedAtUtc = DateTime.UtcNow;
+        await repository.UpdateAsync(vitalSign, CreateAuditLog("Updated"));
+
+        VitalSign? reloaded = await repository.GetByIdAsync(vitalSign.Id);
+        Assert.NotNull(reloaded);
+        Assert.Null(reloaded.SystolicBloodPressure);
+        Assert.Null(reloaded.DiastolicBloodPressure);
+        Assert.Equal(80, reloaded.HeartRate);
     }
 
     [Fact]

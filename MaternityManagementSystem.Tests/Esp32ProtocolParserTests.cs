@@ -16,9 +16,28 @@ public sealed class Esp32ProtocolParserTests
         var reading = Assert.IsType<DeviceReadingMessage>(result.Message);
         Assert.True(reading.HeartRateValid);
         Assert.Equal(78, reading.HeartRate);
+        Assert.Equal((ulong)17, reading.HrSampleSequence);
         Assert.True(reading.Spo2Valid);
         Assert.Equal(98, reading.Spo2);
         Assert.Null(result.Error);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("null", null)]
+    [InlineData("0", null)]
+    [InlineData("-1", null)]
+    [InlineData("\"17\"", null)]
+    [InlineData("18", 18UL)]
+    public void Parse_HeartRateSequenceIsOptionalAndInvalidValuesAreIgnored(string? sequence, ulong? expected)
+    {
+        string json = ReadingJson(hrSampleSequence: sequence);
+
+        var result = _parser.Parse(json);
+
+        var reading = Assert.IsType<DeviceReadingMessage>(result.Message);
+        Assert.Equal(expected, reading.HrSampleSequence);
+        Assert.Equal((ulong)4, reading.Sequence);
     }
 
     [Fact]
@@ -62,6 +81,35 @@ public sealed class Esp32ProtocolParserTests
         Assert.True(reading.TemperatureValid);
         Assert.Equal(36.5, reading.ObjectTempC);
         Assert.Equal(28.2, reading.AmbientTempC);
+    }
+
+    [Theory]
+    [InlineData("null", "28.2", "true")]
+    [InlineData(null, "28.2", "true")]
+    [InlineData("\"warm\"", "28.2", "true")]
+    [InlineData("1e999", "28.2", "true")]
+    [InlineData("500", "28.2", "true")]
+    [InlineData("36.5", "null", "true")]
+    [InlineData("36.5", null, "true")]
+    [InlineData("36.5", "28.2", null)]
+    [InlineData("36.5", "28.2", "\"yes\"")]
+    public void Parse_InvalidOrMissingTemperatureDoesNotRejectValidPulseOximeterReadings(
+        string? objectTempC, string? ambientTempC, string? temperatureValid)
+    {
+        var result = _parser.Parse(ReadingJson(
+            objectTempC: objectTempC,
+            ambientTempC: ambientTempC,
+            temperatureValid: temperatureValid));
+
+        var reading = Assert.IsType<DeviceReadingMessage>(result.Message);
+        Assert.True(reading.HeartRateValid);
+        Assert.Equal(78, reading.HeartRate);
+        Assert.True(reading.Spo2Valid);
+        Assert.Equal(98, reading.Spo2);
+        Assert.False(reading.TemperatureValid);
+        Assert.Null(reading.ObjectTempC);
+        Assert.Null(reading.AmbientTempC);
+        Assert.Null(result.Error);
     }
 
     [Fact]
@@ -204,17 +252,19 @@ public sealed class Esp32ProtocolParserTests
         string heartRateValid = "true",
         string spo2 = "98.0",
         string spo2Valid = "true",
-        string objectTempC = "36.5",
-        string ambientTempC = "28.2",
-        string temperatureValid = "true") =>
+        string? objectTempC = "36.5",
+        string? ambientTempC = "28.2",
+        string? temperatureValid = "true",
+        string? hrSampleSequence = "17") =>
         "{\"type\":\"reading\",\"deviceId\":\"D1\",\"sequence\":4," +
         "\"uptimeMs\":200,\"heartRate\":" + heartRate +
         ",\"heartRateValid\":" + heartRateValid +
+        (hrSampleSequence is null ? string.Empty : ",\"hr_sample_seq\":" + hrSampleSequence) +
         ",\"spo2\":" + spo2 +
         ",\"spo2Valid\":" + spo2Valid +
-        ",\"objectTempC\":" + objectTempC +
-        ",\"ambientTempC\":" + ambientTempC +
-        ",\"temperatureValid\":" + temperatureValid + "}";
+        (objectTempC is null ? string.Empty : ",\"objectTempC\":" + objectTempC) +
+        (ambientTempC is null ? string.Empty : ",\"ambientTempC\":" + ambientTempC) +
+        (temperatureValid is null ? string.Empty : ",\"temperatureValid\":" + temperatureValid) + "}";
 
     private static string PpgJson(
         string red = "[100,101,102]",

@@ -48,6 +48,7 @@
 
                             <TextBox Text="{Binding SystolicBloodPressureInput,
                                                     UpdateSourceTrigger=PropertyChanged}"
+                                     IsReadOnly="{Binding AreBloodPressureFieldsReadOnly}"
                                      Padding="10"/>
                         </StackPanel>
 
@@ -60,6 +61,7 @@
 
                             <TextBox Text="{Binding DiastolicBloodPressureInput,
                                                     UpdateSourceTrigger=PropertyChanged}"
+                                     IsReadOnly="{Binding AreBloodPressureFieldsReadOnly}"
                                      Padding="10"/>
                         </StackPanel>
                     </Grid>
@@ -80,6 +82,7 @@
 
                             <TextBox Text="{Binding HeartRateInput,
                                                     UpdateSourceTrigger=PropertyChanged}"
+                                     IsReadOnly="{Binding IsHeartRateReadOnly}"
                                      Padding="10"/>
                         </StackPanel>
 
@@ -92,6 +95,7 @@
 
                             <TextBox Text="{Binding OxygenSaturationInput,
                                                     UpdateSourceTrigger=PropertyChanged}"
+                                     IsReadOnly="{Binding IsOxygenSaturationReadOnly}"
                                      Padding="10"/>
                         </StackPanel>
                     </Grid>
@@ -112,6 +116,7 @@
 
                             <TextBox Text="{Binding TemperatureCelsiusInput,
                                                     UpdateSourceTrigger=PropertyChanged}"
+                                     IsReadOnly="{Binding IsTemperatureReadOnly}"
                                      Padding="10"/>
                         </StackPanel>
                     </Grid>

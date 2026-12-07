@@ -1,4 +1,4 @@
-﻿
+
 using Microsoft.EntityFrameworkCore;
 using MaternityManagementSystem.Models;
 using MaternityManagementSystem.Repositories;
@@ -20,7 +20,7 @@ public class StaffRepositoryTests
     }
 
     [Fact]
-    public async Task TryCreateFirstAdminAsync_WhenNoAccountsExist_CreatesActiveAdmin()
+    public async Task TryCreateFirstSuperAdminAsync_WhenNoAccountsExist_CreatesActiveSuperAdmin()
     {
         await using var testDatabase =
             await TestDatabase.CreateAsync();
@@ -33,13 +33,13 @@ public class StaffRepositoryTests
         var reservation = Assert.IsType<FirstAdminSetupReservation>(
             reservationResult.Reservation);
 
-        var admin = CreateTestAdmin("firstadmin");
+        var superAdmin = CreateTestAdmin("firstadmin");
 
         FirstAdminSetupResult result =
-            await setupService.CreateInitialAdminAsync(reservation, admin);
+            await setupService.CreateInitialSuperAdminAsync(reservation, superAdmin);
 
         Assert.Equal(
-            FirstAdminSetupStatus.InitialAdminCreated,
+            FirstAdminSetupStatus.InitialSuperAdminCreated,
             result.Status);
 
         await using var verificationContext =
@@ -50,13 +50,13 @@ public class StaffRepositoryTests
 
         Assert.Equal("firstadmin", savedAdmin.Username);
         Assert.Equal("FIRSTADMIN", savedAdmin.NormalizedUsername);
-        Assert.Equal(StaffRoles.Admin, savedAdmin.Role);
+        Assert.Equal(StaffRoles.SuperAdmin, savedAdmin.Role);
         Assert.True(savedAdmin.IsActive);
         Assert.False(string.IsNullOrWhiteSpace(savedAdmin.SecurityStamp));
     }
 
     [Fact]
-    public async Task TryCreateFirstAdminAsync_WhenAccountAlreadyExists_ReturnsFalse()
+    public async Task TryCreateFirstSuperAdminAsync_WhenAccountAlreadyExists_ReturnsFalse()
     {
         await using var testDatabase =
             await TestDatabase.CreateAsync();
@@ -72,12 +72,12 @@ public class StaffRepositoryTests
         var firstAdmin = CreateTestAdmin("firstadmin");
 
         FirstAdminSetupResult firstResult =
-            await setupService.CreateInitialAdminAsync(
+            await setupService.CreateInitialSuperAdminAsync(
                 reservation,
                 firstAdmin);
 
         Assert.Equal(
-            FirstAdminSetupStatus.InitialAdminCreated,
+            FirstAdminSetupStatus.InitialSuperAdminCreated,
             firstResult.Status);
 
         FirstAdminSetupResult secondResult =
@@ -96,11 +96,11 @@ public class StaffRepositoryTests
         var savedAdmin = Assert.Single(savedAccounts);
 
         Assert.Equal("firstadmin", savedAdmin.Username);
-        Assert.Equal(StaffRoles.Admin, savedAdmin.Role);
+        Assert.Equal(StaffRoles.SuperAdmin, savedAdmin.Role);
     }
 
     [Fact]
-    public async Task TryCreateFirstAdminAsync_WhenCalledConcurrently_CreatesOnlyOneAdmin()
+    public async Task TryCreateFirstSuperAdminAsync_WhenCalledConcurrently_CreatesOnlyOneSuperAdmin()
     {
         await using var testDatabase =
             await TestDatabase.CreateAsync();
@@ -124,7 +124,7 @@ public class StaffRepositoryTests
         Task<FirstAdminSetupResult> firstAttempt = Task.Run(async () =>
         {
             await startGate.Task;
-            return await firstService.CreateInitialAdminAsync(
+            return await firstService.CreateInitialSuperAdminAsync(
                 reservation,
                 firstAdmin);
         });
@@ -132,7 +132,7 @@ public class StaffRepositoryTests
         Task<FirstAdminSetupResult> secondAttempt = Task.Run(async () =>
         {
             await startGate.Task;
-            return await secondService.CreateInitialAdminAsync(
+            return await secondService.CreateInitialSuperAdminAsync(
                 new FirstAdminSetupReservation(
                     Guid.NewGuid().ToString("N")),
                 secondAdmin);
@@ -144,7 +144,7 @@ public class StaffRepositoryTests
             await Task.WhenAll(firstAttempt, secondAttempt);
 
         Assert.Single(results, result =>
-            result.Status == FirstAdminSetupStatus.InitialAdminCreated);
+            result.Status == FirstAdminSetupStatus.InitialSuperAdminCreated);
         Assert.Single(results, result =>
             result.Status == FirstAdminSetupStatus.ReservationLostOrInvalid);
 
@@ -156,7 +156,7 @@ public class StaffRepositoryTests
 
         var savedAdmin = Assert.Single(savedAccounts);
 
-        Assert.Equal(StaffRoles.Admin, savedAdmin.Role);
+        Assert.Equal(StaffRoles.SuperAdmin, savedAdmin.Role);
         Assert.True(savedAdmin.IsActive);
 
         Assert.Contains(

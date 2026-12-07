@@ -46,6 +46,8 @@ public class VitalSignRepository
         ArgumentNullException.ThrowIfNull(vitalSign);
         ArgumentNullException.ThrowIfNull(auditLog);
 
+        ExcludeSimulatedBloodPressure(vitalSign);
+
         await using var dbContext =
             await CreateDbContextAsync(cancellationToken);
 
@@ -119,6 +121,8 @@ public class VitalSignRepository
     {
         ArgumentNullException.ThrowIfNull(vitalSign);
         ArgumentNullException.ThrowIfNull(auditLog);
+
+        ExcludeSimulatedBloodPressure(vitalSign);
 
         if (vitalSign.Id <= 0)
         {
@@ -261,6 +265,13 @@ public class VitalSignRepository
         // Vital-sign update, audit entry, and version history
         // are committed together.
         await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private static void ExcludeSimulatedBloodPressure(VitalSign vitalSign)
+    {
+        if (!vitalSign.IsSimulatedBloodPressure) return;
+        vitalSign.SystolicBloodPressure = null;
+        vitalSign.DiastolicBloodPressure = null;
     }
 
     public async Task ArchiveAsync(

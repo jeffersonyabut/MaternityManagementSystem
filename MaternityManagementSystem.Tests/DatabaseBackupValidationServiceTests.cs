@@ -447,6 +447,178 @@ public sealed class DatabaseBackupValidationServiceTests
     }
 
     [Fact]
+    public async Task ValidateAsync_DoesNotCreateSidecarsBesideBackup()
+    {
+        using var package = await BackupPackage.CreateAsync();
+        string[] sidecarPaths = GetSidecarPaths(package.BackupPath);
+        Assert.All(sidecarPaths, path => Assert.False(File.Exists(path)));
+        byte[] databaseHash = SHA256.HashData(await File.ReadAllBytesAsync(package.BackupPath));
+        byte[] manifestHash = SHA256.HashData(await File.ReadAllBytesAsync(package.ManifestPath));
+        await using var validator = await CreateValidatorAsync();
+
+        DatabaseBackupValidationResult result = await validator.ValidateAsync(package.BackupPath);
+
+        Assert.True(result.IsEligible);
+        Assert.All(sidecarPaths, path => Assert.False(File.Exists(path)));
+        Assert.Equal(databaseHash, SHA256.HashData(await File.ReadAllBytesAsync(package.BackupPath)));
+        Assert.Equal(manifestHash, SHA256.HashData(await File.ReadAllBytesAsync(package.ManifestPath)));
+    }
+
+    [Fact]
+    public async Task ValidateAsync_PendingFinalizationMarkerRejectsPackageAndPreservesFiles()
+    {
+        using var package = await BackupPackage.CreateAsync();
+        string markerPath = DatabaseBackupService.GetPendingFinalizationPath(package.BackupPath);
+        byte[] marker = System.Text.Encoding.UTF8.GetBytes("synthetic interrupted package finalization");
+        await File.WriteAllBytesAsync(markerPath, marker);
+        byte[] databaseHash = SHA256.HashData(await File.ReadAllBytesAsync(package.BackupPath));
+        byte[] manifestHash = SHA256.HashData(await File.ReadAllBytesAsync(package.ManifestPath));
+        await using var validator = await CreateValidatorAsync();
+
+        DatabaseBackupValidationResult result = await validator.ValidateAsync(package.BackupPath);
+
+        Assert.Equal(DatabaseBackupValidationStatus.IncompleteBackupPackage, result.Status);
+        Assert.Contains("pending finalization", result.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(databaseHash, SHA256.HashData(await File.ReadAllBytesAsync(package.BackupPath)));
+        Assert.Equal(manifestHash, SHA256.HashData(await File.ReadAllBytesAsync(package.ManifestPath)));
+        Assert.Equal(marker, await File.ReadAllBytesAsync(markerPath));
+    }
+
+    [Theory]
+    [InlineData("-wal")]
+    [InlineData("-shm")]
+    [InlineData("-journal")]
+    public async Task ValidateAsync_PreExistingSidecarsAreRejectedAndPreserved(string suffix)
+    {
+        using var package = await BackupPackage.CreateAsync();
+        string sidecarPath = package.BackupPath + suffix;
+        byte[] sidecarBytes = [0x47, 0x4f, 0x4c, 0x44, 0x49];
+        await File.WriteAllBytesAsync(sidecarPath, sidecarBytes);
+        byte[] databaseHash = SHA256.HashData(await File.ReadAllBytesAsync(package.BackupPath));
+        byte[] manifestHash = SHA256.HashData(await File.ReadAllBytesAsync(package.ManifestPath));
+        await using var validator = await CreateValidatorAsync();
+
+        DatabaseBackupValidationResult result = await validator.ValidateAsync(package.BackupPath);
+
+        Assert.Equal(DatabaseBackupValidationStatus.IncompleteBackupPackage, result.Status);
+        Assert.Contains("sidecar", result.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(databaseHash, SHA256.HashData(await File.ReadAllBytesAsync(package.BackupPath)));
+        Assert.Equal(manifestHash, SHA256.HashData(await File.ReadAllBytesAsync(package.ManifestPath)));
+        Assert.Equal(sidecarBytes, await File.ReadAllBytesAsync(sidecarPath));
+    }
+
+    [Fact]
+    public async Task ValidateAsync_CleansTemporaryDirectoryAfterSuccess()
+    {
+        using var package = await BackupPackage.CreateAsync();
+        var temporaryDirectories = new List<string>();
+        await using var validator = await CreateValidatorAsync(
+            validationTempDirectoryFactory: CreateTrackedValidationDirectory);
+
+        DatabaseBackupValidationResult result = await validator.ValidateAsync(package.BackupPath);
+
+        Assert.True(result.IsEligible);
+        Assert.Single(temporaryDirectories);
+        Assert.False(Directory.Exists(temporaryDirectories[0]));
+
+        string CreateTrackedValidationDirectory()
+        {
+            string path = Path.Combine(Path.GetTempPath(), $"GoldiValidationTest_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(path);
+            temporaryDirectories.Add(path);
+            return path;
+        }
+    }
+
+    [Fact]
+    public async Task ValidateAsync_CleansTemporaryDirectoryAfterValidationFailure()
+    {
+        using var package = await BackupPackage.CreateAsync();
+        byte[] bytes = await File.ReadAllBytesAsync(package.BackupPath);
+        bytes[100] = 0xff;
+        await File.WriteAllBytesAsync(package.BackupPath, bytes);
+        var temporaryDirectories = new List<string>();
+        await using var validator = await CreateValidatorAsync(
+            validationTempDirectoryFactory: CreateTrackedValidationDirectory);
+
+        DatabaseBackupValidationResult result = await validator.ValidateAsync(package.BackupPath);
+
+        Assert.Equal(DatabaseBackupValidationStatus.DatabaseIntegrityFailure, result.Status);
+        Assert.Single(temporaryDirectories);
+        Assert.False(Directory.Exists(temporaryDirectories[0]));
+
+        string CreateTrackedValidationDirectory()
+        {
+            string path = Path.Combine(Path.GetTempPath(), $"GoldiValidationTest_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(path);
+            temporaryDirectories.Add(path);
+            return path;
+        }
+    }
+
+    [Fact]
+    public async Task ValidateAsync_CancellationCleansTemporaryDirectory()
+    {
+        using var package = await BackupPackage.CreateAsync();
+        var temporaryDirectories = new List<string>();
+        using var cancellation = new CancellationTokenSource();
+        await using var validator = await CreateValidatorAsync(
+            validationTempDirectoryFactory: CreateTrackedValidationDirectory);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            validator.ValidateAsync(package.BackupPath, cancellation.Token));
+
+        Assert.Single(temporaryDirectories);
+        Assert.False(Directory.Exists(temporaryDirectories[0]));
+
+        string CreateTrackedValidationDirectory()
+        {
+            string path = Path.Combine(Path.GetTempPath(), $"GoldiValidationTest_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(path);
+            temporaryDirectories.Add(path);
+            cancellation.Cancel();
+            return path;
+        }
+    }
+
+    [Fact]
+    public async Task ValidateAsync_CleanupFailureDoesNotMaskDatabaseValidationFailure()
+    {
+        using var package = await BackupPackage.CreateAsync();
+        byte[] bytes = await File.ReadAllBytesAsync(package.BackupPath);
+        bytes[100] = 0xff;
+        await File.WriteAllBytesAsync(package.BackupPath, bytes);
+        string? temporaryDirectory = null;
+        FileStream? cleanupBlocker = null;
+        await using var validator = await CreateValidatorAsync(
+            validationTempDirectoryFactory: CreateBlockedValidationDirectory);
+
+        DatabaseBackupValidationResult result = await validator.ValidateAsync(package.BackupPath);
+
+        Assert.Equal(DatabaseBackupValidationStatus.DatabaseIntegrityFailure, result.Status);
+        Assert.Contains("could not be removed", result.Message, StringComparison.OrdinalIgnoreCase);
+        cleanupBlocker?.Dispose();
+        if (temporaryDirectory is not null && Directory.Exists(temporaryDirectory))
+        {
+            Directory.Delete(temporaryDirectory, recursive: true);
+        }
+
+        string CreateBlockedValidationDirectory()
+        {
+            temporaryDirectory = Path.Combine(Path.GetTempPath(), $"GoldiValidationTest_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(temporaryDirectory);
+            string blockerPath = Path.Combine(temporaryDirectory, "cleanup-blocker.tmp");
+            File.WriteAllText(blockerPath, "temporary cleanup test");
+            cleanupBlocker = new FileStream(
+                blockerPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.None);
+            return temporaryDirectory;
+        }
+    }
+
+    [Fact]
     public async Task ValidateAsync_WhenManifestFormatIsUnknown_RejectsFormat()
     {
         using var package = await BackupPackage.CreateAsync();
@@ -459,11 +631,18 @@ public sealed class DatabaseBackupValidationServiceTests
     }
 
     private static async Task<ValidatorHandle> CreateValidatorAsync(
-        DatabaseBackupValidationOptions? options = null)
+        DatabaseBackupValidationOptions? options = null,
+        Func<string>? validationTempDirectoryFactory = null)
     {
         var authDatabase = await TestDatabase.CreateAsync();
-        return await ValidatorHandle.CreateAsync(authDatabase, options);
+        return await ValidatorHandle.CreateAsync(
+            authDatabase,
+            options,
+            validationTempDirectoryFactory);
     }
+
+    private static string[] GetSidecarPaths(string databasePath) =>
+        [databasePath + "-wal", databasePath + "-shm", databasePath + "-journal"];
 
     private static async Task<SqliteConnection> OpenPackageConnectionAsync(BackupPackage package)
     {
@@ -509,7 +688,8 @@ public sealed class DatabaseBackupValidationServiceTests
 
         public static async Task<ValidatorHandle> CreateAsync(
             TestDatabase database,
-            DatabaseBackupValidationOptions? options = null)
+            DatabaseBackupValidationOptions? options = null,
+            Func<string>? validationTempDirectoryFactory = null)
         {
             int staffId;
             string username = $"restore-validation-{Guid.NewGuid():N}";
@@ -536,13 +716,27 @@ public sealed class DatabaseBackupValidationServiceTests
                 Path.GetTempPath(),
                 $"GolddieRestoreValidationCoordinator_{Guid.NewGuid():N}");
             Directory.CreateDirectory(coordinationDirectory);
+            var authorization = new AuthorizationService(
+                session,
+                new StaffRepository(database.Factory));
+            var maintenanceCoordinator =
+                new DatabaseMaintenanceCoordinator(coordinationDirectory);
+            DatabaseBackupValidationService validator =
+                validationTempDirectoryFactory is null
+                    ? new DatabaseBackupValidationService(
+                        authorization,
+                        database.Factory,
+                        maintenanceCoordinator,
+                        options)
+                    : new DatabaseBackupValidationService(
+                        authorization,
+                        database.Factory,
+                        maintenanceCoordinator,
+                        options,
+                        validationTempDirectoryFactory);
             return new ValidatorHandle(
                 database,
-                new DatabaseBackupValidationService(
-                    new AuthorizationService(session, new StaffRepository(database.Factory)),
-                    database.Factory,
-                    new DatabaseMaintenanceCoordinator(coordinationDirectory),
-                    options),
+                validator,
                 coordinationDirectory);
         }
     }

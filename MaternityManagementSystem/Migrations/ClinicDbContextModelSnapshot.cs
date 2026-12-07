@@ -547,7 +547,36 @@ namespace MaternityManagementSystem.Migrations
                     b.HasIndex("NormalizedUsername")
                         .IsUnique();
 
+                    b.HasIndex("Role")
+                        .IsUnique()
+                        .HasDatabaseName("IX_StaffMembers_SingleSuperAdmin")
+                        .HasFilter("\"Role\" = 'SuperAdmin'");
+
                     b.ToTable("StaffMembers");
+                });
+
+            modelBuilder.Entity("MaternityManagementSystem.Models.ApplicationSetupState", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedNever()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ApplicationSetupStates", t =>
+                        {
+                            t.HasCheckConstraint(
+                                "CK_ApplicationSetupStates_SingletonAndState",
+                                "\"Id\" = 1 AND \"State\" IN ('FreshSetupPending', 'FreshSetupCompleted', 'LegacyEnrollmentPending', 'LegacyEnrollmentCompleted')");
+                        });
                 });
 
             modelBuilder.Entity("MaternityManagementSystem.Models.SystemSetting", b =>

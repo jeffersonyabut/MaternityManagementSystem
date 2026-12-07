@@ -55,7 +55,14 @@ public partial class StaffManagementView : UserControl
             return;
         }
 
-        StaffEditDialog editDialog = new(selectedStaff);
+        if (!viewModel.CanManageSelectedAccount)
+        {
+            return;
+        }
+
+        StaffEditDialog editDialog = new(
+            selectedStaff,
+            viewModel.CanManageAdminAccounts);
 
         if (owner is not null)
         {
@@ -108,7 +115,8 @@ public partial class StaffManagementView : UserControl
             return;
         }
 
-        StaffRegistrationDialog registrationDialog = new();
+        StaffRegistrationDialog registrationDialog = new(
+            viewModel.CanManageAdminAccounts);
 
         Window? owner = Window.GetWindow(this);
 
@@ -182,6 +190,11 @@ public partial class StaffManagementView : UserControl
             }
 
             warningDialog.ShowDialog();
+            return;
+        }
+
+        if (!viewModel.CanManageSelectedAccount)
+        {
             return;
         }
 
@@ -264,6 +277,11 @@ public partial class StaffManagementView : UserControl
             }
 
             warningDialog.ShowDialog();
+            return;
+        }
+
+        if (!viewModel.CanManageSelectedAccount)
+        {
             return;
         }
 

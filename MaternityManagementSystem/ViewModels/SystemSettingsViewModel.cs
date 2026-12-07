@@ -93,16 +93,32 @@ public partial class SystemSettingsViewModel : ObservableObject
         }
         catch (DatabaseBackupAuditException exception)
         {
-            string metadataWarning = exception.ManifestCreated
-                ? string.Empty
-                : " Compatibility metadata is also unavailable.";
-            BackupStatusMessage =
-                $"Backup file '{System.IO.Path.GetFileName(exception.BackupPath)}' was created, but its audit entry could not be saved.{metadataWarning} Keep the file and contact an administrator.";
+            if (exception.PendingMarkerPath is not null)
+            {
+                BackupStatusMessage =
+                    $"Backup package finalization is pending. Preserve '{System.IO.Path.GetFileName(exception.BackupPath)}', " +
+                    $"'{System.IO.Path.GetFileName(exception.PendingMarkerPath)}', and the named temporary files. Do not use this package for restore.";
+            }
+            else
+            {
+                string metadataWarning = exception.ManifestCreated
+                    ? string.Empty
+                    : " Compatibility metadata is also unavailable.";
+                BackupStatusMessage =
+                    $"Backup file '{System.IO.Path.GetFileName(exception.BackupPath)}' was created, but its audit entry could not be saved.{metadataWarning} Keep the file and contact an administrator.";
+            }
         }
         catch (DatabaseBackupMetadataException exception)
         {
+            BackupStatusMessage = exception.PendingMarkerPath is null
+                ? $"Backup file '{System.IO.Path.GetFileName(exception.BackupPath)}' was created, but its compatibility metadata could not be saved. Keep the file and contact an administrator."
+                : $"Backup package finalization is pending. Preserve '{System.IO.Path.GetFileName(exception.BackupPath)}', '{System.IO.Path.GetFileName(exception.PendingMarkerPath)}', and any named temporary files. Do not use this package for restore.";
+        }
+        catch (DatabaseBackupFinalizationException exception)
+        {
             BackupStatusMessage =
-                $"Backup file '{System.IO.Path.GetFileName(exception.BackupPath)}' was created, but its compatibility metadata could not be saved. Keep the file and contact an administrator.";
+                $"Backup finalization was interrupted. Preserve '{System.IO.Path.GetFileName(exception.BackupPath)}', " +
+                $"'{System.IO.Path.GetFileName(exception.PendingMarkerPath)}', and every named temporary file. Do not use this package for restore.";
         }
         catch (Exception)
         {

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Diagnostics;
 using System.Security;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -30,18 +31,36 @@ public sealed class DatabaseBackupValidationService
     private readonly AuthorizationService _authorizationService;
     private readonly DatabaseMaintenanceCoordinator _maintenanceCoordinator;
     private readonly DatabaseBackupValidationOptions _options;
+    private readonly Func<string> _validationTempDirectoryFactory;
 
     public DatabaseBackupValidationService(
         AuthorizationService authorizationService,
         IDbContextFactory<ClinicDbContext>? contextFactory = null,
         DatabaseMaintenanceCoordinator? maintenanceCoordinator = null,
         DatabaseBackupValidationOptions? options = null)
+        : this(
+            authorizationService,
+            contextFactory,
+            maintenanceCoordinator,
+            options,
+            CreateValidationTempDirectory)
+    {
+    }
+
+    internal DatabaseBackupValidationService(
+        AuthorizationService authorizationService,
+        IDbContextFactory<ClinicDbContext>? contextFactory,
+        DatabaseMaintenanceCoordinator? maintenanceCoordinator,
+        DatabaseBackupValidationOptions? options,
+        Func<string> validationTempDirectoryFactory)
     {
         ArgumentNullException.ThrowIfNull(authorizationService);
+        ArgumentNullException.ThrowIfNull(validationTempDirectoryFactory);
         _authorizationService = authorizationService;
         _maintenanceCoordinator = maintenanceCoordinator ??
             DatabaseMaintenanceCoordinator.Shared;
         _options = options ?? new DatabaseBackupValidationOptions();
+        _validationTempDirectoryFactory = validationTempDirectoryFactory;
         if (_options.MaximumBackupSizeBytes <= 0 ||
             _options.MaximumManifestSizeBytes <= 0 ||
             _options.ValidationTimeout <= TimeSpan.Zero)
@@ -186,11 +205,30 @@ public sealed class DatabaseBackupValidationService
                     backupFileName);
             }
 
+            string pendingFinalizationPath =
+                DatabaseBackupService.GetPendingFinalizationPath(fullBackupPath);
+            if (File.Exists(pendingFinalizationPath))
+            {
+                return Result(
+                    DatabaseBackupValidationStatus.IncompleteBackupPackage,
+                    "This backup has a pending finalization marker. Preserve the database, manifest, marker, and named temporary files for review; it is not a usable restore point.",
+                    backupFileName);
+            }
+
             if (!File.Exists(fullBackupPath))
             {
                 return Result(
                     DatabaseBackupValidationStatus.BackupFileNotFound,
                     "The selected backup file could not be found.",
+                    backupFileName);
+            }
+
+            string? sidecar = FindSqliteSidecar(fullBackupPath);
+            if (sidecar is not null)
+            {
+                return Result(
+                    DatabaseBackupValidationStatus.IncompleteBackupPackage,
+                    $"The selected backup has an adjacent SQLite sidecar file ('{sidecar}'). Preserve the package and select a standalone database backup.",
                     backupFileName);
             }
 
@@ -400,6 +438,128 @@ public sealed class DatabaseBackupValidationService
         DatabaseBackupManifest manifest,
         CancellationToken cancellationToken)
     {
+        string? temporaryDirectory = null;
+        DatabaseBackupValidationResult? result = null;
+        Exception? cleanupFailure = null;
+
+        try
+        {
+            temporaryDirectory = _validationTempDirectoryFactory();
+            if (!Directory.Exists(temporaryDirectory))
+            {
+                throw new IOException(
+                    "The temporary validation directory could not be created.");
+            }
+
+            string validationCopyPath = Path.Combine(
+                temporaryDirectory,
+                "validation-copy.db");
+            CopyDatabaseForValidation(
+                backupPath,
+                validationCopyPath,
+                cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            result = ValidateDatabaseFile(
+                validationCopyPath,
+                backupFileName,
+                manifest,
+                cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            result = Result(
+                DatabaseBackupValidationStatus.FileAccessFailure,
+                "Goldi could not create or read an isolated temporary copy of the selected database.",
+                backupFileName);
+            Trace.TraceWarning(
+                "Backup validation could not prepare an isolated copy: {0}",
+                exception);
+        }
+        finally
+        {
+            if (temporaryDirectory is not null)
+            {
+                try
+                {
+                    // ValidateDatabaseFile disposes its SQLite connection before
+                    // returning, so SQLite-owned temporary sidecars are closed
+                    // before the isolated directory is removed.
+                    Directory.Delete(temporaryDirectory, recursive: true);
+                }
+                catch (Exception exception) when (
+                    exception is IOException or UnauthorizedAccessException or SecurityException)
+                {
+                    cleanupFailure = exception;
+                    Trace.TraceError(
+                        "Temporary backup validation files could not be removed: {0}",
+                        exception);
+                }
+            }
+        }
+
+        if (cleanupFailure is not null)
+        {
+            Trace.TraceError(
+                "Temporary backup validation files could not be removed: {0}",
+                cleanupFailure);
+            string cleanupMessage =
+                " Temporary validation files could not be removed; review the system temporary directory.";
+            result = result is { IsEligible: true }
+                ? new DatabaseBackupValidationResult(
+                    DatabaseBackupValidationStatus.FileAccessFailure,
+                    "The backup passed validation, but Goldi could not remove the isolated temporary copy." + cleanupMessage,
+                    backupFileName,
+                    null,
+                    null,
+                    null)
+                : result! with { Message = result!.Message + cleanupMessage };
+        }
+
+        return result!;
+    }
+
+    private static void CopyDatabaseForValidation(
+        string sourcePath,
+        string destinationPath,
+        CancellationToken cancellationToken)
+    {
+        using var source = new FileStream(
+            sourcePath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            bufferSize: 1024 * 1024,
+            FileOptions.SequentialScan);
+        using var destination = new FileStream(
+            destinationPath,
+            FileMode.CreateNew,
+            FileAccess.Write,
+            FileShare.None,
+            bufferSize: 1024 * 1024,
+            FileOptions.WriteThrough);
+        byte[] buffer = new byte[1024 * 1024];
+        int bytesRead;
+        while ((bytesRead = source.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            destination.Write(buffer, 0, bytesRead);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        destination.Flush(flushToDisk: true);
+    }
+
+    private DatabaseBackupValidationResult ValidateDatabaseFile(
+        string backupPath,
+        string backupFileName,
+        DatabaseBackupManifest manifest,
+        CancellationToken cancellationToken)
+    {
         try
         {
             using var connection = new SqliteConnection(
@@ -485,6 +645,28 @@ public sealed class DatabaseBackupValidationService
                 "Goldi could not read the selected backup database.",
                 backupFileName);
         }
+    }
+
+    internal static string? FindSqliteSidecar(string databasePath)
+    {
+        foreach (string suffix in new[] { "-wal", "-shm", "-journal" })
+        {
+            if (File.Exists(databasePath + suffix))
+            {
+                return suffix;
+            }
+        }
+
+        return null;
+    }
+
+    private static string CreateValidationTempDirectory()
+    {
+        string path = Path.Combine(
+            Path.GetTempPath(),
+            $"GoldiBackupValidation_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(path);
+        return path;
     }
 
     internal static CancellationTokenRegistration RegisterSqliteInterrupt(

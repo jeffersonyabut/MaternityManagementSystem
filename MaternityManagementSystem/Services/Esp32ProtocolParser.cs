@@ -97,11 +97,12 @@ public sealed class Esp32ProtocolParser
         var common = ReadCommon(root);
         bool heartRateValid = RequiredBoolean(root, "heartRateValid");
         bool spo2Valid = RequiredBoolean(root, "spo2Valid");
-        bool temperatureValid = RequiredBoolean(root, "temperatureValid");
+        bool temperatureReportedValid = OptionalTrueBoolean(root, "temperatureValid");
         double? heartRate = OptionalNumber(root, "heartRate");
+        ulong? hrSampleSequence = OptionalPositiveUInt64(root, "hr_sample_seq");
         double? spo2 = OptionalNumber(root, "spo2");
-        double? objectTempC = OptionalNumber(root, "objectTempC");
-        double? ambientTempC = OptionalNumber(root, "ambientTempC");
+        double? objectTempC = OptionalTemperatureNumber(root, "objectTempC");
+        double? ambientTempC = OptionalTemperatureNumber(root, "ambientTempC");
 
         if (heartRateValid && (!heartRate.HasValue || heartRate.Value <= 0))
         {
@@ -113,10 +114,8 @@ public sealed class Esp32ProtocolParser
             throw Invalid("spo2Valid requires a finite spo2 value in (0, 100].");
         }
 
-        if (temperatureValid && (!objectTempC.HasValue || !ambientTempC.HasValue))
-        {
-            throw Invalid("temperatureValid requires both finite temperature values.");
-        }
+        bool temperatureValid = temperatureReportedValid &&
+            objectTempC.HasValue && ambientTempC.HasValue;
 
         return new DeviceReadingMessage(
             common.DeviceId,
@@ -124,6 +123,7 @@ public sealed class Esp32ProtocolParser
             common.UptimeMs,
             heartRateValid ? heartRate : null,
             heartRateValid,
+            hrSampleSequence,
             spo2Valid ? spo2 : null,
             spo2Valid,
             temperatureValid ? objectTempC : null,
@@ -348,6 +348,18 @@ public sealed class Esp32ProtocolParser
         return value;
     }
 
+    private static ulong? OptionalPositiveUInt64(JsonElement element, string name)
+    {
+        if (!element.TryGetProperty(name, out JsonElement property) ||
+            property.ValueKind != JsonValueKind.Number ||
+            !property.TryGetUInt64(out ulong value) || value == 0)
+        {
+            return null;
+        }
+
+        return value;
+    }
+
     private static uint RequiredUInt32(JsonElement element, string name)
     {
         if (!element.TryGetProperty(name, out JsonElement property) ||
@@ -386,6 +398,23 @@ public sealed class Esp32ProtocolParser
             !property.TryGetDouble(out double value) || !double.IsFinite(value))
         {
             throw Invalid($"'{name}' must be a finite number or null.");
+        }
+
+        return value;
+    }
+
+    private static bool OptionalTrueBoolean(JsonElement element, string name) =>
+        element.TryGetProperty(name, out JsonElement property) &&
+        property.ValueKind == JsonValueKind.True;
+
+    private static double? OptionalTemperatureNumber(JsonElement element, string name)
+    {
+        if (!element.TryGetProperty(name, out JsonElement property) ||
+            property.ValueKind != JsonValueKind.Number ||
+            !property.TryGetDouble(out double value) || !double.IsFinite(value) ||
+            value <= -70 || value >= 380)
+        {
+            return null;
         }
 
         return value;

@@ -21,19 +21,6 @@ public sealed class DeviceMeasurementSimulationServiceTests
     }
 
     [Fact]
-    public void Generate_ProducesPositiveDemonstrationTemperature()
-    {
-        var service = new DeviceMeasurementSimulationService(new ConstantRandom());
-
-        SimulatedMeasurements result = service.Generate();
-
-        Assert.True(result.TemperatureCelsius > 0);
-        Assert.InRange(result.TemperatureCelsius,
-            DeviceMeasurementSimulationService.MinimumTemperatureCelsius,
-            DeviceMeasurementSimulationService.MaximumTemperatureCelsius);
-    }
-
-    [Fact]
     public void Generate_UsesInjectedRandomSourceForDeterministicResults()
     {
         var service = new DeviceMeasurementSimulationService(new ConstantRandom());
@@ -44,8 +31,6 @@ public sealed class DeviceMeasurementSimulationServiceTests
             result.SystolicBloodPressure);
         Assert.Equal(DeviceMeasurementSimulationService.MinimumDiastolic,
             result.DiastolicBloodPressure);
-        Assert.Equal(DeviceMeasurementSimulationService.MinimumTemperatureCelsius,
-            result.TemperatureCelsius);
     }
 
     [Fact]
@@ -56,19 +41,6 @@ public sealed class DeviceMeasurementSimulationServiceTests
         SimulatedMeasurements result = service.Generate();
 
         Assert.True(result.SystolicBloodPressure > result.DiastolicBloodPressure);
-        Assert.True(result.TemperatureCelsius > 0);
-    }
-
-    [Fact]
-    public void Generate_ProducesDifferentSampleOnEachAttemptEvenForRepeatedRandomDraws()
-    {
-        var service = new DeviceMeasurementSimulationService(new ConstantRandom());
-
-        SimulatedMeasurements first = service.Generate();
-        SimulatedMeasurements second = service.Generate();
-
-        Assert.NotEqual(first, second);
-        Assert.NotEqual(first.TemperatureCelsius, second.TemperatureCelsius);
     }
 
     private sealed class ConstantRandom : Random

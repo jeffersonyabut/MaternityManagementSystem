@@ -31,9 +31,6 @@ public partial class PatientRegistrationViewModel : ObservableObject
     private DateTime? dateOfBirth;
 
     [ObservableProperty]
-    private string sex = string.Empty;
-
-    [ObservableProperty]
     private string civilStatus = string.Empty;
 
     [ObservableProperty]
@@ -81,7 +78,7 @@ public partial class PatientRegistrationViewModel : ObservableObject
                 DateOfBirth = DateOfBirth.HasValue
                     ? DateOnly.FromDateTime(DateOfBirth.Value)
                     : null,
-                Sex = NormalizeOptionalText(Sex),
+                Sex = "Female",
                 CivilStatus = NormalizeOptionalText(CivilStatus),
                 ContactNumber = ContactNumber,
                 Email = Email,
@@ -121,7 +118,6 @@ public partial class PatientRegistrationViewModel : ObservableObject
         MiddleName = string.Empty;
         LastName = string.Empty;
         DateOfBirth = null;
-        Sex = string.Empty;
         CivilStatus = string.Empty;
         ContactNumber = string.Empty;
         Email = string.Empty;

@@ -1,4 +1,6 @@
 
+using MaternityManagementSystem.Models;
+
 namespace MaternityManagementSystem.Sessions;
 
 public sealed class UserSession
@@ -25,12 +27,20 @@ public sealed class UserSession
     public bool IsAdmin =>
         string.Equals(
             Role,
-            "Admin",
+            StaffRoles.Admin,
             StringComparison.OrdinalIgnoreCase);
+
+    public bool IsSuperAdmin =>
+        string.Equals(
+            Role,
+            StaffRoles.SuperAdmin,
+            StringComparison.OrdinalIgnoreCase);
+
+    public bool IsAdministrator => IsAdmin || IsSuperAdmin;
 
     public bool IsStaff =>
         string.Equals(
             Role,
-            "Staff",
+            StaffRoles.Staff,
             StringComparison.OrdinalIgnoreCase);
 }

@@ -135,7 +135,7 @@ public sealed class FirstAdminSetupServiceTests
         FirstAdminSetupResult expiredRenewal =
             await formerOwner.RenewReservationAsync(oldReservation);
         FirstAdminSetupResult expiredCompletion =
-            await formerOwner.CreateInitialAdminAsync(
+            await formerOwner.CreateInitialSuperAdminAsync(
                 oldReservation,
                 CreateAdmin("expiredadmin"));
         FirstAdminSetupResult recovered =
@@ -147,11 +147,11 @@ public sealed class FirstAdminSetupServiceTests
         FirstAdminSetupResult staleRelease =
             await formerOwner.ReleaseReservationAsync(oldReservation);
         FirstAdminSetupResult staleCompletion =
-            await formerOwner.CreateInitialAdminAsync(
+            await formerOwner.CreateInitialSuperAdminAsync(
                 oldReservation,
                 CreateAdmin("staleadmin"));
         FirstAdminSetupResult successfulCompletion =
-            await newOwner.CreateInitialAdminAsync(
+            await newOwner.CreateInitialSuperAdminAsync(
                 currentReservation,
                 CreateAdmin("currentadmin"));
 
@@ -171,7 +171,7 @@ public sealed class FirstAdminSetupServiceTests
             FirstAdminSetupStatus.ReservationLostOrInvalid,
             staleCompletion.Status);
         Assert.Equal(
-            FirstAdminSetupStatus.InitialAdminCreated,
+            FirstAdminSetupStatus.InitialSuperAdminCreated,
             successfulCompletion.Status);
 
         await using var verificationContext =
@@ -179,27 +179,26 @@ public sealed class FirstAdminSetupServiceTests
         var savedAdmin =
             await verificationContext.StaffMembers.SingleAsync();
         Assert.Equal("currentadmin", savedAdmin.Username);
-        Assert.Equal(StaffRoles.Admin, savedAdmin.Role);
+        Assert.Equal(StaffRoles.SuperAdmin, savedAdmin.Role);
         Assert.True(savedAdmin.IsActive);
 
         Assert.DoesNotContain(
             await verificationContext.SystemSettings.ToListAsync(),
-            setting => setting.Key == "Internal.FirstAdminSetup.Reservation");
+            setting => setting.Key == "Internal.FirstRunSetup.Reservation");
     }
 
     [Fact]
     public async Task AcquireReservationAsync_TreatsInactiveStaffAsSetupComplete()
     {
         await using var database = await TestDatabase.CreateAsync();
-        var repository = new StaffRepository(database.Factory);
-        await repository.AddAsync(new Staff
+        await TestStaffSeeder.AddAsync(database.Factory, new Staff
         {
             Username = "inactiveadmin",
             PasswordHash = "test-hash",
             Role = StaffRoles.Admin,
             IsActive = false
         });
-        await repository.AddAsync(new Staff
+        await TestStaffSeeder.AddAsync(database.Factory, new Staff
         {
             Username = "inactivestaff",
             PasswordHash = "test-hash",
@@ -235,7 +234,7 @@ public sealed class FirstAdminSetupServiceTests
         }
 
         FirstAdminSetupResult failed =
-            await service.CreateInitialAdminAsync(
+            await service.CreateInitialSuperAdminAsync(
                 reservation,
                 CreateAdmin("retryadmin"));
 
@@ -253,7 +252,7 @@ public sealed class FirstAdminSetupServiceTests
         }
 
         FirstAdminSetupResult retry =
-            await service.CreateInitialAdminAsync(
+            await service.CreateInitialSuperAdminAsync(
                 reservation,
                 CreateAdmin("retryadmin"));
 
@@ -262,7 +261,7 @@ public sealed class FirstAdminSetupServiceTests
             failed.Status);
         Assert.NotNull(failed.Error);
         Assert.Equal(
-            FirstAdminSetupStatus.InitialAdminCreated,
+            FirstAdminSetupStatus.InitialSuperAdminCreated,
             retry.Status);
     }
 
@@ -298,15 +297,15 @@ public sealed class FirstAdminSetupServiceTests
             [SystemSettingKeys.Clinic.Email] = "clinic@example.test"
         };
 
-        FirstAdminSetupResult created = await service.CreateInitialAdminAsync(
+        FirstAdminSetupResult created = await service.CreateInitialSuperAdminAsync(
             reservation,
             CreateAdmin("clinicadmin"),
             profile);
 
-        Assert.Equal(FirstAdminSetupStatus.InitialAdminCreated, created.Status);
+        Assert.Equal(FirstAdminSetupStatus.InitialSuperAdminCreated, created.Status);
         await using var db = await database.Factory.CreateDbContextAsync();
         Staff admin = await db.StaffMembers.SingleAsync();
-        Assert.Equal(StaffRoles.Admin, admin.Role);
+        Assert.Equal(StaffRoles.SuperAdmin, admin.Role);
         Assert.True(admin.IsActive);
 
         var settings = await db.SystemSettings
@@ -329,7 +328,7 @@ public sealed class FirstAdminSetupServiceTests
             Assert.NotNull(audit.EntityId);
         });
         Assert.False(await db.SystemSettings.AnyAsync(setting =>
-            setting.Key == "Internal.FirstAdminSetup.Reservation"));
+            setting.Key == "Internal.FirstRunSetup.Reservation"));
     }
 
     [Fact]
@@ -355,7 +354,7 @@ public sealed class FirstAdminSetupServiceTests
                 "BEGIN SELECT RAISE(ABORT, 'forced audit failure'); END;");
         }
 
-        FirstAdminSetupResult failed = await service.CreateInitialAdminAsync(
+        FirstAdminSetupResult failed = await service.CreateInitialSuperAdminAsync(
             reservation,
             CreateAdmin("rollbackadmin"),
             profile);
@@ -368,7 +367,7 @@ public sealed class FirstAdminSetupServiceTests
             Assert.Empty(await db.SystemSettings.Where(setting =>
                 setting.Key.StartsWith("Clinic.")).ToListAsync());
             Assert.True(await db.SystemSettings.AnyAsync(setting =>
-                setting.Key == "Internal.FirstAdminSetup.Reservation"));
+                setting.Key == "Internal.FirstRunSetup.Reservation"));
         }
 
         await using (var db = await database.Factory.CreateDbContextAsync())
@@ -376,11 +375,11 @@ public sealed class FirstAdminSetupServiceTests
             await db.Database.ExecuteSqlRawAsync("DROP TRIGGER RejectSetupAudit;");
         }
 
-        FirstAdminSetupResult retry = await service.CreateInitialAdminAsync(
+        FirstAdminSetupResult retry = await service.CreateInitialSuperAdminAsync(
             reservation,
             CreateAdmin("rollbackadmin"),
             profile);
-        Assert.Equal(FirstAdminSetupStatus.InitialAdminCreated, retry.Status);
+        Assert.Equal(FirstAdminSetupStatus.InitialSuperAdminCreated, retry.Status);
     }
 
     [Fact]

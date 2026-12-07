@@ -73,7 +73,11 @@ public partial class VitalSignRegistrationView : UserControl
                 dialog.ApprovedHeartRate,
                 dialog.ApprovedSpo2,
                 replaceHeartRate: true,
-                replaceOxygenSaturation: true);
+                replaceOxygenSaturation: true,
+                temperatureCelsius: dialog.ApprovedTemperatureCelsius,
+                systolicBloodPressure: dialog.ApprovedSystolicBloodPressure,
+                diastolicBloodPressure: dialog.ApprovedDiastolicBloodPressure,
+                bloodPressureIsSimulated: dialog.ApprovedBloodPressureIsSimulated);
         }
     }
 

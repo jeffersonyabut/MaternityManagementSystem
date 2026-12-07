@@ -35,7 +35,7 @@ public sealed class LoginViewModelTests
     {
         await using var database = await TestDatabase.CreateAsync();
         const string password = "test-login-password-123";
-        await new StaffRepository(database.Factory).AddAsync(new Staff
+        await TestStaffSeeder.AddAsync(database.Factory, new Staff
         {
             Username = "ClinicNurse",
             PasswordHash = PasswordHasher.HashPassword(password),
@@ -87,7 +87,7 @@ public sealed class LoginViewModelTests
     public async Task SignInCommand_PreservesInvalidCredentialFeedback()
     {
         await using var database = await TestDatabase.CreateAsync();
-        await new StaffRepository(database.Factory).AddAsync(new Staff
+        await TestStaffSeeder.AddAsync(database.Factory, new Staff
         {
             Username = "ClinicNurse",
             PasswordHash = PasswordHasher.HashPassword("correct-password-123"),

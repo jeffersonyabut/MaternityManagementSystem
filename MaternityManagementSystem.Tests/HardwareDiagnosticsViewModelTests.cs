@@ -358,7 +358,7 @@ public sealed class HardwareDiagnosticsViewModelTests
             bool temperatureValid = false) =>
             _readingReceived?.Invoke(new DeviceReadingMessage(
                 "GOLDI-ESP32-001", 10, 500,
-                heartRate, heartRateValid, spo2, spo2Valid,
+                heartRate, heartRateValid, null, spo2, spo2Valid,
                 objectTempC, ambientTempC, temperatureValid));
 
         public void EmitPpg(

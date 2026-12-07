@@ -1,6 +1,7 @@
 
 using System.Windows;
 using System.Windows.Controls;
+using MaternityManagementSystem.Models;
 
 namespace MaternityManagementSystem.Dialogs;
 
@@ -16,9 +17,15 @@ public partial class StaffRegistrationDialog : Window
         (RoleComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString()
         ?? string.Empty;
 
-    public StaffRegistrationDialog()
+    public StaffRegistrationDialog(bool canCreateAdmin = false)
     {
         InitializeComponent();
+
+        if (!canCreateAdmin)
+        {
+            RoleComboBox.Items.Remove(AdminRoleItem);
+            RoleComboBox.SelectedIndex = 0;
+        }
 
         CreateButton.Click += CreateButton_Click;
 
@@ -109,7 +116,7 @@ public partial class StaffRegistrationDialog : Window
             return;
         }
 
-        if (role != "Admin" && role != "Staff")
+        if (!StaffRoles.IsValid(role) || role == StaffRoles.SuperAdmin)
         {
             ShowValidation("Please select a valid account role.");
             RoleComboBox.Focus();

@@ -45,6 +45,140 @@ public class VitalSignServiceTests
     }
 
     [Fact]
+    public async Task SimulatedBloodPressureIsShownInFormButExcludedWhenSaving()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        int prenatalVisitId = await CreatePrenatalVisitAsync(testDatabase);
+        var service = await CreateServiceAsync(testDatabase);
+        var registration = new VitalSignRegistrationViewModel(service,
+            new PrenatalVisit { Id = prenatalVisitId });
+
+        registration.TransferDeviceReadings(76, 98m,
+            replaceHeartRate: true, replaceOxygenSaturation: true,
+            temperatureCelsius: 36.5m, systolicBloodPressure: 132,
+            diastolicBloodPressure: 84, bloodPressureIsSimulated: true);
+
+        Assert.Equal("132", registration.SystolicBloodPressureInput);
+        Assert.Equal("84", registration.DiastolicBloodPressureInput);
+        Assert.True(registration.IsHeartRateReadOnly);
+        Assert.True(registration.IsOxygenSaturationReadOnly);
+        Assert.True(registration.IsTemperatureReadOnly);
+        Assert.True(registration.AreBloodPressureFieldsReadOnly);
+        Assert.True(registration.BloodPressureIsSimulated);
+        await registration.SaveAsync();
+
+        await using var verify = await testDatabase.Factory.CreateDbContextAsync();
+        VitalSign saved = await verify.VitalSigns.SingleAsync(item => item.PrenatalVisitId == prenatalVisitId);
+        Assert.Null(saved.SystolicBloodPressure);
+        Assert.Null(saved.DiastolicBloodPressure);
+        Assert.Equal(76, saved.HeartRate);
+        Assert.Equal(98m, saved.OxygenSaturation);
+        Assert.Equal(36.5m, saved.TemperatureCelsius);
+        Assert.Null(verify.Model.FindEntityType(typeof(VitalSign))!
+            .FindProperty(nameof(VitalSign.IsSimulatedBloodPressure)));
+    }
+
+    [Fact]
+    public async Task TransferWithoutTemperatureLocksTransferredFieldsButLeavesTemperatureEditable()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        int prenatalVisitId = await CreatePrenatalVisitAsync(testDatabase);
+        var registration = new VitalSignRegistrationViewModel(
+            await CreateServiceAsync(testDatabase), new PrenatalVisit { Id = prenatalVisitId });
+
+        Assert.False(registration.IsHeartRateReadOnly);
+        Assert.False(registration.IsOxygenSaturationReadOnly);
+        Assert.False(registration.IsTemperatureReadOnly);
+        Assert.False(registration.AreBloodPressureFieldsReadOnly);
+
+        registration.TransferDeviceReadings(76, 98m,
+            replaceHeartRate: true, replaceOxygenSaturation: true,
+            systolicBloodPressure: 132, diastolicBloodPressure: 84,
+            bloodPressureIsSimulated: true);
+
+        Assert.True(registration.IsHeartRateReadOnly);
+        Assert.True(registration.IsOxygenSaturationReadOnly);
+        Assert.False(registration.IsTemperatureReadOnly);
+        Assert.True(registration.AreBloodPressureFieldsReadOnly);
+        Assert.True(registration.BloodPressureIsSimulated);
+    }
+
+    [Fact]
+    public async Task NewRegistrationStartsEditableAfterPreviousTransfer()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        int prenatalVisitId = await CreatePrenatalVisitAsync(testDatabase);
+        var service = await CreateServiceAsync(testDatabase);
+        var registration = new VitalSignRegistrationViewModel(service,
+            new PrenatalVisit { Id = prenatalVisitId });
+        registration.TransferDeviceReadings(76, 98m,
+            replaceHeartRate: true, replaceOxygenSaturation: true,
+            temperatureCelsius: 36.5m, systolicBloodPressure: 132,
+            diastolicBloodPressure: 84, bloodPressureIsSimulated: true);
+
+        var resetRegistration = new VitalSignRegistrationViewModel(service,
+            new PrenatalVisit { Id = prenatalVisitId });
+
+        Assert.False(resetRegistration.IsHeartRateReadOnly);
+        Assert.False(resetRegistration.IsOxygenSaturationReadOnly);
+        Assert.False(resetRegistration.IsTemperatureReadOnly);
+        Assert.False(resetRegistration.AreBloodPressureFieldsReadOnly);
+        Assert.False(resetRegistration.BloodPressureIsSimulated);
+    }
+
+    [Fact]
+    public async Task EditingBothTransferredBloodPressureValuesMakesThemManualAndSaveable()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        int prenatalVisitId = await CreatePrenatalVisitAsync(testDatabase);
+        var service = await CreateServiceAsync(testDatabase);
+        var registration = new VitalSignRegistrationViewModel(service,
+            new PrenatalVisit { Id = prenatalVisitId });
+
+        registration.TransferDeviceReadings(76, 98m,
+            replaceHeartRate: true, replaceOxygenSaturation: true,
+            temperatureCelsius: 36.5m, systolicBloodPressure: 132,
+            diastolicBloodPressure: 84, bloodPressureIsSimulated: true);
+        registration.SystolicBloodPressureInput = "126";
+        registration.DiastolicBloodPressureInput = "82";
+
+        Assert.False(registration.BloodPressureIsSimulated);
+        await registration.SaveAsync();
+
+        await using var verify = await testDatabase.Factory.CreateDbContextAsync();
+        VitalSign saved = await verify.VitalSigns.SingleAsync(item => item.PrenatalVisitId == prenatalVisitId);
+        Assert.Equal(126, saved.SystolicBloodPressure);
+        Assert.Equal(82, saved.DiastolicBloodPressure);
+        Assert.Equal(76, saved.HeartRate);
+        Assert.Equal(98m, saved.OxygenSaturation);
+        Assert.Equal(36.5m, saved.TemperatureCelsius);
+    }
+
+    [Fact]
+    public async Task EditingOnlyOneTransferredBloodPressureValueKeepsThePairExcluded()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        int prenatalVisitId = await CreatePrenatalVisitAsync(testDatabase);
+        var service = await CreateServiceAsync(testDatabase);
+        var registration = new VitalSignRegistrationViewModel(service,
+            new PrenatalVisit { Id = prenatalVisitId });
+
+        registration.TransferDeviceReadings(76, 98m,
+            replaceHeartRate: true, replaceOxygenSaturation: true,
+            systolicBloodPressure: 132, diastolicBloodPressure: 84,
+            bloodPressureIsSimulated: true);
+        registration.SystolicBloodPressureInput = "126";
+
+        Assert.True(registration.BloodPressureIsSimulated);
+        await registration.SaveAsync();
+
+        await using var verify = await testDatabase.Factory.CreateDbContextAsync();
+        VitalSign saved = await verify.VitalSigns.SingleAsync(item => item.PrenatalVisitId == prenatalVisitId);
+        Assert.Null(saved.SystolicBloodPressure);
+        Assert.Null(saved.DiastolicBloodPressure);
+    }
+
+    [Fact]
     public async Task CreateVitalSignAsync_WhenAuthenticated_SavesVitalSignAndAudit()
     {
         await using var testDatabase = await TestDatabase.CreateAsync();
@@ -180,6 +314,27 @@ public class VitalSignServiceTests
 
         Assert.NotNull(auditLog);
         Assert.Equal("test-staff", auditLog.Username);
+    }
+
+    [Fact]
+    public async Task UpdateVitalSignAsync_ExcludesBloodPressureMarkedAsSimulated()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        int prenatalVisitId = await CreatePrenatalVisitAsync(testDatabase);
+        var service = await CreateServiceAsync(testDatabase);
+        VitalSign original = await service.CreateVitalSignAsync(CreateValidVitalSign(prenatalVisitId));
+        VitalSign update = CreateValidVitalSign(prenatalVisitId);
+        update.Id = original.Id;
+        update.IsSimulatedBloodPressure = true;
+        update.HeartRate = 91;
+
+        await service.UpdateVitalSignAsync(update);
+
+        await using var verify = await testDatabase.Factory.CreateDbContextAsync();
+        VitalSign saved = await verify.VitalSigns.SingleAsync(item => item.Id == original.Id);
+        Assert.Null(saved.SystolicBloodPressure);
+        Assert.Null(saved.DiastolicBloodPressure);
+        Assert.Equal(91, saved.HeartRate);
     }
 
     [Fact]

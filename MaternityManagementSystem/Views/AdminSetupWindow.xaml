@@ -1,7 +1,7 @@
 <Window x:Class="MaternityManagementSystem.Views.AdminSetupWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Goldi | Initial Administrator Setup"
+        Title="Goldi | Super Admin Setup"
         WindowStartupLocation="CenterScreen"
         ResizeMode="CanResize"
         Background="{DynamicResource AppBackground}"
@@ -40,7 +40,7 @@
                                HorizontalAlignment="Center"
                                Foreground="{DynamicResource PrimaryText}"
                                Margin="0,0,0,6" />
-                    <TextBlock Text="Let's prepare your clinic's first administrator setup."
+                    <TextBlock Text="Let's create the Super Admin account for your clinic."
                                FontSize="13"
                                TextWrapping="Wrap"
                                TextAlignment="Center"
@@ -198,7 +198,7 @@
 
                         <StackPanel Visibility="{Binding IsAdminAccountStep,
                             Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <TextBlock Text="Administrator account"
+                            <TextBlock Text="Super Admin account"
                                        FontSize="18" FontWeight="SemiBold"
                                        Foreground="{DynamicResource PrimaryText}"
                                        Margin="0,0,0,10" />
@@ -207,16 +207,16 @@
                                      Text="admin"
                                      Style="{StaticResource GoldiLoginTextBoxStyle}"
                                      Margin="0,0,0,8"
-                                     AutomationProperties.Name="Administrator username" />
+                                     AutomationProperties.Name="Super Admin username" />
                             <TextBlock Text="Password" FontSize="12" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,4" />
                             <PasswordBox x:Name="PasswordInput"
                                          Style="{StaticResource GoldiLoginPasswordBoxStyle}"
                                          Margin="0,0,0,8"
-                                         AutomationProperties.Name="Administrator password" />
+                                         AutomationProperties.Name="Super Admin password" />
                             <TextBlock Text="Confirm password" FontSize="12" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,4" />
                             <PasswordBox x:Name="ConfirmPasswordInput"
                                          Style="{StaticResource GoldiLoginPasswordBoxStyle}"
-                                         AutomationProperties.Name="Confirm administrator password" />
+                                         AutomationProperties.Name="Confirm Super Admin password" />
                         </StackPanel>
 
                         <StackPanel Visibility="{Binding IsReviewStep,
@@ -230,8 +230,8 @@
                             <TextBlock Text="{Binding ClinicAddress}" FontSize="12" Foreground="{DynamicResource SecondaryText}" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding ClinicContactNumber}" FontSize="12" Foreground="{DynamicResource SecondaryText}" />
                             <TextBlock Text="{Binding ClinicEmail}" FontSize="12" Foreground="{DynamicResource SecondaryText}" />
-                            <TextBlock Text="Administrator" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryText}" Margin="0,10,0,0" />
-                            <TextBlock Text="{Binding ReviewAdministratorUsername}" FontSize="14" Foreground="{DynamicResource PrimaryText}" />
+                            <TextBlock Text="Super Admin" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryText}" Margin="0,10,0,0" />
+                            <TextBlock Text="{Binding ReviewSuperAdminUsername}" FontSize="14" Foreground="{DynamicResource PrimaryText}" />
                             <TextBlock Text="The password is protected and will not appear in this summary. Nothing has been saved yet." FontSize="12" Foreground="{DynamicResource SecondaryText}" TextWrapping="Wrap" Margin="0,8,0,0" />
                         </StackPanel>
 
@@ -241,7 +241,7 @@
                                        FontSize="20" FontWeight="SemiBold"
                                        Foreground="{DynamicResource PrimaryText}"
                                        Margin="0,0,0,10" />
-                            <TextBlock Text="Clinic information and the active administrator account have been saved. Continue to Login to sign in."
+                            <TextBlock Text="Clinic information and the Super Admin account have been saved. Continue to Login to sign in."
                                        FontSize="13" TextWrapping="Wrap"
                                        Foreground="{DynamicResource SecondaryText}" />
                         </StackPanel>

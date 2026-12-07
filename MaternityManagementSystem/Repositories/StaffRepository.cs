@@ -6,13 +6,14 @@ using Microsoft.Data.Sqlite;
 using MaternityManagementSystem.Data;
 using MaternityManagementSystem.Models;
 using MaternityManagementSystem.Services;
+using MaternityManagementSystem.Sessions;
 
 namespace MaternityManagementSystem.Repositories;
 
 public class StaffRepository
 {
     private const string FirstAdminReservationSettingKey =
-        "Internal.FirstAdminSetup.Reservation";
+        "Internal.FirstRunSetup.Reservation";
 
     private readonly IDbContextFactory<ClinicDbContext>? _contextFactory;
     private readonly TimeProvider _timeProvider = TimeProvider.System;
@@ -126,7 +127,7 @@ public class StaffRepository
             DateTimeOffset nowUtc = _timeProvider.GetUtcNow();
             DateTimeOffset expiresAtUtc = nowUtc + leaseDuration;
 
-            if (await db.StaffMembers.AnyAsync())
+            if (!await IsFreshSetupPendingAsync(db))
             {
                 await transaction.DatabaseTransaction.CommitAsync();
                 return FirstAdminSetupStatus.SetupAlreadyCompleted;
@@ -203,7 +204,7 @@ public class StaffRepository
             DateTimeOffset nowUtc = _timeProvider.GetUtcNow();
             DateTimeOffset expiresAtUtc = nowUtc + leaseDuration;
 
-            if (await db.StaffMembers.AnyAsync())
+            if (!await IsFreshSetupPendingAsync(db))
             {
                 await transaction.DatabaseTransaction.CommitAsync();
                 return FirstAdminSetupStatus.SetupAlreadyCompleted;
@@ -264,7 +265,7 @@ public class StaffRepository
         {
             DateTimeOffset nowUtc = _timeProvider.GetUtcNow();
 
-            if (await db.StaffMembers.AnyAsync())
+            if (!await IsFreshSetupPendingAsync(db))
             {
                 await transaction.DatabaseTransaction.CommitAsync();
                 return FirstAdminSetupStatus.SetupAlreadyCompleted;
@@ -303,7 +304,7 @@ public class StaffRepository
         }
     }
 
-    public async Task<FirstAdminSetupStatus> TryCreateFirstAdminAsync(
+    public async Task<FirstAdminSetupStatus> TryCreateFirstSuperAdminAsync(
         Staff admin,
         string reservationOwnerToken,
         IReadOnlyDictionary<string, string> clinicProfile)
@@ -317,7 +318,7 @@ public class StaffRepository
             return FirstAdminSetupStatus.ReservationLostOrInvalid;
         }
 
-        admin.Role = StaffRoles.Admin;
+        admin.Role = StaffRoles.SuperAdmin;
         admin.IsActive = true;
 
         await using var db = CreateDbContext();
@@ -351,8 +352,12 @@ public class StaffRepository
                 return FirstAdminSetupStatus.ReservationExpired;
             }
 
-            // Keep the zero-staff rule authoritative even for a valid lease.
-            if (await db.StaffMembers.AnyAsync())
+            // State and zero-account checks remain authoritative even for a valid lease.
+            ApplicationSetupState? setupState =
+                await db.ApplicationSetupStates.SingleOrDefaultAsync(state =>
+                    state.Id == 1);
+            if (setupState?.State != ApplicationSetupStatuses.FreshSetupPending ||
+                await db.StaffMembers.AnyAsync())
             {
                 await transaction.DatabaseTransaction.CommitAsync();
                 return FirstAdminSetupStatus.SetupAlreadyCompleted;
@@ -363,6 +368,17 @@ public class StaffRepository
 
             db.StaffMembers.Add(admin);
             await db.SaveChangesAsync();
+
+            db.AuditLogs.Add(new AuditLog
+            {
+                StaffId = admin.Id,
+                Username = admin.Username,
+                Action = "Created",
+                EntityType = "Staff",
+                EntityId = admin.Id,
+                Details = "Created the initial Super Admin account during fresh setup.",
+                OccurredAtUtc = nowUtc.UtcDateTime
+            });
 
             var auditLogs = new List<AuditLog>();
             var createdSettings = new List<(SystemSetting Setting, AuditLog AuditLog)>();
@@ -412,10 +428,12 @@ public class StaffRepository
 
             db.AuditLogs.AddRange(auditLogs);
             db.SystemSettings.Remove(reservation);
+            setupState.State = ApplicationSetupStatuses.FreshSetupCompleted;
+            setupState.UpdatedAtUtc = nowUtc.UtcDateTime;
             await db.SaveChangesAsync();
             await transaction.DatabaseTransaction.CommitAsync();
 
-            return FirstAdminSetupStatus.InitialAdminCreated;
+            return FirstAdminSetupStatus.InitialSuperAdminCreated;
         }
         catch (DbUpdateException ex)
             when (IsUsernameUniqueConstraintViolation(ex))
@@ -425,6 +443,86 @@ public class StaffRepository
             throw new InvalidOperationException(
                 "This username is already taken.",
                 ex);
+        }
+        catch
+        {
+            await transaction.DatabaseTransaction.RollbackAsync();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Creates the first Super Admin for a migrated legacy database. This path
+    /// never reuses or changes an existing account and is serialized by an
+    /// immediate SQLite transaction.
+    /// </summary>
+    public async Task<bool> TryEnrollLegacySuperAdminAsync(
+        Staff superAdmin,
+        string representativeName,
+        string representativeCapacity,
+        bool authorizationAttested)
+    {
+        PrepareUsername(superAdmin);
+        ArgumentException.ThrowIfNullOrWhiteSpace(superAdmin.PasswordHash);
+        ArgumentException.ThrowIfNullOrWhiteSpace(representativeName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(representativeCapacity);
+        if (!authorizationAttested)
+        {
+            throw new ArgumentException("Owner authorization attestation is required.", nameof(authorizationAttested));
+        }
+
+        superAdmin.Role = StaffRoles.SuperAdmin;
+        superAdmin.IsActive = true;
+
+        await using var db = CreateDbContext();
+        await using var transaction = await BeginImmediateSqliteTransactionAsync(db);
+        try
+        {
+            ApplicationSetupState? state = await db.ApplicationSetupStates
+                .SingleOrDefaultAsync(item => item.Id == 1);
+            if (state?.State != ApplicationSetupStatuses.LegacyEnrollmentPending ||
+                await db.StaffMembers.AnyAsync(item => item.Role == StaffRoles.SuperAdmin))
+            {
+                await transaction.DatabaseTransaction.CommitAsync();
+                return false;
+            }
+
+            DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
+            superAdmin.CreatedAtUtc = nowUtc;
+            db.StaffMembers.Add(superAdmin);
+            await db.SaveChangesAsync();
+
+            const string attestation = "I attest that I am the clinic owner or an officially designated representative, am physically present, and personally authorize and create this Super Admin account.";
+            string details = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                RepresentativeName = representativeName.Trim(),
+                RepresentativeCapacity = representativeCapacity.Trim(),
+                AuthorizationAttestation = attestation,
+                Attested = authorizationAttested,
+                EnrollmentDateTimeUtc = nowUtc,
+                InitiatingAccountId = (int?)null
+            });
+            db.AuditLogs.Add(new AuditLog
+            {
+                StaffId = null,
+                Username = "Legacy Super Admin Enrollment",
+                Action = "LegacySuperAdminEnrolled",
+                EntityType = "Staff",
+                EntityId = superAdmin.Id,
+                Details = details,
+                OccurredAtUtc = nowUtc
+            });
+
+            state.State = ApplicationSetupStatuses.LegacyEnrollmentCompleted;
+            state.UpdatedAtUtc = nowUtc;
+            await db.SaveChangesAsync();
+            await transaction.DatabaseTransaction.CommitAsync();
+            return true;
+        }
+        catch (DbUpdateException ex) when (IsUsernameUniqueConstraintViolation(ex))
+        {
+            await transaction.DatabaseTransaction.RollbackAsync();
+            throw new InvalidOperationException("This username is already taken.", ex);
         }
         catch
         {
@@ -524,30 +622,10 @@ public class StaffRepository
 
 
 
-    public async Task AddAsync(Staff staff)
-    {
-        PrepareUsername(staff);
-
-        await using var db = CreateDbContext();
-
-        db.StaffMembers.Add(staff);
-
-        try
-        {
-            await db.SaveChangesAsync();
-        }
-        catch (DbUpdateException ex)
-            when (IsUsernameUniqueConstraintViolation(ex))
-        {
-            throw new InvalidOperationException(
-                "This username is already taken.",
-                ex);
-        }
-    }
-
-    public async Task AddWithAuditAsync(
+    internal async Task AddWithAuditAsync(
         Staff staff,
-        AuditLog auditLog)
+        AuditLog auditLog,
+        UserSession actor)
     {
         PrepareUsername(staff);
         ArgumentNullException.ThrowIfNull(auditLog);
@@ -559,6 +637,13 @@ public class StaffRepository
 
         try
         {
+            await EnsureAccountManagerAsync(db, actor, staff.Role);
+            staff.Role = string.Equals(
+                staff.Role,
+                StaffRoles.Admin,
+                StringComparison.OrdinalIgnoreCase)
+                ? StaffRoles.Admin
+                : StaffRoles.Staff;
             db.StaffMembers.Add(staff);
 
             await db.SaveChangesAsync();
@@ -587,11 +672,12 @@ public class StaffRepository
         }
     }
 
-    public async Task<bool> UpdateWithAuditAsync(
+    internal async Task<bool> UpdateWithAuditAsync(
         int staffId,
         string username,
         string role,
-        AuditLog auditLog)
+        AuditLog auditLog,
+        UserSession actor)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(username);
         ArgumentException.ThrowIfNullOrWhiteSpace(role);
@@ -601,6 +687,17 @@ public class StaffRepository
 
         string normalizedUsername =
             UsernameNormalizer.Normalize(displayUsername);
+        role = string.Equals(
+            role,
+            StaffRoles.Admin,
+            StringComparison.OrdinalIgnoreCase)
+            ? StaffRoles.Admin
+            : string.Equals(
+                role,
+                StaffRoles.Staff,
+                StringComparison.OrdinalIgnoreCase)
+                ? StaffRoles.Staff
+                : role;
 
         await using var db = CreateDbContext();
 
@@ -618,25 +715,20 @@ public class StaffRepository
                 return false;
             }
 
-            if (staff.IsActive &&
-                staff.Role == StaffRoles.Admin &&
-                role != StaffRoles.Admin)
-            {
-                int activeAdminCount =
-                    await db.StaffMembers.CountAsync(member =>
-                        member.IsActive &&
-                        member.Role == StaffRoles.Admin);
+            await EnsureAccountManagerAsync(db, actor, role, staff);
 
-                if (activeAdminCount <= 1)
-                {
-                    throw new InvalidOperationException(
-                        "You cannot demote the last active administrator.");
-                }
-            }
-
+            bool roleChanged = !string.Equals(
+                staff.Role,
+                role,
+                StringComparison.OrdinalIgnoreCase);
             bool identityChanged =
                 staff.NormalizedUsername != normalizedUsername ||
-                staff.Role != role;
+                roleChanged;
+
+            auditLog.Action = roleChanged ? "Role Changed" : "Updated";
+            auditLog.Details = roleChanged
+                ? $"Updated staff account ID {staffId}. Role changed from '{staff.Role}' to '{role}'."
+                : $"Updated staff account ID {staffId}.";
 
             staff.Username = displayUsername;
             staff.NormalizedUsername = normalizedUsername;
@@ -673,10 +765,11 @@ public class StaffRepository
         }
     }
 
-    public async Task<bool> UpdateStatusWithAuditAsync(
+    internal async Task<bool> UpdateStatusWithAuditAsync(
         int staffId,
         bool isActive,
-        AuditLog auditLog)
+        AuditLog auditLog,
+        UserSession actor)
     {
         ArgumentNullException.ThrowIfNull(auditLog);
 
@@ -696,21 +789,7 @@ public class StaffRepository
                 return false;
             }
 
-            if (!isActive &&
-                staff.IsActive &&
-                staff.Role == StaffRoles.Admin)
-            {
-                int activeAdminCount =
-                    await db.StaffMembers.CountAsync(member =>
-                        member.IsActive &&
-                        member.Role == StaffRoles.Admin);
-
-                if (activeAdminCount <= 1)
-                {
-                    throw new InvalidOperationException(
-                        "You cannot deactivate the last active administrator.");
-                }
-            }
+            await EnsureAccountManagerAsync(db, actor, null, staff);
 
             if (staff.IsActive != isActive)
             {
@@ -735,10 +814,11 @@ public class StaffRepository
         }
     }
 
-    public async Task<bool> ResetPasswordWithAuditAsync(
+    internal async Task<bool> ResetPasswordWithAuditAsync(
         int staffId,
         string passwordHash,
-        AuditLog auditLog)
+        AuditLog auditLog,
+        UserSession actor)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
         ArgumentNullException.ThrowIfNull(auditLog);
@@ -758,6 +838,8 @@ public class StaffRepository
             {
                 return false;
             }
+
+            await EnsureAccountManagerAsync(db, actor, null, staff);
 
             staff.PasswordHash = passwordHash;
             staff.SecurityStamp = Guid.NewGuid().ToString("N");
@@ -786,6 +868,28 @@ public class StaffRepository
         return await db.StaffMembers.AnyAsync();
     }
 
+    public async Task<string> GetApplicationSetupStateAsync()
+    {
+        await using var db = CreateDbContext();
+
+        return await db.ApplicationSetupStates
+            .Where(state => state.Id == 1)
+            .Select(state => state.State)
+            .SingleOrDefaultAsync()
+            ?? throw new InvalidOperationException(
+                "The application setup state is missing. The database migration may not have completed.");
+    }
+
+    private static async Task<bool> IsFreshSetupPendingAsync(
+        ClinicDbContext db)
+    {
+        ApplicationSetupState? state = await db.ApplicationSetupStates
+            .SingleOrDefaultAsync(candidate => candidate.Id == 1);
+
+        return state?.State == ApplicationSetupStatuses.FreshSetupPending &&
+            !await db.StaffMembers.AnyAsync();
+    }
+
     private static bool IsUsernameUniqueConstraintViolation(
         Exception exception)
     {
@@ -805,5 +909,70 @@ public class StaffRepository
         }
 
         return false;
+    }
+
+    private static async Task EnsureAccountManagerAsync(
+        ClinicDbContext db,
+        UserSession actor,
+        string? requestedRole,
+        Staff? target = null)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+
+        Staff? persistedActor = await db.StaffMembers
+            .AsNoTracking()
+            .SingleOrDefaultAsync(staff => staff.Id == actor.StaffId);
+
+        bool sessionMatches = persistedActor is not null &&
+            persistedActor.IsActive &&
+            string.Equals(persistedActor.Role, actor.Role, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(persistedActor.SecurityStamp, actor.SecurityStamp, StringComparison.Ordinal);
+
+        if (!sessionMatches ||
+            (!string.Equals(actor.Role, StaffRoles.Admin, StringComparison.OrdinalIgnoreCase) &&
+             !string.Equals(actor.Role, StaffRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new UnauthorizedAccessException(
+                "The current account is not authorized to manage accounts.");
+        }
+
+        bool actorIsSuperAdmin = string.Equals(
+            actor.Role,
+            StaffRoles.SuperAdmin,
+            StringComparison.OrdinalIgnoreCase);
+
+        if (target is not null && string.Equals(
+                target.Role,
+                StaffRoles.SuperAdmin,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "The Super Admin account is protected from Staff Management changes.");
+        }
+
+        if (target is not null &&
+            string.Equals(target.Role, StaffRoles.Admin, StringComparison.OrdinalIgnoreCase) &&
+            !actorIsSuperAdmin)
+        {
+            throw new UnauthorizedAccessException(
+                "Only the Super Admin can manage Admin accounts.");
+        }
+
+        if (requestedRole is not null)
+        {
+            if (!StaffRoles.IsValid(requestedRole) ||
+                string.Equals(requestedRole, StaffRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "The requested role cannot be assigned through Staff Management.");
+            }
+
+            if (string.Equals(requestedRole, StaffRoles.Admin, StringComparison.OrdinalIgnoreCase) &&
+                !actorIsSuperAdmin)
+            {
+                throw new UnauthorizedAccessException(
+                    "Only the Super Admin can create or assign Admin accounts.");
+            }
+        }
     }
 }

@@ -11,18 +11,22 @@ public partial class StaffManagementViewModel : ObservableObject
 {
     private readonly StaffManagementService _staffManagementService;
     private readonly RegionalSettingsService _regionalSettingsService;
+    private readonly AuthorizationService _authorizationService;
 
     private readonly ObservableCollection<StaffDisplayModel> _allStaff = new();
 
     public StaffManagementViewModel(
         StaffManagementService staffManagementService,
-        RegionalSettingsService regionalSettingsService)
+        RegionalSettingsService regionalSettingsService,
+        AuthorizationService authorizationService)
     {
         ArgumentNullException.ThrowIfNull(staffManagementService);
         ArgumentNullException.ThrowIfNull(regionalSettingsService);
+        ArgumentNullException.ThrowIfNull(authorizationService);
 
         _staffManagementService = staffManagementService;
         _regionalSettingsService = regionalSettingsService;
+        _authorizationService = authorizationService;
     }
 
     // STAFF COLLECTIONS
@@ -47,6 +51,7 @@ public partial class StaffManagementViewModel : ObservableObject
     public ObservableCollection<string> RoleOptions { get; } =
     [
         "All",
+        StaffRoles.SuperAdmin,
         StaffRoles.Admin,
         StaffRoles.Staff
     ];
@@ -57,6 +62,13 @@ public partial class StaffManagementViewModel : ObservableObject
         "Active",
         "Inactive"
     ];
+
+    public bool CanManageAdminAccounts =>
+        _authorizationService.CanManageAdminAccounts;
+
+    public bool CanManageSelectedAccount =>
+        SelectedStaff is not null &&
+        _authorizationService.CanManageTargetRole(SelectedStaff.Role);
 
     // SUMMARY COUNTS
 
@@ -95,6 +107,11 @@ public partial class StaffManagementViewModel : ObservableObject
     partial void OnSelectedAccountStatusChanged(string value)
     {
         ApplyFilters();
+    }
+
+    partial void OnSelectedStaffChanged(StaffDisplayModel? value)
+    {
+        OnPropertyChanged(nameof(CanManageSelectedAccount));
     }
 
     // LOAD STAFF

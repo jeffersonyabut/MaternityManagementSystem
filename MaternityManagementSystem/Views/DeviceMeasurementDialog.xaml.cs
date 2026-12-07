@@ -33,6 +33,11 @@ public partial class DeviceMeasurementDialog : Window
 
     public int? ApprovedHeartRate => _viewModel.TransferHeartRate;
     public decimal? ApprovedSpo2 => _viewModel.TransferSpo2;
+    public decimal? ApprovedTemperatureCelsius => _viewModel.TransferTemperatureCelsius;
+    public int? ApprovedSystolicBloodPressure => _viewModel.TransferSystolicBloodPressure;
+    public int? ApprovedDiastolicBloodPressure => _viewModel.TransferDiastolicBloodPressure;
+    public bool ApprovedBloodPressureIsSimulated =>
+        ApprovedSystolicBloodPressure.HasValue && ApprovedDiastolicBloodPressure.HasValue;
 
     private void Confirm_Click(object sender, RoutedEventArgs e)
     {

@@ -15,8 +15,9 @@ public enum DeviceMeasurementState
 
 public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDisposable
 {
+    public static readonly TimeSpan HeartRateCollectionDuration = TimeSpan.FromSeconds(30);
     public static readonly TimeSpan DefaultStaleTimeout = TimeSpan.FromSeconds(6);
-    public static readonly TimeSpan DefaultAcquisitionTimeout = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan DefaultAcquisitionTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan DisplayStatusHeartbeat = TimeSpan.FromSeconds(5);
 
     private readonly IEsp32SerialService _service;
@@ -27,7 +28,9 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
     private readonly TimeSpan _acquisitionTimeout;
     private readonly DeviceMeasurementSimulationService _simulationService;
     private readonly DispatcherTimer _timer;
+    private readonly List<double> _heartRateSamples = new();
     private DateTimeOffset? _attemptStarted;
+    private DateTimeOffset? _heartRateCollectionStartedAt;
     private DateTimeOffset? _lastReading;
     private bool _heartRateInvalid;
     private bool _spo2Invalid;
@@ -36,6 +39,7 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
     private bool _hasStaleReading;
     private ulong? _lastReadingSequence;
     private ulong? _lastReadingUptimeMs;
+    private ulong? _lastHrSampleSequence;
     private bool _sessionActive;
     private bool _disposed;
     private bool _hasConnectedDuringDialog;
@@ -94,14 +98,15 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
     [ObservableProperty] private bool measurementValid;
     [ObservableProperty] private int? simulatedSystolicBloodPressure;
     [ObservableProperty] private int? simulatedDiastolicBloodPressure;
-    [ObservableProperty] private decimal? simulatedBodyTemperatureCelsius;
     [ObservableProperty] private string patientContext = "Patient context unavailable";
     [ObservableProperty] private string visitContext = "Prenatal visit context unavailable";
     [ObservableProperty] private string portStatusMessage = "Checking for available ports...";
     [ObservableProperty] private bool hasAvailablePorts;
+    [ObservableProperty] private int heartRateSecondsRemaining;
+    [ObservableProperty] private int heartRateElapsedSeconds;
 
     public const string SimulationDisclaimer =
-        "Simulated values – not measured by a sensor. Demonstration only. Not for clinical use.";
+        "Blood pressure is simulated demonstration data, not a sensor measurement or clinical result.";
 
     public string ConnectionIndicator => _service.State switch
     {
@@ -138,6 +143,14 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
     public string LiveHeartRateStatus => LiveHeartRate.HasValue
         ? "Live reading (not captured)"
         : "Waiting for a live reading...";
+    public int HeartRateSamplesCollected => _heartRateSamples.Count;
+    public double HeartRateCollectionProgressPercent =>
+        HeartRateElapsedSeconds / HeartRateCollectionDuration.TotalSeconds * 100d;
+    public string HeartRateCollectionStatus => _heartRateCollectionStartedAt.HasValue
+        ? $"Collecting heart-rate readings · {HeartRateSecondsRemaining} seconds remaining · {_heartRateSamples.Count} valid readings"
+        : "Heart-rate collection starts when your finger is detected.";
+    public string HeartRateResultDescription =>
+        $"30-second average of {_heartRateSamples.Count} unique valid heart-rate results.";
     public string ReadingAssessment => State switch
     {
         DeviceMeasurementState.CheckingConnection => "Checking the device connection...",
@@ -180,10 +193,8 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
         : _hasStaleReading ? "Reading expired. Please take a new measurement."
         : FingerDetected != true ? "Please place your finger on the sensor."
         : State != DeviceMeasurementState.Preview ? ReadingAssessment
-        : CanConfirm ? "Confirm transfers the selected readings to the form. Use Save on the form to save the record."
-        : HasExistingHeartRate && SelectHeartRate && !ReplaceHeartRate || HasExistingSpo2 && SelectSpo2 && !ReplaceSpo2
-            ? "Choose which existing values to replace."
-        : "Select a reading to transfer.";
+        : CanConfirm ? "Transfer the available readings to the form, then save the form to record them."
+        : "A valid heart-rate and blood-oxygen reading is required to transfer measurements.";
     public bool CanConfirm => State == DeviceMeasurementState.Preview && MeasurementValid &&
         CanTransferHeartRate && CanTransferSpo2;
     public bool IsDisconnected => _service.State == Esp32ConnectionState.Disconnected;
@@ -191,12 +202,15 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
     public bool HasSpo2Reading => Spo2.HasValue;
     public bool HasExistingHeartRate { get; set; }
     public bool HasExistingSpo2 { get; set; }
-    public bool CanTransferHeartRate => MeasurementValid && SelectHeartRate && HeartRate.HasValue && !_heartRateInvalid &&
-        (!HasExistingHeartRate || ReplaceHeartRate);
-    public bool CanTransferSpo2 => MeasurementValid && SelectSpo2 && Spo2.HasValue && !_spo2Invalid &&
-        (!HasExistingSpo2 || ReplaceSpo2);
+    public bool CanTransferHeartRate => MeasurementValid && HeartRate.HasValue && !_heartRateInvalid;
+    public bool CanTransferSpo2 => MeasurementValid && Spo2.HasValue && !_spo2Invalid;
     public int? TransferHeartRate => CanTransferHeartRate ? (int)Math.Round(HeartRate!.Value) : null;
     public decimal? TransferSpo2 => CanTransferSpo2 ? (decimal)Spo2!.Value : null;
+    public decimal? TransferTemperatureCelsius => MeasurementValid && IsValidTemperature(ObjectTemperature)
+        ? (decimal)ObjectTemperature!.Value
+        : null;
+    public int? TransferSystolicBloodPressure => MeasurementValid ? SimulatedSystolicBloodPressure : null;
+    public int? TransferDiastolicBloodPressure => MeasurementValid ? SimulatedDiastolicBloodPressure : null;
 
     partial void OnSelectHeartRateChanged(bool value) => NotifyTransferEligibility();
     partial void OnSelectSpo2Changed(bool value) => NotifyTransferEligibility();
@@ -222,7 +236,6 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
         SimulatedMeasurements simulated = _simulationService.Generate();
         SimulatedSystolicBloodPressure = simulated.SystolicBloodPressure;
         SimulatedDiastolicBloodPressure = simulated.DiastolicBloodPressure;
-        SimulatedBodyTemperatureCelsius = simulated.TemperatureCelsius;
         ClearCandidate();
         _attemptStarted = _now();
         _lastReading = null;
@@ -232,6 +245,12 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
         SensorConnected = SensorOperational = TemperatureSensorConnected = TemperatureSensorOperational = null;
         _lastReadingSequence = null;
         _lastReadingUptimeMs = null;
+        _lastHrSampleSequence = null;
+        _heartRateSamples.Clear();
+        _heartRateCollectionStartedAt = null;
+        HeartRateSecondsRemaining = (int)HeartRateCollectionDuration.TotalSeconds;
+        HeartRateElapsedSeconds = 0;
+        OnPropertyChanged(nameof(HeartRateCollectionProgressPercent));
         ReplaceHeartRate = ReplaceSpo2 = false;
         _sessionActive = true;
         ErrorMessage = string.Empty;
@@ -313,10 +332,18 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
             NotifyIndicators();
             return;
         }
-        if (_attemptStarted.HasValue && current - _attemptStarted.Value >= _acquisitionTimeout)
+        if (_heartRateCollectionStartedAt.HasValue &&
+            current - _heartRateCollectionStartedAt.Value >= HeartRateCollectionDuration)
+        {
+            CompleteHeartRateCollection();
+            return;
+        }
+        if (!_heartRateCollectionStartedAt.HasValue && _attemptStarted.HasValue &&
+            current - _attemptStarted.Value >= _acquisitionTimeout)
         {
             FailAcquisition("No complete reading was received. Please try again.");
         }
+        UpdateHeartRateCountdown();
         NotifyAssessment();
     }
 
@@ -338,6 +365,7 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
     private void OnTimer(object? sender, EventArgs e)
     {
         CheckTimeout();
+        UpdateHeartRateCountdown();
         SyncDisplayStatus(State);
     }
     private void OnConnectionChanged(Esp32ConnectionState state) => _dispatch(() => ApplyConnection(state));
@@ -414,6 +442,7 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
             ErrorMessage = string.Empty;
             State = DeviceMeasurementState.Acquiring;
         }
+        TryStartHeartRateCollection(receivedAt);
     });
     }
 
@@ -435,6 +464,12 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
             NotifyIndicators();
             return;
         }
+        if (_heartRateCollectionStartedAt.HasValue &&
+            receivedAt - _heartRateCollectionStartedAt.Value >= HeartRateCollectionDuration)
+        {
+            CompleteHeartRateCollection();
+            return;
+        }
         if ((_lastReadingSequence.HasValue && data.Sequence <= _lastReadingSequence.Value) ||
             (_lastReadingUptimeMs.HasValue && data.UptimeMs <= _lastReadingUptimeMs.Value))
         {
@@ -444,6 +479,7 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
         _lastReadingSequence = data.Sequence;
         _lastReadingUptimeMs = data.UptimeMs;
         _lastReading = receivedAt; IsFresh = true; _hasStaleReading = false;
+        TryStartHeartRateCollection(receivedAt);
         _heartRateInvalid = !data.HeartRateValid || !data.HeartRate.HasValue || !double.IsFinite(data.HeartRate.Value);
         _spo2Invalid = !data.Spo2Valid || !data.Spo2.HasValue || !double.IsFinite(data.Spo2.Value);
         _heartRateInvalid |= data.HeartRate is <= 0;
@@ -458,19 +494,27 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
             LiveHeartRate = null;
             OnPropertyChanged(nameof(LiveHeartRateStatus));
         }
-        _objectTemperatureInvalid = !data.TemperatureValid || !data.ObjectTempC.HasValue || !double.IsFinite(data.ObjectTempC.Value);
-        _ambientTemperatureInvalid = !data.TemperatureValid || !data.AmbientTempC.HasValue || !double.IsFinite(data.AmbientTempC.Value);
-        ObjectTemperature = !_objectTemperatureInvalid ? data.ObjectTempC : null;
-        AmbientTemperature = !_ambientTemperatureInvalid ? data.AmbientTempC : null;
-        if (_heartRateInvalid || _spo2Invalid)
+        bool objectTemperatureValid = data.TemperatureValid && IsValidTemperature(data.ObjectTempC);
+        bool ambientTemperatureValid = data.TemperatureValid && IsValidTemperature(data.AmbientTempC);
+        _objectTemperatureInvalid = !objectTemperatureValid;
+        _ambientTemperatureInvalid = !ambientTemperatureValid;
+        if (objectTemperatureValid)
         {
-            MeasurementValid = false;
-            // An incomplete update is not a terminal failure. Keep listening for
-            // a complete pair and show the active acquisition state without an error.
-            ErrorMessage = string.Empty;
-            State = FingerDetected == true ? DeviceMeasurementState.Acquiring : DeviceMeasurementState.WaitingForFinger;
-            NotifyIndicators();
-            return;
+            _objectTemperatureInvalid = false;
+            ObjectTemperature = data.ObjectTempC;
+        }
+        else
+        {
+            ObjectTemperature = null;
+        }
+        if (ambientTemperatureValid)
+        {
+            _ambientTemperatureInvalid = false;
+            AmbientTemperature = data.AmbientTempC;
+        }
+        else
+        {
+            AmbientTemperature = null;
         }
         if (FingerDetected != true)
         {
@@ -493,12 +537,23 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
             NotifyIndicators();
             return;
         }
-        HeartRate = data.HeartRate;
-        Spo2 = data.Spo2;
-        MeasurementValid = true;
-        SelectHeartRate = SelectSpo2 = true;
-        ErrorMessage = string.Empty;
-        State = DeviceMeasurementState.Preview;
+        // Preserve the existing SpO2 rule: retain a valid paired reading. HR is
+        // collected independently and only once per firmware HR-result sequence.
+        if (!_heartRateInvalid && !_spo2Invalid && !Spo2.HasValue)
+        {
+            Spo2 = data.Spo2;
+            SelectSpo2 = true;
+        }
+        if (!_heartRateInvalid && data.HrSampleSequence is > 0 &&
+            (!_lastHrSampleSequence.HasValue || data.HrSampleSequence.Value > _lastHrSampleSequence.Value))
+        {
+            _lastHrSampleSequence = data.HrSampleSequence;
+            _heartRateSamples.Add(data.HeartRate!.Value);
+            OnPropertyChanged(nameof(HeartRateSamplesCollected));
+            OnPropertyChanged(nameof(HeartRateCollectionStatus));
+            OnPropertyChanged(nameof(HeartRateResultDescription));
+        }
+        State = DeviceMeasurementState.Acquiring;
         NotifyIndicators(); NotifyAssessment();
     });
     }
@@ -518,6 +573,7 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
             LiveHeartRate = null;
             FailAcquisition("Sensor is unavailable. Please check the device.");
         }
+        TryStartHeartRateCollection(receivedAt);
         if (TemperatureSensorConnected == false || TemperatureSensorOperational == false)
         {
             ObjectTemperature = null; AmbientTemperature = null;
@@ -531,7 +587,33 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
     {
         DateTimeOffset receivedAt = _now();
         System.Diagnostics.Trace.WriteLine($"Device measurement error {data.Code}: {data.Description}");
-        _dispatch(() => { if (_sessionActive && _attemptStarted.HasValue && receivedAt >= _attemptStarted.Value && !IsCapturedForReview) { LiveHeartRate = null; FailAcquisition("The device reported a problem. Please check it and try again."); } });
+        _dispatch(() =>
+        {
+            if (data.Code is "MLX90614_INIT_FAILED" or "INVALID_TEMPERATURE")
+            {
+                if (!_attemptStarted.HasValue || receivedAt < _attemptStarted.Value ||
+                    State is DeviceMeasurementState.Cancelled or DeviceMeasurementState.Confirmed)
+                {
+                    return;
+                }
+
+                TemperatureSensorConnected = false;
+                TemperatureSensorOperational = false;
+                ObjectTemperature = null;
+                AmbientTemperature = null;
+                _objectTemperatureInvalid = _ambientTemperatureInvalid = true;
+                OnPropertyChanged(nameof(TemperatureSensorIndicator));
+                NotifyIndicators();
+                return;
+            }
+
+            if (_sessionActive && _attemptStarted.HasValue &&
+                receivedAt >= _attemptStarted.Value && !IsCapturedForReview)
+            {
+                LiveHeartRate = null;
+                FailAcquisition("The device reported a problem. Please check it and try again.");
+            }
+        });
     }
     private void OnCommunicationError(Esp32CommunicationError data)
     {
@@ -545,6 +627,14 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
         HeartRate = null; LiveHeartRate = null; Spo2 = null; ObjectTemperature = null; AmbientTemperature = null;
         OnPropertyChanged(nameof(LiveHeartRateStatus));
         _lastReadingSequence = null; _lastReadingUptimeMs = null;
+        _lastHrSampleSequence = null;
+        _heartRateSamples.Clear();
+        _heartRateCollectionStartedAt = null;
+        HeartRateSecondsRemaining = (int)HeartRateCollectionDuration.TotalSeconds;
+        HeartRateElapsedSeconds = 0;
+        OnPropertyChanged(nameof(HeartRateCollectionProgressPercent));
+        OnPropertyChanged(nameof(HeartRateSamplesCollected));
+        OnPropertyChanged(nameof(HeartRateCollectionStatus));
         if (clearQualityFlags)
         {
             _heartRateInvalid = _spo2Invalid = _objectTemperatureInvalid = _ambientTemperatureInvalid = false;
@@ -562,6 +652,69 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
         State = DeviceMeasurementState.Error;
         ErrorMessage = reason;
         NotifyTransferEligibility();
+    }
+
+    private void TryStartHeartRateCollection(DateTimeOffset startedAt)
+    {
+        if (!_sessionActive || _heartRateCollectionStartedAt.HasValue ||
+            FingerDetected != true || SensorConnected != true || SensorOperational != true)
+        {
+            return;
+        }
+
+        _heartRateCollectionStartedAt = startedAt;
+        HeartRateSecondsRemaining = (int)HeartRateCollectionDuration.TotalSeconds;
+        HeartRateElapsedSeconds = 0;
+        OnPropertyChanged(nameof(HeartRateCollectionStatus));
+    }
+
+    private void UpdateHeartRateCountdown()
+    {
+        if (!_heartRateCollectionStartedAt.HasValue) return;
+        TimeSpan elapsed = _now() - _heartRateCollectionStartedAt.Value;
+        int remaining = Math.Max(0, (int)Math.Ceiling((HeartRateCollectionDuration - elapsed).TotalSeconds));
+        int elapsedSeconds = Math.Clamp((int)elapsed.TotalSeconds,
+            0, (int)HeartRateCollectionDuration.TotalSeconds);
+        bool elapsedChanged = HeartRateElapsedSeconds != elapsedSeconds;
+        HeartRateElapsedSeconds = elapsedSeconds;
+        if (HeartRateSecondsRemaining == remaining && !elapsedChanged) return;
+        HeartRateSecondsRemaining = remaining;
+        OnPropertyChanged(nameof(HeartRateCollectionProgressPercent));
+        OnPropertyChanged(nameof(HeartRateCollectionStatus));
+    }
+
+    private void CompleteHeartRateCollection()
+    {
+        if (!_sessionActive) return;
+        _sessionActive = false;
+        if (_heartRateSamples.Count == 0)
+        {
+            ClearCandidate(clearQualityFlags: false);
+            State = DeviceMeasurementState.Error;
+            ErrorMessage = "No valid heart-rate results were received. Please try again.";
+            NotifyIndicators();
+            return;
+        }
+
+        if (!Spo2.HasValue)
+        {
+            ClearCandidate(clearQualityFlags: false);
+            State = DeviceMeasurementState.Error;
+            ErrorMessage = "A complete blood oxygen reading was not received. Please try again.";
+            NotifyIndicators();
+            return;
+        }
+
+        HeartRate = Math.Round(_heartRateSamples.Average(), MidpointRounding.AwayFromZero);
+        _heartRateInvalid = false;
+        MeasurementValid = true;
+        SelectHeartRate = SelectSpo2 = true;
+        ErrorMessage = string.Empty;
+        HeartRateSecondsRemaining = 0;
+        HeartRateElapsedSeconds = (int)HeartRateCollectionDuration.TotalSeconds;
+        OnPropertyChanged(nameof(HeartRateCollectionProgressPercent));
+        State = DeviceMeasurementState.Preview;
+        NotifyIndicators();
     }
     private void NotifyIndicators()
     {
@@ -583,11 +736,18 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
         OnPropertyChanged(nameof(TransferHeartRate));
         OnPropertyChanged(nameof(TransferSpo2));
         OnPropertyChanged(nameof(CanTransferHeartRate)); OnPropertyChanged(nameof(CanTransferSpo2));
+        OnPropertyChanged(nameof(TransferTemperatureCelsius));
+        OnPropertyChanged(nameof(TransferSystolicBloodPressure));
+        OnPropertyChanged(nameof(TransferDiastolicBloodPressure));
         OnPropertyChanged(nameof(TransferGuidance));
         OnPropertyChanged(nameof(CanConfirm));
     }
 
     private void NotifyAssessment() => OnPropertyChanged(nameof(EngineeringAssessment));
+
+    private static bool IsValidTemperature(double? value) =>
+        value.HasValue && double.IsFinite(value.Value) &&
+        value.Value > -70 && value.Value < 380;
 
     private bool IsMeasurementDeviceOperational =>
         _service.State == Esp32ConnectionState.Connected &&

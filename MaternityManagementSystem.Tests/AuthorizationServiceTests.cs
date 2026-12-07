@@ -58,6 +58,7 @@ public class AuthorizationServiceTests
     }
 
     [Theory]
+    [InlineData(StaffRoles.SuperAdmin, true)]
     [InlineData(StaffRoles.Admin, true)]
     [InlineData(StaffRoles.Staff, false)]
     public async Task CanManageSystemSettings_OnlyAllowsAdminRole(

@@ -1,5 +1,6 @@
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using MaternityManagementSystem.Models;
@@ -28,6 +29,8 @@ public class ClinicDbContext : DbContext
     public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<AppointmentSmsReminder> AppointmentSmsReminders => Set<AppointmentSmsReminder>();
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
+    public DbSet<ApplicationSetupState> ApplicationSetupStates =>
+        Set<ApplicationSetupState>();
 
 
     public ClinicDbContext()
@@ -86,6 +89,35 @@ public class ClinicDbContext : DbContext
         }
     }
 
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        ExcludeSimulatedBloodPressure();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default)
+    {
+        ExcludeSimulatedBloodPressure();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void ExcludeSimulatedBloodPressure()
+    {
+        foreach (var entry in ChangeTracker.Entries<VitalSign>())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified) ||
+                !entry.Entity.IsSimulatedBloodPressure)
+            {
+                continue;
+            }
+
+            entry.Entity.SystolicBloodPressure = null;
+            entry.Entity.DiastolicBloodPressure = null;
+        }
+    }
+
 
 
     protected override void OnConfiguring(
@@ -139,6 +171,32 @@ public class ClinicDbContext : DbContext
             entity.Property(staff => staff.Role)
                   .IsRequired()
                   .HasMaxLength(50);
+
+            entity.HasIndex(staff => staff.Role)
+                .IsUnique()
+                .HasDatabaseName("IX_StaffMembers_SingleSuperAdmin")
+                .HasFilter("\"Role\" = 'SuperAdmin'");
+        });
+
+        modelBuilder.Entity<ApplicationSetupState>(entity =>
+        {
+            entity.HasKey(state => state.Id);
+
+            entity.Property(state => state.Id)
+                .ValueGeneratedNever();
+
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_ApplicationSetupStates_SingletonAndState",
+                "\"Id\" = 1 AND \"State\" IN " +
+                "('FreshSetupPending', 'FreshSetupCompleted', " +
+                "'LegacyEnrollmentPending', 'LegacyEnrollmentCompleted')"));
+
+            entity.Property(state => state.State)
+                .IsRequired()
+                .HasMaxLength(40);
+
+            entity.Property(state => state.UpdatedAtUtc)
+                .IsRequired();
         });
 
         modelBuilder.Entity<SystemSetting>(entity =>

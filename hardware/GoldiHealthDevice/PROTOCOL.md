@@ -70,7 +70,7 @@ If no valid raw PPG sample arrives for 2 seconds after initialization, the firmw
 
 ### `reading`
 
-Fields: common fields; `heartRate` number or null in BPM; `heartRateValid` boolean; `spo2` number or null in percent; `spo2Valid` boolean; `objectTempC` number or null in °C; `ambientTempC` number or null in °C; `temperatureValid` boolean.
+Fields: common fields; `heartRate` number or null in BPM; `heartRateValid` boolean; `hr_sample_seq` unsigned integer identifying a newly calculated valid HR result (unchanged in snapshots that repeat the cached result); `spo2` number or null in percent; `spo2Valid` boolean; `objectTempC` number or null in °C; `ambientTempC` number or null in °C; `temperatureValid` boolean. The HR-result sequence advances independently of the common message sequence and is not reset when a result becomes invalid.
 
 Heart-rate and SpO2 are the Maxim algorithm outputs from the latest rolling 100 contiguous synchronized red/IR pairs, subject to independent validity flags. Any known invalid raw pair or FIFO loss resets the window; the firmware does not bridge a known gap. SpO2 additionally must be in the technical wire range `(0, 100]` to be marked valid, matching Goldi's parser. This range check does not establish clinical validity. Temperature values are MLX90614 infrared object and ambient readings. An object-temperature reading is not core body temperature. Temperature validity is shared for both temperatures in this prototype.
 

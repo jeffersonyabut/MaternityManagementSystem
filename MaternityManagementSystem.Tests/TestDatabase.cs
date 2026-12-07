@@ -35,6 +35,17 @@ public sealed class TestDatabase : IAsyncDisposable
 
             await dbContext.Database.EnsureCreatedAsync();
 
+            if (!await dbContext.ApplicationSetupStates.AnyAsync())
+            {
+                dbContext.ApplicationSetupStates.Add(new MaternityManagementSystem.Models.ApplicationSetupState
+                {
+                    Id = 1,
+                    State = MaternityManagementSystem.Models.ApplicationSetupStatuses.FreshSetupPending,
+                    UpdatedAtUtc = DateTime.UtcNow
+                });
+                await dbContext.SaveChangesAsync();
+            }
+
             return database;
         }
         catch

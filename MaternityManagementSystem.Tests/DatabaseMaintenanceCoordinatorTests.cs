@@ -301,6 +301,64 @@ public sealed class DatabaseMaintenanceCoordinatorTests
     }
 
     [Fact]
+    public async Task MaintenanceMarkerPersistenceFailureDoesNotAcquireMaintenance()
+    {
+        string path = System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(),
+            $"GolddieMaintenanceMarkerFailure_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(path);
+        try
+        {
+            var coordinator = new DatabaseMaintenanceCoordinator(path);
+            string markerPath = System.IO.Path.Combine(
+                path,
+                "clinic.db.maintenance.pending");
+            Directory.CreateDirectory(markerPath);
+
+            await Assert.ThrowsAnyAsync<UnauthorizedAccessException>(() => coordinator.AcquireMaintenanceAsync(
+                TimeSpan.FromSeconds(1)));
+
+            Assert.False(coordinator.GetDiagnostics().MaintenanceAcquired);
+            Assert.Empty(coordinator.GetDiagnostics().OutstandingOperations);
+            Assert.True(Directory.Exists(markerPath));
+        }
+        finally
+        {
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task MaintenanceMarkerCleanupFailureRetainsFailClosedMarker()
+    {
+        string path = System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(),
+            $"GolddieMaintenanceMarkerCleanup_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(path);
+        var coordinator = new DatabaseMaintenanceCoordinator(path);
+        DatabaseMaintenanceCoordinator.DatabaseMaintenanceLease maintenance =
+            await coordinator.AcquireMaintenanceAsync(TimeSpan.FromSeconds(1));
+        string markerPath = System.IO.Path.Combine(
+            path,
+            "clinic.db.maintenance.pending");
+        using var deletionBlocker = new FileStream(
+            markerPath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite);
+
+        Assert.Throws<DatabaseRecoveryRequiredException>(() => maintenance.Dispose());
+        Assert.True(File.Exists(markerPath));
+        Assert.True(coordinator.GetDiagnostics().RecoveryRequired);
+
+        deletionBlocker.Dispose();
+        Directory.Delete(path, recursive: true);
+    }
+
+    [Fact]
     public async Task SeparateCoordinatorInstances_RespectCrossProcessMarkerAndOperationLocks()
     {
         using var fixture = CoordinatorFixture.Create();

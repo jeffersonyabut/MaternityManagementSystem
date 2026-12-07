@@ -96,12 +96,12 @@ public partial class App : Application
             Task reminderReconciliation = ReconcileRemindersSafelyAsync();
             await reminderReconciliation;
 
-            // Check whether an administrator/staff account exists.
+            // Fresh and legacy databases are distinguished by the persisted
+            // setup state created by the Super Admin safeguards migration.
             var repository = new StaffRepository();
-            bool hasStaff = await repository.HasAnyStaffAsync();
+            string setupState = await repository.GetApplicationSetupStateAsync();
 
-            // Show initial admin setup if no staff exists.
-            if (!hasStaff)
+            if (setupState == ApplicationSetupStatuses.FreshSetupPending)
             {
                 var setupService = new FirstAdminSetupService(repository);
                 FirstAdminSetupResult reservationResult =
@@ -154,12 +154,31 @@ public partial class App : Application
                     case FirstAdminSetupStatus.PersistenceFailure:
                         throw reservationResult.Error ??
                             new InvalidOperationException(
-                                "Could not reserve first-run setup.");
+                                "Could not reserve Super Admin setup.");
                     default:
                         throw new InvalidOperationException(
                             $"Unexpected first-run setup result: " +
                             $"{reservationResult.Status}.");
                 }
+            }
+            else if (setupState == ApplicationSetupStatuses.LegacyEnrollmentPending)
+            {
+                var enrollmentWindow = new LegacySuperAdminEnrollmentWindow(
+                    new LegacySuperAdminEnrollmentService(repository));
+                bool? enrollmentCompleted = enrollmentWindow.ShowDialog();
+                if (enrollmentCompleted != true || !enrollmentWindow.EnrollmentCompleted)
+                {
+                    Shutdown();
+                    return;
+                }
+            }
+            else if (setupState is not (
+                         ApplicationSetupStatuses.FreshSetupCompleted or
+                         ApplicationSetupStatuses.LegacyEnrollmentPending or
+                         ApplicationSetupStatuses.LegacyEnrollmentCompleted))
+            {
+                throw new InvalidOperationException(
+                    $"The database has an unsupported setup state '{setupState}'.");
             }
 
             // Launch the main application.
@@ -299,6 +318,8 @@ public partial class App : Application
     {
         await using var db = new ClinicDbContext();
 
+        await ValidatePersistedStaffRolesAsync(db);
+
         var appliedMigrations =
             (await db.Database.GetAppliedMigrationsAsync()).ToHashSet();
 
@@ -328,6 +349,69 @@ public partial class App : Application
             // Normalization is already complete.
             // Apply any other migrations that may have been added later.
             await db.Database.MigrateAsync();
+        }
+
+        await StaffDatabaseSafeguards.EnsureAsync(db);
+    }
+
+    private static async Task ValidatePersistedStaffRolesAsync(
+        ClinicDbContext db)
+    {
+        var connection = db.Database.GetDbConnection();
+        await db.Database.OpenConnectionAsync();
+
+        await using (var tableCommand = connection.CreateCommand())
+        {
+            tableCommand.CommandText =
+                "SELECT 1 FROM sqlite_master " +
+                "WHERE type = 'table' AND name = 'StaffMembers' LIMIT 1;";
+
+            if (await tableCommand.ExecuteScalarAsync() is null)
+            {
+                return;
+            }
+        }
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT Id, Role FROM StaffMembers ORDER BY Id;";
+
+        await using var reader = await command.ExecuteReaderAsync();
+        var invalidRoles = new List<string>();
+        var superAdminIds = new List<int>();
+        while (await reader.ReadAsync())
+        {
+            int staffId = reader.GetInt32(0);
+            string role = reader.GetString(1);
+            bool isCanonicalRole =
+                role == StaffRoles.SuperAdmin ||
+                role == StaffRoles.Admin ||
+                role == StaffRoles.Staff;
+
+            if (!isCanonicalRole)
+            {
+                invalidRoles.Add($"ID {staffId}: '{role}'");
+            }
+
+            if (role == StaffRoles.SuperAdmin)
+            {
+                superAdminIds.Add(staffId);
+            }
+        }
+
+        if (invalidRoles.Count > 0)
+        {
+            throw new InvalidOperationException(
+                "Database migration stopped because StaffMembers contains unsupported role values. " +
+                "No account roles were changed. Review these rows before retrying: " +
+                string.Join(", ", invalidRoles));
+        }
+
+        if (superAdminIds.Count > 1)
+        {
+            throw new InvalidOperationException(
+                "Database migration stopped because more than one SuperAdmin account already exists. " +
+                "No account roles were changed. Review Staff IDs: " +
+                string.Join(", ", superAdminIds));
         }
     }
 }

@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace MaternityManagementSystem.Models;
 
 public class VitalSign
@@ -37,5 +39,9 @@ public class VitalSign
     public DateTime? ArchivedAtUtc { get; set; }
 
     public string? ArchiveReason { get; set; }
+
+    // Transient provenance: simulated BP is visible in the form but is not clinical data.
+    [NotMapped]
+    public bool IsSimulatedBloodPressure { get; set; }
 
 }

@@ -35,6 +35,11 @@ public class AuthenticationService
             return null;
         }
 
+        if (!StaffRoles.IsValid(staff.Role))
+        {
+            return null;
+        }
+
         if (!staff.IsActive)
         {
             return null;

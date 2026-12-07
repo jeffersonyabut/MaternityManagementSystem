@@ -289,10 +289,150 @@ public class DatabaseBackupServiceTests
         Assert.Empty(Directory.GetFiles(destination.Path));
     }
 
+    [Fact]
+    public async Task CreateBackupAsync_ManifestTemporaryWriteFailure_PreservesMarkedDatabase()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        await AddMigrationHistoryAsync(database.Factory);
+        using var destination = TemporaryDirectory.Create();
+        var backupService = await CreateBackupServiceAsync(
+            database.Factory,
+            StaffRoles.Admin,
+            finalizationFaultInjector: stage =>
+            {
+                if (stage == BackupFinalizationStage.BeforeManifestTemporaryWrite)
+                {
+                    throw new IOException("injected manifest temp write failure");
+                }
+            });
+
+        DatabaseBackupMetadataException exception = await Assert.ThrowsAsync<DatabaseBackupMetadataException>(
+            () => backupService.CreateBackupAsync(destination.Path));
+
+        Assert.True(File.Exists(exception.BackupPath));
+        Assert.False(File.Exists(DatabaseBackupService.GetManifestPath(exception.BackupPath)));
+        Assert.True(File.Exists(exception.PendingMarkerPath));
+        Assert.Empty(Directory.GetFiles(destination.Path, "*.tmp"));
+    }
+
+    [Fact]
+    public async Task CreateBackupAsync_ManifestFinalizationFailure_PreservesDatabaseAndTemporaryManifest()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        await AddMigrationHistoryAsync(database.Factory);
+        using var destination = TemporaryDirectory.Create();
+        var backupService = await CreateBackupServiceAsync(
+            database.Factory,
+            StaffRoles.Admin,
+            finalizationFaultInjector: stage =>
+            {
+                if (stage == BackupFinalizationStage.BeforeManifestFinalization)
+                {
+                    throw new IOException("injected manifest finalization failure");
+                }
+            });
+
+        DatabaseBackupMetadataException exception = await Assert.ThrowsAsync<DatabaseBackupMetadataException>(
+            () => backupService.CreateBackupAsync(destination.Path));
+
+        Assert.True(File.Exists(exception.BackupPath));
+        Assert.True(File.Exists(exception.PendingMarkerPath));
+        Assert.True(File.Exists(ReadNamedTemporaryFile(exception.PendingMarkerPath!, "temporaryManifestFileName")));
+        Assert.False(File.Exists(DatabaseBackupService.GetManifestPath(exception.BackupPath)));
+    }
+
+    [Fact]
+    public async Task CreateBackupAsync_FinalizationCollisionDoesNotOverwriteExistingBackup()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        await AddMigrationHistoryAsync(database.Factory);
+        using var destination = TemporaryDirectory.Create();
+        byte[] existingContents = [0x47, 0x4f, 0x4c, 0x44, 0x49];
+        string? collidedPath = null;
+        var backupService = await CreateBackupServiceAsync(
+            database.Factory,
+            StaffRoles.Admin,
+            finalizationFaultInjector: stage =>
+            {
+                if (stage != BackupFinalizationStage.AfterPendingMarkerCreated)
+                {
+                    return;
+                }
+
+                string pendingMarker = Directory.GetFiles(destination.Path, "*.pending").Single();
+                collidedPath = pendingMarker[..^".pending".Length];
+                File.WriteAllBytes(collidedPath, existingContents);
+            });
+
+        DatabaseBackupFinalizationException exception = await Assert.ThrowsAsync<DatabaseBackupFinalizationException>(
+            () => backupService.CreateBackupAsync(destination.Path));
+
+        Assert.Equal(collidedPath, exception.BackupPath);
+        Assert.Equal(existingContents, await File.ReadAllBytesAsync(collidedPath!));
+        Assert.True(File.Exists(exception.PendingMarkerPath));
+    }
+
+    [Theory]
+    [InlineData(nameof(BackupFinalizationStage.AfterPendingMarkerCreated), false, false)]
+    [InlineData(nameof(BackupFinalizationStage.AfterDatabaseFinalized), true, false)]
+    [InlineData(nameof(BackupFinalizationStage.AfterManifestFinalized), true, true)]
+    [InlineData(nameof(BackupFinalizationStage.BeforePendingMarkerRemoval), true, true)]
+    public async Task CreateBackupAsync_InterruptedFinalization_PreservesDeterministicArtifacts(
+        string interruptionStage,
+        bool databaseFinalized,
+        bool manifestFinalized)
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        await AddMigrationHistoryAsync(database.Factory);
+        using var destination = TemporaryDirectory.Create();
+        var backupService = await CreateBackupServiceAsync(
+            database.Factory,
+            StaffRoles.Admin,
+            finalizationFaultInjector: stage =>
+            {
+                if (stage.ToString() == interruptionStage)
+                {
+                    throw new IOException($"injected interruption at {stage}");
+                }
+            });
+
+        DatabaseBackupFinalizationException exception = await Assert.ThrowsAsync<DatabaseBackupFinalizationException>(
+            () => backupService.CreateBackupAsync(destination.Path));
+
+        Assert.True(File.Exists(exception.PendingMarkerPath));
+        Assert.Equal(databaseFinalized, File.Exists(exception.BackupPath));
+        Assert.Equal(manifestFinalized, File.Exists(DatabaseBackupService.GetManifestPath(exception.BackupPath)));
+        Assert.Contains("temporaryDatabaseFileName", await File.ReadAllTextAsync(exception.PendingMarkerPath));
+        if (!databaseFinalized)
+        {
+            Assert.True(File.Exists(ReadNamedTemporaryFile(
+                exception.PendingMarkerPath,
+                "temporaryDatabaseFileName")));
+        }
+    }
+
+    private static string ReadNamedTemporaryFile(string markerPath, string propertyName)
+    {
+        using JsonDocument marker = JsonDocument.Parse(File.ReadAllBytes(markerPath));
+        string fileName = marker.RootElement.GetProperty(propertyName).GetString()!;
+        return System.IO.Path.Combine(System.IO.Path.GetDirectoryName(markerPath)!, fileName);
+    }
+
+    private static async Task AddMigrationHistoryAsync(
+        TestClinicDbContextFactory contextFactory)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync();
+        await context.Database.ExecuteSqlRawAsync(
+            "CREATE TABLE __EFMigrationsHistory (MigrationId TEXT NOT NULL PRIMARY KEY, ProductVersion TEXT NOT NULL); " +
+            "INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion) " +
+            "VALUES ('20261126210209_AddPatientSmsConsentGeneration', '10.0.14');");
+    }
+
     private static async Task<DatabaseBackupService> CreateBackupServiceAsync(
         TestClinicDbContextFactory contextFactory,
         string role,
-        IDbContextFactory<ClinicDbContext>? backupContextFactory = null)
+        IDbContextFactory<ClinicDbContext>? backupContextFactory = null,
+        Action<BackupFinalizationStage>? finalizationFaultInjector = null)
     {
         int staffId;
         string securityStamp;
@@ -329,7 +469,8 @@ public class DatabaseBackupServiceTests
 
         return new DatabaseBackupService(
             authorizationService,
-            backupContextFactory ?? contextFactory);
+            backupContextFactory ?? contextFactory,
+            finalizationFaultInjector);
     }
 
     private sealed class TemporaryDirectory : IDisposable

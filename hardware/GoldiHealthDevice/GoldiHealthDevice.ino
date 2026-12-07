@@ -105,6 +105,7 @@ float ambientTempC = NAN;
 uint64_t outputSequence = 0;
 uint64_t ppgBatchSequence = 0;
 uint64_t rawSampleSequence = 0;
+uint64_t hrSampleSequence = 0;
 uint32_t lastStatusMs = 0;
 uint32_t lastDisplayMs = 0;
 uint32_t lastTemperatureMs = 0;
@@ -311,6 +312,8 @@ static void emitReading() {
   if (heartRateValid) Serial.print(heartRate, 1); else Serial.print(F("null"));
   Serial.print(F(",\"heartRateValid\":"));
   Serial.print(heartRateValid ? F("true") : F("false"));
+  Serial.print(F(",\"hr_sample_seq\":"));
+  Serial.print(hrSampleSequence);
   Serial.print(F(",\"spo2\":"));
   if (spo2Valid) Serial.print(spo2, 1); else Serial.print(F("null"));
   Serial.print(F(",\"spo2Valid\":"));
@@ -443,6 +446,7 @@ static void updateAlgorithm(uint32_t red, uint32_t ir, uint32_t nowMs) {
   spo2Valid = algorithmSpo2Valid == 1 && algorithmSpo2 > 0 && algorithmSpo2 <= 100;
   heartRate = heartRateValid ? (float)algorithmHeartRate : NAN;
   spo2 = spo2Valid ? (float)algorithmSpo2 : NAN;
+  if (heartRateValid) ++hrSampleSequence;
   lastAlgorithmMs = nowMs;
   displayDirty = true;
 }

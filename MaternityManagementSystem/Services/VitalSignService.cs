@@ -48,6 +48,8 @@ public class VitalSignService
                 nameof(vitalSign));
         }
 
+        ExcludeSimulatedBloodPressure(vitalSign);
+
         var prenatalVisit = await _prenatalVisitRepository.GetByIdAsync(
             vitalSign.PrenatalVisitId,
             cancellationToken);
@@ -123,6 +125,8 @@ public class VitalSignService
                 "A valid vital signs record ID is required.",
                 nameof(updatedVitalSign));
         }
+
+        ExcludeSimulatedBloodPressure(updatedVitalSign);
 
         var existingVitalSign = await _vitalSignRepository.GetByIdAsync(
             updatedVitalSign.Id,
@@ -250,6 +254,13 @@ public class VitalSignService
             normalizedReason,
             auditLog,
             cancellationToken);
+    }
+
+    private static void ExcludeSimulatedBloodPressure(VitalSign vitalSign)
+    {
+        if (!vitalSign.IsSimulatedBloodPressure) return;
+        vitalSign.SystolicBloodPressure = null;
+        vitalSign.DiastolicBloodPressure = null;
     }
 
     private static string? NormalizeNotes(string? notes)

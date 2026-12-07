@@ -12,7 +12,7 @@ public sealed class AdminSetupWizardViewModel : ObservableObject
     [
         "Welcome",
         "Clinic Info",
-        "Admin Account",
+        "Super Admin Account",
         "Review",
         "Complete"
     ];
@@ -124,7 +124,7 @@ public sealed class AdminSetupWizardViewModel : ObservableObject
 
     public bool IsBeforeCompletionStep => !IsCompletionStep;
 
-    public string NextActionText => IsReviewStep ? "Create Administrator" : "Next";
+    public string NextActionText => IsReviewStep ? "Create Super Admin" : "Next";
 
     public bool IsPlaceholderStep => false;
 
@@ -152,7 +152,7 @@ public sealed class AdminSetupWizardViewModel : ObservableObject
         set => SetProperty(ref _clinicEmail, value);
     }
 
-    public string ReviewAdministratorUsername => _adminDraft?.Username ?? string.Empty;
+    public string ReviewSuperAdminUsername => _adminDraft?.Username ?? string.Empty;
 
     public bool IsSetupComplete { get; private set; }
 
@@ -265,7 +265,7 @@ public sealed class AdminSetupWizardViewModel : ObservableObject
 
         if (string.IsNullOrEmpty(accountPassword))
         {
-            StatusMessage = "Please enter an administrator password.";
+            StatusMessage = "Please enter the Super Admin password.";
             return false;
         }
 
@@ -283,7 +283,7 @@ public sealed class AdminSetupWizardViewModel : ObservableObject
 
         if (string.IsNullOrEmpty(passwordConfirmation))
         {
-            StatusMessage = "Please confirm the administrator password.";
+            StatusMessage = "Please confirm the Super Admin password.";
             return false;
         }
 
@@ -300,17 +300,17 @@ public sealed class AdminSetupWizardViewModel : ObservableObject
                 Username = displayUsername,
                 NormalizedUsername = UsernameNormalizer.Normalize(displayUsername),
                 PasswordHash = PasswordHasher.HashPassword(accountPassword),
-                Role = StaffRoles.Admin,
+                Role = StaffRoles.SuperAdmin,
                 IsActive = true
             };
         }
         catch (Exception)
         {
-            StatusMessage = "Goldi could not prepare the administrator account. Please try again.";
+            StatusMessage = "Goldi could not prepare the Super Admin account. Please try again.";
             return false;
         }
 
-        OnPropertyChanged(nameof(ReviewAdministratorUsername));
+        OnPropertyChanged(nameof(ReviewSuperAdminUsername));
         StatusMessage = string.Empty;
         return true;
     }
@@ -351,7 +351,7 @@ public sealed class AdminSetupWizardViewModel : ObservableObject
 
             if (IsAdminAccountStep && _adminDraft is null)
             {
-                StatusMessage = "Enter and confirm the administrator password to continue.";
+                StatusMessage = "Enter and confirm the Super Admin password to continue.";
                 return;
             }
 
@@ -374,17 +374,17 @@ public sealed class AdminSetupWizardViewModel : ObservableObject
     {
         if (_adminDraft is null)
         {
-            StatusMessage = "The administrator account details are incomplete.";
+            StatusMessage = "The Super Admin account details are incomplete.";
             return;
         }
 
-        StatusMessage = "Saving clinic information and creating the administrator...";
-        FirstAdminSetupResult result = await _setupService.CreateInitialAdminAsync(
+        StatusMessage = "Saving clinic information and creating the Super Admin...";
+        FirstAdminSetupResult result = await _setupService.CreateInitialSuperAdminAsync(
             _reservation,
             _adminDraft,
             GetClinicProfile());
 
-        if (result.Status == FirstAdminSetupStatus.InitialAdminCreated)
+        if (result.Status == FirstAdminSetupStatus.InitialSuperAdminCreated)
         {
             IsSetupComplete = true;
             OnPropertyChanged(nameof(IsSetupComplete));

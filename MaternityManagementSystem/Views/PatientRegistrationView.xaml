@@ -94,17 +94,6 @@
                                   Grid.Column="0"
                                   Margin="0,0,0,4"
                                   Padding="10"
-                                  materialDesign:HintAssist.Hint="Sex"
-                                  SelectedItem="{Binding Sex, UpdateSourceTrigger=PropertyChanged}">
-                            <sys:String>Female</sys:String>
-                            <sys:String>Male</sys:String>
-                            <sys:String>Prefer not to say</sys:String>
-                        </ComboBox>
-
-                        <ComboBox Grid.Row="2"
-                                  Grid.Column="2"
-                                  Margin="0,0,0,4"
-                                  Padding="10"
                                   materialDesign:HintAssist.Hint="Civil status"
                                   SelectedItem="{Binding CivilStatus, UpdateSourceTrigger=PropertyChanged}">
                             <sys:String>Single</sys:String>
