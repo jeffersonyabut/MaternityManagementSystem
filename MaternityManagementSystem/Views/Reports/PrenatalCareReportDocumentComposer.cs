@@ -101,7 +101,7 @@ internal sealed class PrenatalCareReportDocumentComposer
             AddMeasuredText(
                 $"PRENATAL VISIT - {_activeVisit.VisitDate} (CONTINUED)",
                 Margin,
-                108,
+                122,
                 ContentWidth,
                 16,
                 9,
@@ -111,10 +111,10 @@ internal sealed class PrenatalCareReportDocumentComposer
             var patientLine = $"Patient: {_activeVisit.PatientName}  |  Patient Number: {_activeVisit.PatientNumber}";
             var pregnancyLine = $"Visit Date: {_activeVisit.VisitDate}  |  Pregnancy Status: {_activeVisit.PregnancyStatus}";
             var patientHeight = MeasureHeight(patientLine, ContentWidth, 8, FontWeights.SemiBold);
-            AddMeasuredText(patientLine, Margin, 127, ContentWidth, patientHeight, 8, FontWeights.SemiBold, PrimaryBrush, "visit-context");
+            AddMeasuredText(patientLine, Margin, 141, ContentWidth, patientHeight, 8, FontWeights.SemiBold, PrimaryBrush, "visit-context");
             var pregnancyHeight = MeasureHeight(pregnancyLine, ContentWidth, 8, FontWeights.Normal);
-            AddMeasuredText(pregnancyLine, Margin, 129 + patientHeight, ContentWidth, pregnancyHeight, 8, FontWeights.Normal, Brushes.Gray, "visit-context");
-            _top = 134 + patientHeight + pregnancyHeight;
+            AddMeasuredText(pregnancyLine, Margin, 143 + patientHeight, ContentWidth, pregnancyHeight, 8, FontWeights.Normal, Brushes.Gray, "visit-context");
+            _top = 148 + patientHeight + pregnancyHeight;
         }
     }
 
@@ -285,7 +285,7 @@ internal sealed class PrenatalCareReportDocumentComposer
         var x = Margin;
         for (var index = 0; index < headers.Length; index++)
         {
-            AddCell(headers[index], x, _top, widths[index], height, PrimaryBrush, Brushes.White,
+            AddCell(headers[index], x, _top, widths[index], height, Brushes.Transparent, PrimaryBrush,
                 FontWeights.Bold, $"{tag}-header-{index}");
             x += widths[index];
         }

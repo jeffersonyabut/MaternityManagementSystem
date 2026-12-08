@@ -1,8 +1,12 @@
 
 using System;
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media.Imaging;
 using MaternityManagementSystem.Dialogs;
 using MaternityManagementSystem.Models;
 using MaternityManagementSystem.Models.Reports;
@@ -29,12 +33,13 @@ public partial class DashboardWindow : Window
 
     private readonly SessionService _sessionService;
     private readonly ThemeService _themeService;
-    private bool _isInitializingThemeSelector = true;
 
     private readonly NavigationService _navigationService =
         new NavigationService();
 
     private bool _isHandlingSessionExpiration;
+    private string _clinicLogoPath = string.Empty;
+    private long _clinicLogoLoadVersion;
 
     public bool IsDarkMode
     {
@@ -53,8 +58,7 @@ public partial class DashboardWindow : Window
         _themeService.ThemeChanged += ThemeService_ThemeChanged;
         IsDarkMode = _themeService.EffectiveTheme == EffectiveTheme.Dark;
 
-        ThemePreferenceComboBox.SelectedValue = _themeService.Preference;
-        _isInitializingThemeSelector = false;
+        UpdateThemePreferenceMenuItems(_themeService.Preference);
 
         _sessionService.SessionExpired += SessionService_SessionExpired;
         Closed += DashboardWindow_Closed;
@@ -67,7 +71,12 @@ public partial class DashboardWindow : Window
             return;
         }
 
-        UserInfoText.Text = $"{user.Username} · {user.Role}";
+        var accountName = string.IsNullOrWhiteSpace(user.Username)
+            ? "Account"
+            : user.Username;
+        AccountButtonNameText.Text = accountName;
+        AccountIdentityText.Text = accountName;
+        AccountRoleText.Text = user.Role;
 
         StaffManagementButton.Visibility = user.IsAdministrator
             ? Visibility.Visible
@@ -120,6 +129,56 @@ public partial class DashboardWindow : Window
         ReturnToLogin(
             "You have successfully signed out. Please sign in again.",
             "Signed Out");
+    }
+
+    private void AccountMenuButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        AccountContextMenu.PlacementTarget = AccountMenuButton;
+        AccountContextMenu.Placement = PlacementMode.Bottom;
+        AccountContextMenu.IsOpen = !AccountContextMenu.IsOpen;
+    }
+
+    private void DashboardWindow_PreviewMouseDown(
+        object sender,
+        MouseButtonEventArgs e)
+    {
+        if (AccountContextMenu.IsOpen
+            && !AccountMenuButton.IsMouseOver
+            && !AccountContextMenu.IsMouseOver)
+        {
+            AccountContextMenu.IsOpen = false;
+        }
+    }
+
+    private void DashboardWindow_Deactivated(
+        object? sender,
+        EventArgs e)
+    {
+        AccountContextMenu.IsOpen = false;
+    }
+
+    private void AccountContextMenu_PreviewKeyDown(
+        object sender,
+        KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape)
+        {
+            return;
+        }
+
+        AccountContextMenu.IsOpen = false;
+        AccountMenuButton.Focus();
+        e.Handled = true;
+    }
+
+    private void AccountLogoutMenuItem_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        AccountContextMenu.IsOpen = false;
+        LogoutButton_Click(sender, e);
     }
 
 
@@ -191,13 +250,17 @@ public partial class DashboardWindow : Window
         ThemeChangedEventArgs e)
     {
         IsDarkMode = e.EffectiveTheme == EffectiveTheme.Dark;
-        UpdateThemePreferenceSelector(e.Preference);
+        UpdateThemePreferenceMenuItems(e.Preference);
     }
 
     private async void DashboardWindow_Loaded(
         object sender,
         RoutedEventArgs e)
     {
+        SetClinicBranding(
+            SystemSettingDefaults.Values[SystemSettingKeys.Clinic.Name],
+            string.Empty);
+
         var authorizationService = new AuthorizationService(
             _sessionService);
 
@@ -208,12 +271,30 @@ public partial class DashboardWindow : Window
 
         try
         {
-            var setting = await systemSettingService.GetByKeyAsync(
-                SystemSettingKeys.Clinic.Name);
+            var settings = await systemSettingService.GetAllAsync();
+            string clinicName =
+                SystemSettingDefaults.Values[SystemSettingKeys.Clinic.Name];
+            string clinicLogoPath = string.Empty;
 
-            SetClinicName(string.IsNullOrWhiteSpace(setting?.Value)
-                ? SystemSettingDefaults.Values[SystemSettingKeys.Clinic.Name]
-                : setting.Value);
+            foreach (var setting in settings)
+            {
+                if (string.Equals(
+                        setting.Key,
+                        SystemSettingKeys.Clinic.Name,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    clinicName = setting.Value ?? string.Empty;
+                }
+                else if (string.Equals(
+                             setting.Key,
+                             SystemSettingKeys.Clinic.LogoPath,
+                             StringComparison.OrdinalIgnoreCase))
+                {
+                    clinicLogoPath = setting.Value ?? string.Empty;
+                }
+            }
+
+            SetClinicBranding(clinicName, clinicLogoPath);
         }
         catch (UnauthorizedAccessException)
         {
@@ -222,13 +303,88 @@ public partial class DashboardWindow : Window
         }
         catch
         {
-            SetClinicName(SystemSettingDefaults.Values[SystemSettingKeys.Clinic.Name]);
+            SetClinicBranding(
+                SystemSettingDefaults.Values[SystemSettingKeys.Clinic.Name],
+                string.Empty);
         }
     }
 
-    private void SetClinicName(string clinicName)
+    private void SetClinicBranding(string clinicName, string? clinicLogoPath)
     {
+        clinicName = string.IsNullOrWhiteSpace(clinicName)
+            ? SystemSettingDefaults.Values[SystemSettingKeys.Clinic.Name]
+            : clinicName.Trim();
+
         ClinicNameText.Text = clinicName;
+        ClinicNameText.ToolTip = clinicName;
+
+        string normalizedLogoPath = clinicLogoPath?.Trim() ?? string.Empty;
+
+        if (string.Equals(
+                _clinicLogoPath,
+                normalizedLogoPath,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _clinicLogoPath = normalizedLogoPath;
+        long loadVersion = ++_clinicLogoLoadVersion;
+
+        ClinicLogoImage.Source = null;
+        ClinicLogoImage.Visibility = Visibility.Collapsed;
+        ClinicLogoFallbackText.Visibility = Visibility.Visible;
+
+        if (normalizedLogoPath.Length > 0)
+        {
+            _ = LoadClinicLogoAsync(normalizedLogoPath, loadVersion);
+        }
+    }
+
+    private async Task LoadClinicLogoAsync(string path, long loadVersion)
+    {
+        BitmapSource? logo = await Task.Run(() => TryLoadClinicLogo(path));
+
+        if (loadVersion != _clinicLogoLoadVersion || logo is null)
+        {
+            return;
+        }
+
+        ClinicLogoImage.Source = logo;
+        ClinicLogoImage.Visibility = Visibility.Visible;
+        ClinicLogoFallbackText.Visibility = Visibility.Collapsed;
+    }
+
+    private static BitmapSource? TryLoadClinicLogo(string path)
+    {
+        try
+        {
+            string fullPath = Path.GetFullPath(path);
+
+            using var stream = new FileStream(
+                fullPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.DecodePixelWidth = 96;
+            bitmap.StreamSource = stream;
+            bitmap.EndInit();
+
+            if (bitmap.CanFreeze)
+            {
+                bitmap.Freeze();
+            }
+
+            return bitmap;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     private void NavigationService_PropertyChanged(
@@ -732,6 +888,14 @@ public partial class DashboardWindow : Window
                 authorizationService,
                 new DatabaseBackupValidationService(authorizationService)));
 
+        viewModel.ClinicBrandingSaved += (_, _) =>
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+                SetClinicBranding(
+                    viewModel.ClinicName,
+                    viewModel.ClinicLogoPath)));
+        };
+
         var view = new SystemSettingsView
         {
             DataContext = viewModel
@@ -780,12 +944,11 @@ public partial class DashboardWindow : Window
         ShowSmsReminderMonitoring();
     }
 
-    private void ThemePreferenceComboBox_SelectionChanged(
+    private void ThemePreferenceMenuItem_Click(
         object sender,
-        SelectionChangedEventArgs e)
+        RoutedEventArgs e)
     {
-        if (_isInitializingThemeSelector ||
-            ThemePreferenceComboBox.SelectedValue is not ThemePreference preference)
+        if (sender is not MenuItem { Tag: ThemePreference preference })
         {
             return;
         }
@@ -796,13 +959,15 @@ public partial class DashboardWindow : Window
                 "Theme Preference Not Saved",
                 "The theme changed for this session, but your preference could not be saved. It may need to be selected again next time you sign in.");
         }
+
+        AccountContextMenu.IsOpen = false;
     }
 
-    private void UpdateThemePreferenceSelector(ThemePreference preference)
+    private void UpdateThemePreferenceMenuItems(ThemePreference preference)
     {
-        _isInitializingThemeSelector = true;
-        ThemePreferenceComboBox.SelectedValue = preference;
-        _isInitializingThemeSelector = false;
+        SystemThemeMenuItem.IsChecked = preference == ThemePreference.System;
+        LightThemeMenuItem.IsChecked = preference == ThemePreference.Light;
+        DarkThemeMenuItem.IsChecked = preference == ThemePreference.Dark;
     }
 
     private void SystemSettingsButton_Click(

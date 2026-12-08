@@ -49,6 +49,10 @@
     <SolidColorBrush x:Key="PrimaryText" Color="#FF000000" />
     <SolidColorBrush x:Key="SecondaryText" Color="#FF666666" />
     <SolidColorBrush x:Key="Border" Color="#FFE0E0E0" />
+    <SolidColorBrush x:Key="ToolTipBackground" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="ToolTipForeground" Color="#FF222222" />
+    <SolidColorBrush x:Key="ToolTipBorder" Color="#FFD6D6D6" />
+    <SolidColorBrush x:Key="ModalBackdropBrush" Color="#73000000" />
     <SolidColorBrush x:Key="SidebarBackground" Color="#FFFFFFFF" />
     <SolidColorBrush x:Key="NavigationText" Color="#FF404040" />
     <SolidColorBrush x:Key="NavigationSelectedBackground" Color="Transparent" />

@@ -1,6 +1,7 @@
-<Window x:Class="MaternityManagementSystem.Dialogs.StaffRegistrationDialog"
+<dialogs:GoldiModalWindow x:Class="MaternityManagementSystem.Dialogs.StaffRegistrationDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:dialogs="clr-namespace:MaternityManagementSystem.Dialogs"
         Title="Goldi | Create Account"
         Width="480"
         SizeToContent="Height"
@@ -182,4 +183,4 @@
         </StackPanel>
     </Border>
 
-</Window>
+</dialogs:GoldiModalWindow>

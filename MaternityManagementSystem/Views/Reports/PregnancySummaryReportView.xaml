@@ -240,6 +240,7 @@
                         <DataGrid ItemsSource="{Binding Report.Pregnancies}"
                                   AutoGenerateColumns="False"
                                   IsReadOnly="True"
+                                  SelectionUnit="FullRow"
                                   CanUserAddRows="False"
                                   CanUserDeleteRows="False"
                                   HeadersVisibility="Column"
@@ -254,7 +255,7 @@
 
                                 <DataGridTextColumn Header="Patient No."
                                                     Binding="{Binding Patient.PatientNumber}"
-                                                    Width="110" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                                    Width="110" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
 
                                 <DataGridTextColumn Header="Patient Name"
                                                     Width="220" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}">

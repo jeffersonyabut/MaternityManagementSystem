@@ -357,7 +357,7 @@
                             <DataGridTextColumn Header="Date"
                                                 Binding="{Binding AppointmentDate,
                                                     Converter={StaticResource RegionalDateOnlyConverter}}"
-                                                Width="110" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                                Width="110" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
 
                             <DataGridTextColumn Header="Start Time"
                                                 Binding="{Binding StartTime}"

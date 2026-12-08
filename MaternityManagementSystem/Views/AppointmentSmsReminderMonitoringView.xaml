@@ -275,6 +275,7 @@
                         </Grid.RowDefinitions>
                 <DataGrid Grid.Row="0" ItemsSource="{Binding Records}"
                           Style="{StaticResource MonitoringDataGridStyle}"
+                          SelectionUnit="FullRow"
                           ScrollViewer.VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Auto">
                     <DataGrid.Columns>

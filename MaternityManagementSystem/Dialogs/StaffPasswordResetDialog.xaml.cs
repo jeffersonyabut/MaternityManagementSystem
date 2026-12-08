@@ -4,7 +4,7 @@ using System.Windows;
 
 namespace MaternityManagementSystem.Dialogs;
 
-public partial class StaffPasswordResetDialog : Window
+public partial class StaffPasswordResetDialog : GoldiModalWindow
 {
     public string NewPassword => NewPasswordBox.Password;
 

@@ -1,6 +1,5 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
-using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -70,9 +69,15 @@ public sealed class AppointmentPatientReportPaginationTests
         });
     }
 
-    private static FixedDocument Compose<TView>(object report) where TView : class =>
-        (FixedDocument)(typeof(TView).GetMethod("CreatePrintDocument", BindingFlags.NonPublic | BindingFlags.Static)!
+    private static FixedDocument Compose<TView>(object report) where TView : class
+    {
+        var document = (FixedDocument)(typeof(TView).GetMethod(
+            "CreatePrintDocument",
+            BindingFlags.NonPublic | BindingFlags.Static)!
             .Invoke(null, [report, "Test Clinic", new RegionalSettingsService(new SystemSettingRepository())])!);
+        Assert.Contains(WpfTestHost.GeneratedByText, Text(document));
+        return document;
+    }
 
     private static Patient Patient(string number, string first, string last) => new()
     {
@@ -125,12 +130,5 @@ public sealed class AppointmentPatientReportPaginationTests
         }
     }
 
-    private static void RunOnSta(Action action)
-    {
-        Exception? error = null;
-        var thread = new Thread(() => { try { action(); } catch (Exception exception) { error = exception; } });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start(); thread.Join();
-        if (error is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
-    }
+    private static void RunOnSta(Action action) => WpfTestHost.Run(action);
 }

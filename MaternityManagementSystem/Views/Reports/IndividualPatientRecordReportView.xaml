@@ -220,10 +220,11 @@
                         <Border Style="{StaticResource GoldiDataGridContainerStyle}">
                         <DataGrid ItemsSource="{Binding Pregnancies}"
                                   Style="{StaticResource ReportDataGridStyle}"
+                                  SelectionUnit="FullRow"
                                   MinHeight="90">
 
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
                                 <DataGridTextColumn Header="LMP"
                                                     Binding="{Binding LastMenstrualPeriod,
                                                         Converter={StaticResource RegionalDateOnlyConverter}}"
@@ -356,13 +357,14 @@
                         <Border Style="{StaticResource GoldiDataGridContainerStyle}">
                         <DataGrid ItemsSource="{Binding PrenatalVisits}"
                                   Style="{StaticResource ReportDataGridStyle}"
+                                  SelectionUnit="FullRow"
                                   MinHeight="90">
 
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Visit Date"
                                                     Binding="{Binding VisitDate,
                                                         Converter={StaticResource RegionalDateOnlyConverter}}"
-                                                    Width="150" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                                    Width="150" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
                                 <DataGridTextColumn Header="Clinical Notes" Binding="{Binding Notes}" Width="*" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
                             </DataGrid.Columns>
 
@@ -383,13 +385,14 @@
                         <Border Style="{StaticResource GoldiDataGridContainerStyle}">
                         <DataGrid ItemsSource="{Binding VitalSigns}"
                                   Style="{StaticResource ReportDataGridStyle}"
+                                  SelectionUnit="FullRow"
                                   MinHeight="90">
 
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Recorded"
                                                     Binding="{Binding RecordedAtUtc,
                                                         Converter={StaticResource RegionalDateTimeConverter}}"
-                                                    Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                                    Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
                                 <DataGridTextColumn Header="Blood Pressure" Binding="{Binding SystolicBloodPressure}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                                 <DataGridTextColumn Header="Heart Rate" Binding="{Binding HeartRate}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                                 <DataGridTextColumn Header="Respiratory Rate" Binding="{Binding RespiratoryRate}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
@@ -416,13 +419,14 @@
                         <Border Style="{StaticResource GoldiDataGridContainerStyle}">
                         <DataGrid ItemsSource="{Binding LaboratoryResults}"
                                   Style="{StaticResource ReportDataGridStyle}"
+                                  SelectionUnit="FullRow"
                                   MinHeight="90">
 
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Test Date"
                                                     Binding="{Binding TestDate,
                                                         Converter={StaticResource RegionalDateOnlyConverter}}"
-                                                    Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                                    Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
                                 <DataGridTextColumn Header="Test Name" Binding="{Binding TestName}" Width="*" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
                                 <DataGridTextColumn Header="Result" Binding="{Binding Result}" Width="*" HeaderStyle="{StaticResource GoldiDataGridLeftAlignedHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
                                 <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>

@@ -235,23 +235,88 @@ public sealed class SuperAdminAuthorizationTests
             StaffRoles.SuperAdmin);
         var repository = new StaffRepository(harness.Database.Factory);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await AssertRejectedWritePreservesStateAsync<InvalidOperationException>(harness, () =>
             repository.UpdateWithAuditAsync(
                 harness.TargetId,
                 "protected-owner",
                 StaffRoles.Staff,
                 CreateAudit(harness),
                 harness.Session.CurrentUser!));
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await AssertRejectedWritePreservesStateAsync<InvalidOperationException>(harness, () =>
             repository.UpdateStatusWithAuditAsync(
                 harness.TargetId,
                 false,
                 CreateAudit(harness),
                 harness.Session.CurrentUser!));
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await AssertRejectedWritePreservesStateAsync<InvalidOperationException>(harness, () =>
             repository.ResetPasswordWithAuditAsync(
                 harness.TargetId,
                 "new-hash",
+                CreateAudit(harness),
+                harness.Session.CurrentUser!));
+    }
+
+    [Fact]
+    public async Task RepositoryDirectWrite_RejectsAdminCreatingAdmin()
+    {
+        await using var harness = await Harness.CreateAsync(StaffRoles.Admin);
+        var repository = new StaffRepository(harness.Database.Factory);
+        var admin = new Staff
+        {
+            Username = "second-admin",
+            PasswordHash = "test-hash",
+            Role = StaffRoles.Admin
+        };
+        var audit = CreateAudit(harness);
+        audit.Action = "Created";
+
+        await AssertRejectedWritePreservesStateAsync<UnauthorizedAccessException>(
+            harness,
+            () => repository.AddWithAuditAsync(admin, audit, harness.Session.CurrentUser!));
+    }
+
+    [Fact]
+    public async Task RepositoryDirectWrite_RejectsAdminUpdatingAdmin()
+    {
+        await using var harness = await Harness.CreateAsync(StaffRoles.Admin, StaffRoles.Admin);
+        var repository = new StaffRepository(harness.Database.Factory);
+
+        await AssertRejectedWritePreservesStateAsync<UnauthorizedAccessException>(
+            harness,
+            () => repository.UpdateWithAuditAsync(
+                harness.TargetId,
+                "renamed-admin",
+                StaffRoles.Admin,
+                CreateAudit(harness),
+                harness.Session.CurrentUser!));
+    }
+
+    [Fact]
+    public async Task RepositoryDirectWrite_RejectsAdminChangingAdminStatus()
+    {
+        await using var harness = await Harness.CreateAsync(StaffRoles.Admin, StaffRoles.Admin);
+        var repository = new StaffRepository(harness.Database.Factory);
+
+        await AssertRejectedWritePreservesStateAsync<UnauthorizedAccessException>(
+            harness,
+            () => repository.UpdateStatusWithAuditAsync(
+                harness.TargetId,
+                false,
+                CreateAudit(harness),
+                harness.Session.CurrentUser!));
+    }
+
+    [Fact]
+    public async Task RepositoryDirectWrite_RejectsAdminResettingAdminPassword()
+    {
+        await using var harness = await Harness.CreateAsync(StaffRoles.Admin, StaffRoles.Admin);
+        var repository = new StaffRepository(harness.Database.Factory);
+
+        await AssertRejectedWritePreservesStateAsync<UnauthorizedAccessException>(
+            harness,
+            () => repository.ResetPasswordWithAuditAsync(
+                harness.TargetId,
+                "replacement-hash",
                 CreateAudit(harness),
                 harness.Session.CurrentUser!));
     }
@@ -293,23 +358,17 @@ public sealed class SuperAdminAuthorizationTests
         await using var harness = await Harness.CreateAsync(StaffRoles.Staff);
         var repository = new StaffRepository(harness.Database.Factory);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
-            repository.AddWithAuditAsync(
-                new Staff
-                {
-                    Username = "escalated-admin",
-                    PasswordHash = "test-hash",
-                    Role = StaffRoles.Admin
-                },
-                new AuditLog
-                {
-                    StaffId = harness.ActorId,
-                    Username = "actor",
-                    Action = "Created",
-                    EntityType = "Staff",
-                    OccurredAtUtc = DateTime.UtcNow
-                },
-                harness.Session.CurrentUser!));
+        var staff = new Staff
+        {
+            Username = "escalated-admin",
+            PasswordHash = "test-hash",
+            Role = StaffRoles.Admin
+        };
+        var audit = CreateAudit(harness);
+        audit.Action = "Created";
+        await AssertRejectedWritePreservesStateAsync<UnauthorizedAccessException>(
+            harness,
+            () => repository.AddWithAuditAsync(staff, audit, harness.Session.CurrentUser!));
     }
 
     [Fact]
@@ -320,7 +379,9 @@ public sealed class SuperAdminAuthorizationTests
             StaffRoles.Staff);
         var repository = new StaffRepository(harness.Database.Factory);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+        await AssertRejectedWritePreservesStateAsync<UnauthorizedAccessException>(
+            harness,
+            () =>
             repository.UpdateWithAuditAsync(
                 harness.TargetId,
                 "target",
@@ -328,6 +389,123 @@ public sealed class SuperAdminAuthorizationTests
                 CreateAudit(harness),
                 harness.Session.CurrentUser!));
     }
+
+    [Fact]
+    public async Task RepositoryDirectWrite_RejectsInactiveActorSession()
+    {
+        await using var harness = await Harness.CreateAsync(
+            StaffRoles.Admin,
+            StaffRoles.Staff);
+        var repository = new StaffRepository(harness.Database.Factory);
+
+        await using (var db = await harness.Database.Factory.CreateDbContextAsync())
+        {
+            var actor = await db.StaffMembers.SingleAsync(
+                staff => staff.Id == harness.ActorId);
+            actor.IsActive = false;
+            await db.SaveChangesAsync();
+        }
+
+        await AssertRejectedWritePreservesStateAsync<UnauthorizedAccessException>(
+            harness,
+            () => repository.UpdateStatusWithAuditAsync(
+                harness.TargetId,
+                false,
+                CreateAudit(harness),
+                harness.Session.CurrentUser!));
+    }
+
+    [Fact]
+    public async Task RepositoryDirectWrite_RejectsStaleActorSession()
+    {
+        await using var harness = await Harness.CreateAsync(
+            StaffRoles.Admin,
+            StaffRoles.Staff);
+        var repository = new StaffRepository(harness.Database.Factory);
+
+        await using (var db = await harness.Database.Factory.CreateDbContextAsync())
+        {
+            var actor = await db.StaffMembers.SingleAsync(
+                staff => staff.Id == harness.ActorId);
+            actor.SecurityStamp = Guid.NewGuid().ToString("N");
+            await db.SaveChangesAsync();
+        }
+
+        await AssertRejectedWritePreservesStateAsync<UnauthorizedAccessException>(
+            harness,
+            () => repository.UpdateStatusWithAuditAsync(
+                harness.TargetId,
+                false,
+                CreateAudit(harness),
+                harness.Session.CurrentUser!));
+    }
+
+    private static async Task AssertRejectedWritePreservesStateAsync<TException>(
+        Harness harness,
+        Func<Task> rejectedWrite)
+        where TException : Exception
+    {
+        var before = await CapturePersistenceStateAsync(harness);
+        await Assert.ThrowsAsync<TException>(rejectedWrite);
+        var after = await CapturePersistenceStateAsync(harness);
+
+        Assert.Equal(before.Staff, after.Staff);
+        Assert.Equal(before.AuditLogs, after.AuditLogs);
+    }
+
+    private static async Task<PersistenceSnapshot> CapturePersistenceStateAsync(Harness harness)
+    {
+        await using var db = await harness.Database.Factory.CreateDbContextAsync();
+        var staff = (await db.StaffMembers.AsNoTracking().OrderBy(item => item.Id).ToListAsync())
+            .Select(item => new StaffSnapshot(
+                item.Id,
+                item.Username,
+                item.NormalizedUsername,
+                item.PasswordHash,
+                item.Role,
+                item.IsActive,
+                item.SecurityStamp,
+                item.CreatedAtUtc))
+            .ToArray();
+        var auditLogs = (await db.AuditLogs.AsNoTracking().OrderBy(item => item.Id).ToListAsync())
+            .Select(item => new AuditSnapshot(
+                item.Id,
+                item.StaffId,
+                item.Username,
+                item.Action,
+                item.EntityType,
+                item.EntityId,
+                item.Details,
+                item.Reason,
+                item.OccurredAtUtc))
+            .ToArray();
+        return new PersistenceSnapshot(staff, auditLogs);
+    }
+
+    private sealed record PersistenceSnapshot(
+        StaffSnapshot[] Staff,
+        AuditSnapshot[] AuditLogs);
+
+    private sealed record StaffSnapshot(
+        int Id,
+        string Username,
+        string NormalizedUsername,
+        string PasswordHash,
+        string Role,
+        bool IsActive,
+        string SecurityStamp,
+        DateTime CreatedAtUtc);
+
+    private sealed record AuditSnapshot(
+        int Id,
+        int? StaffId,
+        string Username,
+        string Action,
+        string EntityType,
+        int? EntityId,
+        string? Details,
+        string? Reason,
+        DateTime OccurredAtUtc);
 
     [Theory]
     [InlineData("role")]

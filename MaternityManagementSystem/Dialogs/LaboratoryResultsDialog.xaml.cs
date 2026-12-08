@@ -11,7 +11,7 @@ using MaternityManagementSystem.Views;
 
 namespace MaternityManagementSystem.Dialogs;
 
-public partial class LaboratoryResultsDialog : Window
+public partial class LaboratoryResultsDialog : GoldiModalWindow
 {
     public Action? CancelEditAction { get; set; }
 

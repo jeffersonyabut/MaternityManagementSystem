@@ -5,7 +5,7 @@ using System.Windows.Media;
 
 namespace MaternityManagementSystem.Dialogs;
 
-public partial class CustomDialog : Window
+public partial class CustomDialog : GoldiModalWindow
 {
     public string InputValue => InputTextBox.Text;
 

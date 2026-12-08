@@ -9,7 +9,7 @@ using MaternityManagementSystem.Services;
 
 namespace MaternityManagementSystem.Dialogs;
 
-public partial class AppointmentManageDialog : Window
+public partial class AppointmentManageDialog : GoldiModalWindow
 {
     private Appointment? _appointment;
 

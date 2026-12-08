@@ -12,6 +12,8 @@
         MinWidth="950"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource AppBackground}"
+        PreviewMouseDown="DashboardWindow_PreviewMouseDown"
+        Deactivated="DashboardWindow_Deactivated"
         TextElement.FontFamily="{StaticResource GoldiFontFamily}">
 
     <Window.Resources>
@@ -240,23 +242,17 @@
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="ThemeSelectorItemStyle"
-               TargetType="ComboBoxItem"
-               BasedOn="{StaticResource GoldiComboBoxItemStyle}">
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
+        <Style x:Key="AccountMenuButtonStyle"
+               TargetType="{x:Type Button}"
+               BasedOn="{StaticResource GoldiTextButtonStyle}">
             <Setter Property="Background" Value="{DynamicResource SurfaceBackground}" />
-            <Setter Property="Padding" Value="10,7" />
-            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="MinHeight" Value="44" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
-            <Style.Triggers>
-                <Trigger Property="IsHighlighted" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource InteractiveSurfaceHover}" />
-                </Trigger>
-                <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource SelectionBackground}" />
-                    <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
-                </Trigger>
-            </Style.Triggers>
+            <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
     </Window.Resources>
 
@@ -272,35 +268,52 @@
 
         <Border Grid.RowSpan="2" Grid.Column="0" Background="{DynamicResource SidebarBackground}">
             <DockPanel LastChildFill="True">
-                <Grid DockPanel.Dock="Top" Height="64">
-                    <StackPanel Margin="24,0,20,0" VerticalAlignment="Center">
-                        <TextBlock Text="Goldi" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource PrimaryText}"/>
-                        <TextBlock x:Name="ClinicNameText" Text="Maternity Clinic" FontSize="11"
-                                   FontWeight="SemiBold" Foreground="{DynamicResource SecondaryText}"
-                                   Margin="1,2,0,0" TextWrapping="Wrap"/>
+                <Grid DockPanel.Dock="Top" Height="64" Margin="16,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="40" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Width="40"
+                            Height="40"
+                            CornerRadius="8"
+                            Background="{DynamicResource AccentSurface}"
+                            BorderBrush="{DynamicResource Border}"
+                            BorderThickness="1"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="Clinic logo">
+                        <Grid>
+                            <TextBlock x:Name="ClinicLogoFallbackText"
+                                       Text="G"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource SecondaryText}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                            <Image x:Name="ClinicLogoImage"
+                                   Width="38"
+                                   Height="38"
+                                   Stretch="Uniform"
+                                   Visibility="Collapsed"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Grid.Column="1"
+                                Margin="12,0,0,0"
+                                VerticalAlignment="Center">
+                        <TextBlock x:Name="ClinicNameText"
+                                   Text=""
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryText}"
+                                   MaxWidth="164"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip="" />
                     </StackPanel>
                 </Grid>
 
                 <StackPanel DockPanel.Dock="Bottom" Margin="10,10,10,14">
-                    <Button x:Name="LogoutButton" HorizontalAlignment="Stretch" Click="LogoutButton_Click">
-                        <Button.Style>
-                            <Style TargetType="{x:Type Button}" BasedOn="{StaticResource SidebarButtonStyle}">
-                                <Setter Property="Foreground" Value="{DynamicResource NavigationText}"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsDarkMode, ElementName=DashboardShell}" Value="True">
-                                        <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
-                                    </DataTrigger>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.SignOut}" Style="{StaticResource NavigationIconStyle}"/>
-                            <TextBlock Text="Sign out" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
                     <TextBlock Text="Goldi · Clinic System" Foreground="{DynamicResource SecondaryText}"
                                FontSize="10" Margin="12,10,12,2" HorizontalAlignment="Center"/>
                 </StackPanel>
@@ -381,7 +394,6 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
@@ -389,35 +401,139 @@
                                    Style="{StaticResource GoldiPageTitleStyle}"/>
                     </StackPanel>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0">
-                        <ComboBox x:Name="ThemePreferenceComboBox"
-                                  Width="112"
-                                  Height="36"
-                                  ToolTip="Choose the application theme"
-                                  AutomationProperties.Name="Application theme"
-                                  SelectedValuePath="Tag"
-                                  Style="{StaticResource GoldiThemeSelectorStyle}"
-                                  ItemContainerStyle="{StaticResource ThemeSelectorItemStyle}"
-                                  SelectionChanged="ThemePreferenceComboBox_SelectionChanged">
-                            <ComboBoxItem Tag="{x:Static themes:ThemePreference.Light}"
-                                          AutomationProperties.Name="Light theme">
-                                <TextBlock Text="Light" VerticalAlignment="Center" />
-                            </ComboBoxItem>
-                            <ComboBoxItem Tag="{x:Static themes:ThemePreference.Dark}"
-                                          AutomationProperties.Name="Dark theme">
-                                <TextBlock Text="Dark" VerticalAlignment="Center" />
-                            </ComboBoxItem>
-                            <ComboBoxItem Tag="{x:Static themes:ThemePreference.System}"
-                                          AutomationProperties.Name="System theme">
-                                <TextBlock Text="System" VerticalAlignment="Center" />
-                            </ComboBoxItem>
-                        </ComboBox>
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
-                        <TextBlock x:Name="UserInfoText" Text="Signed in" FontSize="13" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource PrimaryText}" HorizontalAlignment="Right"/>
-                    </StackPanel>
+                    <Button x:Name="AccountMenuButton"
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource AccountMenuButtonStyle}"
+                            Click="AccountMenuButton_Click"
+                            ToolTip="Account, appearance, and sign out"
+                            AutomationProperties.Name="Account menu"
+                            AutomationProperties.HelpText="Open account details, appearance settings, and sign out."
+                            ContextMenuService.IsEnabled="False">
+                        <Button.ContextMenu>
+                            <ContextMenu x:Name="AccountContextMenu"
+                                         Placement="Bottom"
+                                         StaysOpen="True"
+                                         PreviewKeyDown="AccountContextMenu_PreviewKeyDown"
+                                         Background="{DynamicResource SurfaceBackground}"
+                                         Foreground="{DynamicResource PrimaryText}"
+                                         BorderBrush="{DynamicResource Border}"
+                                         BorderThickness="1"
+                                         Padding="6">
+                                <ContextMenu.Resources>
+                                    <Style TargetType="{x:Type MenuItem}">
+                                        <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
+                                        <Setter Property="Background" Value="{DynamicResource SurfaceBackground}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+                                        <Setter Property="BorderThickness" Value="1" />
+                                        <Setter Property="Padding" Value="12,8" />
+                                        <Setter Property="MinWidth" Value="210" />
+                                        <Style.Triggers>
+                                            <Trigger Property="IsHighlighted" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource InteractiveSurfaceHover}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource SelectionBackground}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource SelectionBackground}" />
+                                            </Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource FocusBorder}" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                    <Style x:Key="AccountDropdownAppearanceItemStyle"
+                                           TargetType="{x:Type MenuItem}"
+                                           BasedOn="{StaticResource {x:Type MenuItem}}" />
+                                    <Style TargetType="{x:Type Separator}">
+                                        <Setter Property="Height" Value="1" />
+                                        <Setter Property="Margin" Value="6,4" />
+                                        <Setter Property="Background" Value="{DynamicResource Border}" />
+                                    </Style>
+                                </ContextMenu.Resources>
+                                <MenuItem x:Name="AccountIdentityMenuItem" IsEnabled="False" StaysOpenOnClick="True">
+                                    <MenuItem.Header>
+                                        <StackPanel Margin="2,3">
+                                            <TextBlock x:Name="AccountIdentityText"
+                                                       Text="Signed in"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource PrimaryText}" />
+                                            <TextBlock x:Name="AccountRoleText"
+                                                       Text=""
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource SecondaryText}"
+                                                       Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </MenuItem.Header>
+                                </MenuItem>
+                                <Separator />
+                                <MenuItem Header="_Appearance"
+                                          Style="{StaticResource AccountDropdownAppearanceItemStyle}"
+                                          AutomationProperties.Name="Appearance theme">
+                                    <MenuItem x:Name="SystemThemeMenuItem"
+                                              Header="System"
+                                              Style="{StaticResource AccountDropdownAppearanceItemStyle}"
+                                              Tag="{x:Static themes:ThemePreference.System}"
+                                              IsCheckable="True"
+                                              AutomationProperties.Name="Use system theme"
+                                              Click="ThemePreferenceMenuItem_Click" />
+                                    <MenuItem x:Name="LightThemeMenuItem"
+                                              Header="Light"
+                                              Style="{StaticResource AccountDropdownAppearanceItemStyle}"
+                                              Tag="{x:Static themes:ThemePreference.Light}"
+                                              IsCheckable="True"
+                                              AutomationProperties.Name="Use light theme"
+                                              Click="ThemePreferenceMenuItem_Click" />
+                                    <MenuItem x:Name="DarkThemeMenuItem"
+                                              Header="Dark"
+                                              Style="{StaticResource AccountDropdownAppearanceItemStyle}"
+                                              Tag="{x:Static themes:ThemePreference.Dark}"
+                                              IsCheckable="True"
+                                              AutomationProperties.Name="Use dark theme"
+                                              Click="ThemePreferenceMenuItem_Click" />
+                                </MenuItem>
+                                <Separator />
+                                <MenuItem Header="_Sign out"
+                                          AutomationProperties.Name="Sign out"
+                                          Click="AccountLogoutMenuItem_Click">
+                                    <MenuItem.Icon>
+                                        <materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.SignOut}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                        <StackPanel Orientation="Horizontal"
+                                    VerticalAlignment="Center">
+                            <Border Width="32"
+                                    Height="32"
+                                    CornerRadius="16"
+                                    Background="{DynamicResource InteractiveSurfaceHover}"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,9,0">
+                                <materialDesign:PackIcon Kind="Account"
+                                                         Width="18"
+                                                         Height="18"
+                                                         Foreground="{DynamicResource SecondaryText}"
+                                                         HorizontalAlignment="Center"
+                                                         VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock x:Name="AccountButtonNameText"
+                                       Text="Signed in"
+                                       FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxWidth="220"
+                                       VerticalAlignment="Center" />
+                            <materialDesign:PackIcon Kind="ChevronDown"
+                                                     Width="16"
+                                                     Height="10"
+                                                     Margin="8,0,0,0"
+                                                     VerticalAlignment="Center"
+                                                     Foreground="{DynamicResource SecondaryText}" />
+                        </StackPanel>
+                    </Button>
                 </Grid>
             </Border>
 

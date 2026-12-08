@@ -269,18 +269,19 @@
                                   Style="{StaticResource AppointmentDataGridStyle}"
                                   ItemsSource="{Binding Appointments}"
                                   SelectedItem="{Binding SelectedAppointment, Mode=TwoWay}"
+                                  SelectionUnit="FullRow"
                                   ScrollViewer.VerticalScrollBarVisibility="Auto">
 
                             <DataGrid.Columns>
 
                                 <DataGridTemplateColumn Header="PATIENT"
-                                                        Width="1.5*" CellStyle="{StaticResource GoldiDataGridCenteredCellStyle}">
+                                                        Width="1.5*" CellStyle="{StaticResource GoldiDataGridLeftAlignedCellStyle}">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel VerticalAlignment="Center">
                                                 <TextBlock FontWeight="SemiBold"
                                                            Foreground="{DynamicResource PrimaryText}"
-                                                           Style="{StaticResource GoldiDataGridCenteredTextStyle}"
+                                                            Style="{StaticResource GoldiDataGridLeftAlignedTextStyle}"
                                                            VerticalAlignment="Center">
                                                     <Run Text="{Binding Patient.FirstName}"/>
                                                     <Run Text=" "/>
@@ -323,6 +324,42 @@
                                                     Binding="{Binding Status}"
                                                     Width="1*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
+                                <DataGridTemplateColumn Header="ACTIONS" Width="1.5*"
+                                                        CellStyle="{StaticResource GoldiDataGridCenteredCellStyle}">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal"
+                                                        HorizontalAlignment="Center">
+                                                <Button Content="View Details"
+                                                        Style="{StaticResource GoldiTextButtonStyle}"
+                                                        Padding="8,2"
+                                                        MinHeight="30"
+                                                        FontSize="10"
+                                                        ToolTip="View details for this appointment"
+                                                        AutomationProperties.Name="View details for this appointment"
+                                                        Click="ViewAppointment_Click"/>
+                                                <Button x:Name="ManageAppointmentRowButton"
+                                                        Content="Manage"
+                                                        Style="{StaticResource GoldiTextButtonStyle}"
+                                                        Foreground="{DynamicResource PrimaryAccent}"
+                                                        Padding="8,2"
+                                                        MinHeight="30"
+                                                        FontSize="10"
+                                                        Margin="4,0,0,0"
+                                                        ToolTip="Manage this appointment"
+                                                        AutomationProperties.Name="Manage this appointment"
+                                                        Click="ManageAppointment_Click"/>
+                                            </StackPanel>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsArchived}" Value="True">
+                                                    <Setter TargetName="ManageAppointmentRowButton" Property="IsEnabled" Value="False"/>
+                                                    <Setter TargetName="ManageAppointmentRowButton" Property="ToolTip" Value="Archived appointments cannot be managed"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
                             </DataGrid.Columns>
 
                         </DataGrid>
@@ -335,37 +372,11 @@
                                 Padding="22,15">
 
                             <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-
                                 <TextBlock Text="{Binding Appointments.Count,
                                     StringFormat='Showing {0} appointment(s)'}"
                                            FontSize="11"
                                            Foreground="{DynamicResource SecondaryText}"
                                            VerticalAlignment="Center"/>
-
-                                <StackPanel Grid.Column="1"
-                                            Orientation="Horizontal"
-                                            VerticalAlignment="Center">
-
-                                    <Button Content="View Details"
-                                            Style="{StaticResource FilterButtonStyle}"
-                                            Margin="0,0,8,0"
-                                            Click="ViewAppointment_Click"/>
-
-                                    <Button Content="Manage"
-                                            Background="{DynamicResource PrimaryButtonBackground}"
-                                            Foreground="{DynamicResource PrimaryButtonForeground}"
-                                            BorderThickness="0"
-                                            Padding="16,9"
-                                            FontSize="12"
-                                            FontWeight="SemiBold"
-                                            Cursor="Hand"
-                                            Click="ManageAppointment_Click"/>
-
-                                </StackPanel>
                             </Grid>
 
                         </Border>

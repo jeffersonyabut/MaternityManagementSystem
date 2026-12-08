@@ -5,7 +5,7 @@ using MaternityManagementSystem.Models;
 
 namespace MaternityManagementSystem.Dialogs;
 
-public partial class StaffRegistrationDialog : Window
+public partial class StaffRegistrationDialog : GoldiModalWindow
 {
     public string Username =>
         UsernameTextBox.Text.Trim();

@@ -68,7 +68,11 @@ public partial class StaffManagementViewModel : ObservableObject
 
     public bool CanManageSelectedAccount =>
         SelectedStaff is not null &&
-        _authorizationService.CanManageTargetRole(SelectedStaff.Role);
+        CanManageAccount(SelectedStaff);
+
+    public bool CanManageAccount(StaffDisplayModel? staff) =>
+        staff is not null &&
+        _authorizationService.CanManageTargetRole(staff.Role);
 
     // SUMMARY COUNTS
 
@@ -138,6 +142,18 @@ public partial class StaffManagementViewModel : ObservableObject
                 staff.CreatedAtRegionalDisplay =
                     _regionalSettingsService.FormatDateTime(
                         staff.CreatedAtUtc);
+
+                staff.CanManageAccount =
+                    _authorizationService.CanManageTargetRole(staff.Role);
+
+                bool isCurrentUser =
+                    _authorizationService.CurrentUser?.StaffId == staff.Id;
+
+                staff.CanChangeStatus = staff.CanManageAccount &&
+                    !(isCurrentUser && staff.IsActive);
+
+                staff.CanResetPassword = staff.CanManageAccount &&
+                    !isCurrentUser;
 
                 _allStaff.Add(staff);
             }

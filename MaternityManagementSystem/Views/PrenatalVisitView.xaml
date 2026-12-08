@@ -124,36 +124,61 @@
                                         </StackPanel>
 
                                         <!-- Visit Actions -->
-                                        <StackPanel Grid.Column="1"
-                                                    Orientation="Horizontal"
-                                                    Margin="16,0,0,0"
-                                                    VerticalAlignment="Top">
+                                        <WrapPanel Grid.Column="1"
+                                                   Margin="16,0,0,0"
+                                                   HorizontalAlignment="Right"
+                                                   VerticalAlignment="Top">
 
                                             <Button Content="Vital Signs"
-                                                    Padding="14,7"
+                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Padding="8,2"
+                                                    MinHeight="30"
+                                                    FontSize="10"
                                                     Margin="0,0,8,0"
+                                                    ToolTip="View vital signs for this prenatal visit"
+                                                    AutomationProperties.Name="View vital signs for this prenatal visit"
                                                     Click="VitalSignsButton_Click"/>
 
                                             <Button Content="Laboratory Results"
-                                                    Padding="14,7"
+                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Padding="8,2"
+                                                    MinHeight="30"
+                                                    FontSize="10"
                                                     Margin="0,0,8,0"
+                                                    ToolTip="View laboratory results for this prenatal visit"
+                                                    AutomationProperties.Name="View laboratory results for this prenatal visit"
                                                     Click="LaboratoryResultsButton_Click"/>
 
                                             <Button Content="Generate Visit Report"
-                                                    Padding="14,7"
+                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Padding="8,2"
+                                                    MinHeight="30"
+                                                    FontSize="10"
                                                     Margin="0,0,8,0"
+                                                    ToolTip="Generate a report for this prenatal visit"
+                                                    AutomationProperties.Name="Generate a report for this prenatal visit"
                                                     Click="GenerateVisitReportButton_Click"/>
 
                                             <Button Content="Edit"
-                                                    Padding="14,7"
+                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Padding="8,2"
+                                                    MinHeight="30"
+                                                    FontSize="10"
                                                     Margin="0,0,8,0"
+                                                    ToolTip="Edit prenatal visit"
+                                                    AutomationProperties.Name="Edit prenatal visit"
                                                     Click="EditVisitButton_Click"/>
 
                                             <Button Content="History"
-                                                    Padding="14,7"
+                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Padding="8,2"
+                                                    MinHeight="30"
+                                                    FontSize="10"
+                                                    ToolTip="View prenatal visit history"
+                                                    AutomationProperties.Name="View prenatal visit history"
                                                     Click="VisitHistoryButton_Click"/>
 
-                                        </StackPanel>
+                                        </WrapPanel>
                                     </Grid>
                                 </Border>
 

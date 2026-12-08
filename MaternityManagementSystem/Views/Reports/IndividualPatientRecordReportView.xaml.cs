@@ -626,8 +626,8 @@ public partial class IndividualPatientRecordReportView : UserControl
             bool isHeader)
         {
             var fontSize = isHeader ? 8 : 8;
-            var textBlock = new TextBlock { Text = text, FontFamily = new FontFamily("Arial"), FontSize = fontSize, FontWeight = isHeader ? FontWeights.Bold : FontWeights.Normal, Foreground = foreground, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.None, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 2, 4, 2) };
-            var border = new Border { Width = width, Height = height, Background = background, BorderBrush = Brushes.LightGray, BorderThickness = new Thickness(0.5), Child = textBlock };
+            var textBlock = new TextBlock { Text = text, FontFamily = new FontFamily("Arial"), FontSize = fontSize, FontWeight = isHeader ? FontWeights.Bold : FontWeights.Normal, Foreground = isHeader ? ReportPrintComponents.PrimaryTextBrush : foreground, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.None, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 2, 4, 2) };
+            var border = new Border { Width = width, Height = height, Background = isHeader ? Brushes.Transparent : background, BorderBrush = Brushes.LightGray, BorderThickness = new Thickness(0.5), Child = textBlock };
             FixedPage.SetLeft(border, left); FixedPage.SetTop(border, top); _currentPage.Children.Add(border);
         }
 

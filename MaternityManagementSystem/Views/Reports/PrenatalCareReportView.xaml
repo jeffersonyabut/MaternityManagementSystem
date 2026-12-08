@@ -336,7 +336,7 @@
 
                             <DataGridTextColumn Header="Visit Date"
                             Binding="{Binding VisitDate, Converter={StaticResource RegionalDateOnlyConverter}}"
-                            Width="115" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                            Width="115" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
 
                             <DataGridTextColumn Header="Patient No."
                             Binding="{Binding Pregnancy.Patient.PatientNumber}"
@@ -437,6 +437,7 @@
                                         <DataGrid ItemsSource="{Binding VitalSigns}"
                                                   AutoGenerateColumns="False"
                                                   IsReadOnly="True"
+                                                  SelectionUnit="FullRow"
                                                   CanUserAddRows="False"
                                                   CanUserDeleteRows="False"
                                                   HeadersVisibility="Column"
@@ -451,7 +452,7 @@
 
                                                 <DataGridTextColumn Header="BP"
                                                                     Binding="{Binding SystolicBloodPressure, StringFormat={}{0} / }"
-                                                                    Width="95" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                                                    Width="95" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
 
                                                 <DataGridTextColumn Header="Heart Rate"
                                                                     Binding="{Binding HeartRate, StringFormat={}{0} bpm}"

@@ -5,6 +5,8 @@
 
     <UserControl.Resources>
 
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+
         <Style x:Key="SummaryCardStyle" TargetType="Border" BasedOn="{StaticResource GoldiCardStyle}"/>
 
         <Style x:Key="StaffDataGridStyle" TargetType="DataGrid" BasedOn="{StaticResource GoldiDataGridStyle}">
@@ -73,48 +75,6 @@
                                 Orientation="Horizontal"
                                 VerticalAlignment="Center">
 
-                        <Button Content="Edit Selected"
-                                IsEnabled="{Binding CanManageSelectedAccount}"
-                                Background="{DynamicResource SurfaceBackground}"
-                                Foreground="{DynamicResource PrimaryAccent}"
-                                BorderBrush="{DynamicResource FocusBorder}"
-                                BorderThickness="1"
-                                Padding="18,8"
-                                MinHeight="40"
-                                FontWeight="SemiBold"
-                                FontSize="12"
-                                Cursor="Hand"
-                                Margin="0,0,10,0"
-                                Click="EditStaffButton_Click"/>
-
-                        <Button Content="Change Status"
-                                IsEnabled="{Binding CanManageSelectedAccount}"
-                                Background="{DynamicResource SurfaceBackground}"
-                                Foreground="{DynamicResource StatusErrorAccent}"
-                                BorderBrush="{DynamicResource StatusErrorAccent}"
-                                BorderThickness="1"
-                                Padding="18,8"
-                                MinHeight="40"
-                                FontWeight="SemiBold"
-                                FontSize="12"
-                                Cursor="Hand"
-                                Margin="0,0,10,0"
-                                Click="ChangeStaffStatusButton_Click"/>
-
-                        <Button Content="Reset Password"
-                                IsEnabled="{Binding CanManageSelectedAccount}"
-                                Background="{DynamicResource SurfaceBackground}"
-                                Foreground="{DynamicResource StatusWarningAccent}"
-                                BorderBrush="{DynamicResource StatusWarningAccent}"
-                                BorderThickness="1"
-                                Padding="18,8"
-                                MinHeight="40"
-                                FontWeight="SemiBold"
-                                FontSize="12"
-                                Cursor="Hand"
-                                Margin="0,0,10,0"
-                                Click="ResetStaffPasswordButton_Click"/>
-                        
                         <Button Content="+  Add Staff Account"
                                 Background="{DynamicResource PrimaryButtonBackground}"
                                 Foreground="{DynamicResource PrimaryButtonForeground}"
@@ -316,13 +276,14 @@
                                   Style="{StaticResource StaffDataGridStyle}"
                                   ItemsSource="{Binding StaffMembers}"
                                   SelectedItem="{Binding SelectedStaff, Mode=TwoWay}"
+                                  SelectionUnit="FullRow"
                                    ScrollViewer.VerticalScrollBarVisibility="Auto">
 
                             <DataGrid.Columns>
 
                                 <DataGridTextColumn Header="ID"
                                                     Binding="{Binding Id}"
-                                                    Width="0.6*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                                    Width="0.6*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
 
                                 <DataGridTextColumn Header="USERNAME"
                                                     Binding="{Binding Username}"
@@ -376,6 +337,71 @@
                                 <DataGridTextColumn Header="DATE CREATED"
                                                     Binding="{Binding CreatedAtRegionalDisplay}"
                                                     Width="1.5*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+
+                                <DataGridTemplateColumn Header="ACTIONS" Width="2.7*"
+                                                        CellStyle="{StaticResource GoldiDataGridCenteredCellStyle}">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal"
+                                                        HorizontalAlignment="Center"
+                                                        Visibility="{Binding CanManageAccount, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                <Button Content="Edit"
+                                                        Style="{StaticResource GoldiTextButtonStyle}"
+                                                        Padding="8,2"
+                                                        MinHeight="30"
+                                                        FontSize="10"
+                                                        ToolTip="Edit this account"
+                                                        AutomationProperties.Name="Edit this staff account"
+                                                        Click="EditStaffButton_Click"/>
+
+                                                <Button x:Name="ActivateStaffButton"
+                                                        Content="Activate"
+                                                        Style="{StaticResource GoldiTextButtonStyle}"
+                                                        Foreground="{DynamicResource StatusSuccessAccent}"
+                                                        Padding="8,2"
+                                                        MinHeight="30"
+                                                        FontSize="10"
+                                                        ToolTip="Activate this account"
+                                                        AutomationProperties.Name="Activate this staff account"
+                                                        Click="ChangeStaffStatusButton_Click"/>
+
+                                                <Button x:Name="DeactivateStaffButton"
+                                                        Content="Deactivate"
+                                                        Style="{StaticResource GoldiTextButtonStyle}"
+                                                        Foreground="{DynamicResource StatusErrorAccent}"
+                                                        Padding="8,2"
+                                                        MinHeight="30"
+                                                        FontSize="10"
+                                                        Visibility="Collapsed"
+                                                        ToolTip="Deactivate this account"
+                                                        AutomationProperties.Name="Deactivate this staff account"
+                                                        IsEnabled="{Binding CanChangeStatus}"
+                                                        Click="ChangeStaffStatusButton_Click"/>
+
+                                                <Button Content="Reset Password"
+                                                        Style="{StaticResource GoldiTextButtonStyle}"
+                                                        Foreground="{DynamicResource StatusWarningAccent}"
+                                                        Padding="8,2"
+                                                        MinHeight="30"
+                                                        FontSize="10"
+                                                        ToolTip="Reset this account's password"
+                                                        AutomationProperties.Name="Reset this staff account's password"
+                                                        IsEnabled="{Binding CanResetPassword}"
+                                                        Click="ResetStaffPasswordButton_Click"/>
+                                            </StackPanel>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                    <Setter TargetName="ActivateStaffButton" Property="Visibility" Value="Collapsed"/>
+                                                    <Setter TargetName="DeactivateStaffButton" Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding CanChangeStatus}" Value="False">
+                                                    <Setter TargetName="ActivateStaffButton" Property="IsEnabled" Value="False"/>
+                                                    <Setter TargetName="DeactivateStaffButton" Property="IsEnabled" Value="False"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                                 
                             </DataGrid.Columns>
 

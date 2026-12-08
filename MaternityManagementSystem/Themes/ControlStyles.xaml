@@ -220,6 +220,30 @@
         </Style.Triggers>
     </Style>
 
+    <Style TargetType="ToolTip">
+        <Setter Property="Background" Value="{DynamicResource ToolTipBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource ToolTipForeground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ToolTipBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="9,6" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="5"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          RecognizesAccessKey="True" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="GoldiDefaultButtonStyle" TargetType="Button">
         <Setter Property="Template" Value="{StaticResource GoldiButtonTemplate}" />
         <Setter Property="Background" Value="{DynamicResource SecondaryButtonBackground}" />
@@ -347,6 +371,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CaretBrush" Value="{DynamicResource PrimaryText}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource SelectionBackground}" />
+        <Setter Property="SelectionTextBrush" Value="{DynamicResource SelectionText}" />
         <Setter Property="Padding" Value="{StaticResource GoldiControlPadding}" />
         <Setter Property="MinHeight" Value="{StaticResource GoldiControlHeight}" />
         <Setter Property="FontFamily" Value="{StaticResource GoldiFontFamily}" />
@@ -463,12 +489,16 @@
                          Background="Transparent"
                          BorderThickness="0"
                          Foreground="{TemplateBinding Foreground}"
+                         CaretBrush="{DynamicResource PrimaryText}"
+                         SelectionBrush="{DynamicResource SelectionBackground}"
+                         SelectionTextBrush="{DynamicResource SelectionText}"
                          FontFamily="{TemplateBinding FontFamily}"
                          FontSize="{TemplateBinding FontSize}"
                          IsReadOnly="{TemplateBinding IsReadOnly}"
                          Visibility="Collapsed" />
                 <ToggleButton x:Name="DropDownToggle"
                               Grid.Column="1"
+                              IsHitTestVisible="False"
                               Focusable="False"
                               IsTabStop="False"
                               IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
@@ -692,6 +722,7 @@
                                    FontSize="{TemplateBinding FontSize}" />
                 <Button x:Name="PART_Button"
                         Grid.Column="1"
+                        IsHitTestVisible="False"
                         Focusable="False"
                         IsTabStop="False"
                         Background="Transparent"
@@ -706,17 +737,6 @@
                                 <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                                   VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                             </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="CalendarButtonChrome" Property="Background" Value="{DynamicResource InteractiveSurfaceHover}" />
-                                </Trigger>
-                                <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="CalendarButtonChrome" Property="Background" Value="{DynamicResource ButtonPressedBackground}" />
-                                </Trigger>
-                                <Trigger Property="IsEnabled" Value="False">
-                                    <Setter Property="Foreground" Value="{DynamicResource DisabledText}" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Button.Template>
                     <Path Width="14"
@@ -749,6 +769,9 @@
             </Popup>
         </Grid>
         <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="DatePickerChrome" Property="BorderBrush" Value="{DynamicResource FocusBorder}" />
+            </Trigger>
             <Trigger Property="IsKeyboardFocusWithin" Value="True">
                 <Setter TargetName="DatePickerChrome" Property="BorderBrush" Value="{DynamicResource FocusBorder}" />
                 <Setter TargetName="DatePickerChrome" Property="BorderThickness" Value="2" />
@@ -775,11 +798,67 @@
         <Setter Property="FontSize" Value="{StaticResource GoldiControlFontSize}" />
     </Style>
 
+    <ControlTemplate x:Key="GoldiDatePickerTextBoxTemplate" TargetType="DatePickerTextBox">
+        <Grid>
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="MouseOver" />
+                    <VisualState x:Name="Disabled" />
+                    <VisualState x:Name="ReadOnly" />
+                </VisualStateGroup>
+                <VisualStateGroup x:Name="FocusStates">
+                    <VisualState x:Name="Unfocused" />
+                    <VisualState x:Name="Focused" />
+                </VisualStateGroup>
+                <VisualStateGroup x:Name="WatermarkStates">
+                    <VisualState x:Name="Unwatermarked" />
+                    <VisualState x:Name="Watermarked">
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="PART_Watermark"
+                                             Storyboard.TargetProperty="Opacity"
+                                             To="1"
+                                             Duration="0" />
+                        </Storyboard>
+                    </VisualState>
+                </VisualStateGroup>
+                <VisualStateGroup x:Name="ValidationStates">
+                    <VisualState x:Name="Valid" />
+                    <VisualState x:Name="InvalidFocused" />
+                    <VisualState x:Name="InvalidUnfocused" />
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+            <Border Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    Padding="{TemplateBinding Padding}">
+                <Grid x:Name="WatermarkContent"
+                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                    <ScrollViewer x:Name="PART_ContentHost"
+                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  Background="Transparent" />
+                    <ContentControl x:Name="PART_Watermark"
+                                    Padding="2"
+                                    Focusable="False"
+                                    IsHitTestVisible="False"
+                                    Opacity="0" />
+                </Grid>
+            </Border>
+        </Grid>
+    </ControlTemplate>
+
     <Style TargetType="DatePickerTextBox">
         <Setter Property="Background" Value="{DynamicResource InputBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
         <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template" Value="{StaticResource GoldiDatePickerTextBoxTemplate}" />
+        <Setter Property="materialDesign:TextFieldAssist.DecorationVisibility" Value="Collapsed" />
         <Setter Property="CaretBrush" Value="{DynamicResource PrimaryText}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource SelectionBackground}" />
+        <Setter Property="SelectionTextBrush" Value="{DynamicResource SelectionText}" />
     </Style>
 
     <Style TargetType="CheckBox">
@@ -892,6 +971,19 @@
     </Style>
     <Style TargetType="DataGridRow" BasedOn="{StaticResource GoldiDataGridRowStyle}" />
 
+    <Style x:Key="GoldiDataGridCellKeyboardFocusVisualStyle" TargetType="{x:Type Control}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Control}">
+                    <Rectangle Margin="1"
+                               Stroke="{DynamicResource FocusBorder}"
+                               StrokeThickness="1"
+                               SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="GoldiDataGridCellStyle" TargetType="DataGridCell">
         <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
@@ -899,14 +991,11 @@
         <Setter Property="Padding" Value="12,5" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource GoldiDataGridCellKeyboardFocusVisualStyle}" />
         <Style.Triggers>
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="{DynamicResource TableSelectedBackground}" />
                 <Setter Property="Foreground" Value="{DynamicResource TableSelectedForeground}" />
-            </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter Property="BorderBrush" Value="{DynamicResource FocusBorder}" />
-                <Setter Property="BorderThickness" Value="1" />
             </Trigger>
         </Style.Triggers>
     </Style>

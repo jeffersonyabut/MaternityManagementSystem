@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using MaternityManagementSystem.Dialogs;
+using MaternityManagementSystem.Models;
 using MaternityManagementSystem.Repositories;
 using MaternityManagementSystem.Services;
 using MaternityManagementSystem.ViewModels;
@@ -106,7 +107,9 @@ public partial class AppointmentOverviewView : UserControl
         object sender,
         RoutedEventArgs e)
     {
-        if (_viewModel.SelectedAppointment is null)
+        Appointment? appointment = GetTargetAppointment(sender);
+
+        if (appointment is null)
         {
             ShowSelectionWarning();
             return;
@@ -115,7 +118,7 @@ public partial class AppointmentOverviewView : UserControl
         var detailsDialog = new AppointmentDetailsDialog
         {
             Owner = Window.GetWindow(this),
-            DataContext = _viewModel.SelectedAppointment
+            DataContext = appointment
         };
 
         detailsDialog.ShowDialog();
@@ -127,16 +130,24 @@ public partial class AppointmentOverviewView : UserControl
         object sender,
         RoutedEventArgs e)
     {
-        if (_viewModel.SelectedAppointment is null)
+        Appointment? appointment = GetTargetAppointment(sender);
+
+        if (appointment is null)
         {
             ShowSelectionWarning();
+            return;
+        }
+
+        if (appointment.IsArchived)
+        {
+            ShowArchivedAppointmentWarning();
             return;
         }
 
         var manageDialog = new AppointmentManageDialog
         {
             Owner = Window.GetWindow(this),
-            DataContext = _viewModel.SelectedAppointment,
+            DataContext = appointment,
             AppointmentService = _appointmentService
         };
 
@@ -146,6 +157,28 @@ public partial class AppointmentOverviewView : UserControl
         {
             await _viewModel.LoadAppointmentsAsync();
         }
+    }
+
+    private Appointment? GetTargetAppointment(object sender) =>
+        (sender as FrameworkElement)?.DataContext as Appointment ??
+        _viewModel.SelectedAppointment;
+
+    private void ShowArchivedAppointmentWarning()
+    {
+        var warningDialog = new CustomDialog
+        {
+            Owner = Window.GetWindow(this)
+        };
+
+        warningDialog.Configure(
+            title: "Archived Appointment",
+            message: "Archived appointments cannot be managed.",
+            confirmText: "Got It",
+            showCancel: false,
+            showInput: false);
+
+        warningDialog.SetSemanticAppearance("i", "StatusWarningAccent");
+        warningDialog.ShowDialog();
     }
 
     // SELECTION WARNING

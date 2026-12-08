@@ -33,7 +33,7 @@ public partial class StaffManagementView : UserControl
             return;
         }
 
-        var selectedStaff = viewModel.SelectedStaff;
+        var selectedStaff = GetTargetStaff(sender, viewModel);
         Window? owner = Window.GetWindow(this);
 
         if (selectedStaff is null)
@@ -55,7 +55,7 @@ public partial class StaffManagementView : UserControl
             return;
         }
 
-        if (!viewModel.CanManageSelectedAccount)
+        if (!viewModel.CanManageAccount(selectedStaff))
         {
             return;
         }
@@ -171,7 +171,7 @@ public partial class StaffManagementView : UserControl
             return;
         }
 
-        var selectedStaff = viewModel.SelectedStaff;
+        var selectedStaff = GetTargetStaff(sender, viewModel);
         Window? owner = Window.GetWindow(this);
 
         if (selectedStaff is null)
@@ -193,7 +193,9 @@ public partial class StaffManagementView : UserControl
             return;
         }
 
-        if (!viewModel.CanManageSelectedAccount)
+        if (!viewModel.CanManageAccount(selectedStaff) ||
+            (sender is FrameworkElement { DataContext: MaternityManagementSystem.Models.StaffDisplayModel rowStaff } &&
+             !rowStaff.CanChangeStatus))
         {
             return;
         }
@@ -258,7 +260,7 @@ public partial class StaffManagementView : UserControl
             return;
         }
 
-        var selectedStaff = viewModel.SelectedStaff;
+        var selectedStaff = GetTargetStaff(sender, viewModel);
         Window? owner = Window.GetWindow(this);
 
         if (selectedStaff is null)
@@ -280,7 +282,9 @@ public partial class StaffManagementView : UserControl
             return;
         }
 
-        if (!viewModel.CanManageSelectedAccount)
+        if (!viewModel.CanManageAccount(selectedStaff) ||
+            (sender is FrameworkElement { DataContext: MaternityManagementSystem.Models.StaffDisplayModel rowStaff } &&
+             !rowStaff.CanResetPassword))
         {
             return;
         }
@@ -342,4 +346,11 @@ public partial class StaffManagementView : UserControl
             errorDialog.ShowDialog();
         }
     }
+
+    private static MaternityManagementSystem.Models.StaffDisplayModel? GetTargetStaff(
+        object sender,
+        StaffManagementViewModel viewModel) =>
+        (sender as FrameworkElement)?.DataContext as
+            MaternityManagementSystem.Models.StaffDisplayModel ??
+        viewModel.SelectedStaff;
 }

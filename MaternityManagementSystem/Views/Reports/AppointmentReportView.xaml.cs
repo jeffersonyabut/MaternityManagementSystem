@@ -562,7 +562,7 @@ public partial class AppointmentReportView : UserControl
                 FontFamily = new FontFamily("Arial"),
                 FontSize = isHeader ? 8 : CellFontSize,
                 FontWeight = isHeader ? FontWeights.Bold : FontWeights.Normal,
-                Foreground = foreground,
+                Foreground = isHeader ? ReportPrintComponents.PrimaryTextBrush : foreground,
                 TextWrapping = TextWrapping.Wrap,
                 TextTrimming = TextTrimming.None,
                 VerticalAlignment = VerticalAlignment.Center
@@ -571,7 +571,7 @@ public partial class AppointmentReportView : UserControl
             {
                 Width = width,
                 Height = height,
-                Background = background,
+                Background = isHeader ? Brushes.Transparent : background,
                 BorderBrush = Brushes.LightGray,
                 BorderThickness = new Thickness(0.5),
                 Padding = new Thickness(4, 2, 4, 2),

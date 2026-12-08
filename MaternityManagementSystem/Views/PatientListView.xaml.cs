@@ -50,6 +50,19 @@ public partial class PatientListView : UserControl
         RegisterPatientRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    private void OpenPatientProfileRowButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement
+            {
+                DataContext: MaternityManagementSystem.Models.Patient patient
+            })
+        {
+            _viewModel.OpenPatientProfile(patient);
+        }
+    }
+
     private async void PatientListView_Loaded(
         object sender,
         RoutedEventArgs e)

@@ -653,7 +653,7 @@
 
                                         <DataGridTextColumn Header="Patient"
                                                             Binding="{Binding PatientName}"
-                                                            Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                                            Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
 
                                         <DataGridTextColumn Header="Date"
                                                             Binding="{Binding AppointmentDate}"

@@ -6,7 +6,7 @@ using MaternityManagementSystem.Models;
 
 namespace MaternityManagementSystem.Dialogs;
 
-public partial class StaffEditDialog : Window
+public partial class StaffEditDialog : GoldiModalWindow
 {
     private readonly StaffDisplayModel _originalStaff;
 

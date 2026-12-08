@@ -1,7 +1,5 @@
 using System.Reflection;
-using System.Runtime.ExceptionServices;
 using System.Text.RegularExpressions;
-using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -170,8 +168,12 @@ public sealed class PrenatalVisitPaginationTests
             ?? throw new InvalidOperationException("Prenatal Visit document entry point was not found.");
 
         var settings = new RegionalSettingsService(new SystemSettingRepository());
-        return (FixedDocument)(method.Invoke(null, [report, settings])
+        var document = (FixedDocument)(method.Invoke(null, [report, settings])
             ?? throw new InvalidOperationException("Prenatal Visit document composition returned null."));
+        Assert.Contains(
+            WpfTestHost.GeneratedByText,
+            string.Join("\n", GetPages(document).Select(GetText)));
+        return document;
     }
 
     private static PrenatalVisitReport CreateReport(string? notes = null)
@@ -304,26 +306,5 @@ public sealed class PrenatalVisitPaginationTests
         }
     }
 
-    private static void RunOnSta(Action action)
-    {
-        Exception? error = null;
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                action();
-            }
-            catch (Exception exception)
-            {
-                error = exception;
-            }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-        if (error is not null)
-        {
-            ExceptionDispatchInfo.Capture(error).Throw();
-        }
-    }
+    private static void RunOnSta(Action action) => WpfTestHost.Run(action);
 }

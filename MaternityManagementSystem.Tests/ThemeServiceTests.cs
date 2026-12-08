@@ -1,4 +1,3 @@
-using System.Threading;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -564,21 +563,20 @@ public sealed class ThemeServiceTests
     public void SetPreference_LoadsMonochromeToolkitAndSharedSemanticResources()
     {
         Exception? failure = null;
-        var thread = new Thread(() =>
+        WpfTestHost.Run(application =>
         {
-            App? application = null;
             MainWindow? window = null;
             Window? dashboardTooltipHost = null;
             Window? comboHost = null;
             ComboBox? comboBox = null;
             MaternityManagementSystem.Dialogs.CustomDialog? semanticDialog = null;
+            MaternityManagementSystem.Dialogs.CustomDialog? warningDialogForAssertions = null;
+            Window? warningBackdropForAssertions = null;
             MaternityManagementSystem.Views.DashboardView? dashboardView = null;
+            RoutedEventHandler? dashboardUnloadedHandler = null;
             try
             {
                 using var directory = new TemporaryDirectory();
-                application = new App();
-                application.InitializeComponent();
-                application.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 var resources = application.Resources;
                 var resourceApplier = new WpfThemeResourceApplier(resources);
                 using var service = new ThemeService(
@@ -598,6 +596,7 @@ public sealed class ThemeServiceTests
                 window.Show();
                 window.UpdateLayout();
                 Assert.True(window.IsVisible);
+                Assert.Same(window, application.MainWindow);
 
                 semanticDialog = new MaternityManagementSystem.Dialogs.CustomDialog();
                 semanticDialog.SetSemanticAppearance("!", "StatusWarningAccent");
@@ -644,11 +643,21 @@ public sealed class ThemeServiceTests
                 var dashboardLoadedHandler = dashboardView.GetType().GetMethod(
                     "DashboardView_Loaded",
                     BindingFlags.Instance | BindingFlags.NonPublic);
+                var dashboardUnloadedMethod = dashboardView.GetType().GetMethod(
+                    "DashboardView_Unloaded",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
                 Assert.NotNull(dashboardLoadedHandler);
-                dashboardView.Loaded -= (RoutedEventHandler)Delegate.CreateDelegate(
+                Assert.NotNull(dashboardUnloadedMethod);
+                var dashboardLoadedDelegate = (RoutedEventHandler)Delegate.CreateDelegate(
                     typeof(RoutedEventHandler),
                     dashboardView,
                     dashboardLoadedHandler);
+                dashboardUnloadedHandler = (RoutedEventHandler)Delegate.CreateDelegate(
+                    typeof(RoutedEventHandler),
+                    dashboardView,
+                    dashboardUnloadedMethod);
+                dashboardView.Loaded -= dashboardLoadedDelegate;
+                dashboardView.Unloaded -= dashboardUnloadedHandler;
                 dashboardTooltipHost = new Window
                 {
                     Content = dashboardView,
@@ -936,7 +945,13 @@ public sealed class ThemeServiceTests
                         Assert.IsType<TextBlock>(warningDialog.FindName("MessageText")).Text);
                     var warningIcon = Assert.IsType<TextBlock>(warningDialog.FindName("IconText"));
                     Assert.Equal("!", warningIcon.Text);
-                    Assert.Equal(window, warningDialog.Owner);
+                    var backdrop = Assert.IsType<Window>(warningDialog.Owner);
+                    Assert.NotSame(window, backdrop);
+                    Assert.Same(window, backdrop.Owner);
+                    Assert.True(backdrop.IsVisible);
+                    Assert.Contains(backdrop, application.Windows.Cast<Window>());
+                    warningDialogForAssertions = warningDialog;
+                    warningBackdropForAssertions = backdrop;
                     Assert.Equal(Visibility.Collapsed,
                         Assert.IsType<Button>(warningDialog.FindName("CancelButton")).Visibility);
 
@@ -951,6 +966,10 @@ public sealed class ThemeServiceTests
                 new MaternityManagementSystem.Dialogs.DialogService().ShowWarning(
                     "Theme Preference Not Saved",
                     themeSaveWarning);
+                Assert.NotNull(warningDialogForAssertions);
+                Assert.Same(window, warningDialogForAssertions!.Owner);
+                Assert.NotNull(warningBackdropForAssertions);
+                Assert.False(warningBackdropForAssertions!.IsVisible);
 
                 semanticDialog.Close();
                 VerifySharedControlRendering(resources, service, window);
@@ -966,16 +985,15 @@ public sealed class ThemeServiceTests
                     comboBox.IsDropDownOpen = false;
                 }
                 comboHost?.Close();
+                if (dashboardView is not null && dashboardUnloadedHandler is not null)
+                {
+                    dashboardView.Unloaded -= dashboardUnloadedHandler;
+                }
                 dashboardTooltipHost?.Close();
                 semanticDialog?.Close();
                 window?.Close();
-                application?.Shutdown();
             }
         });
-
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        Assert.True(thread.Join(TimeSpan.FromSeconds(30)), "The WPF smoke test did not finish.");
 
         Assert.True(failure is null, failure?.ToString());
     }

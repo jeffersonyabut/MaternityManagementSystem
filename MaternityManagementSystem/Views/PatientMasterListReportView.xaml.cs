@@ -226,7 +226,7 @@ namespace MaternityManagementSystem.Views
             var page = CreatePage();
             var pageNumber = pages.Count + 1;
             AddPageHeading(page, pageNumber, report, clinicName, regionalSettingsService);
-            var tableTop = pageNumber == 1 ? 220 : 105;
+            var tableTop = pageNumber == 1 ? 245 : 105;
             AddTableHeader(page, tableTop);
             pages.Add(page);
             return page;
@@ -327,6 +327,17 @@ namespace MaternityManagementSystem.Views
                     Brushes.Black,
                     FontWeights.Normal);
 
+                AddText(
+                    page,
+                    ReportPrintComponents.GetGeneratedByText(),
+                    MarginSize,
+                    145,
+                    450,
+                    20,
+                    10,
+                    Brushes.Black,
+                    FontWeights.Normal);
+
                 // Registration From — right side
                 AddText(
                     page,
@@ -360,7 +371,7 @@ namespace MaternityManagementSystem.Views
                     page,
                     $"Sex: {report.Sex ?? "All"}",
                     MarginSize,
-                    145,
+                    170,
                     450,
                     20,
                     10,
@@ -372,7 +383,7 @@ namespace MaternityManagementSystem.Views
                     page,
                     $"Search Term: {report.SearchTerm ?? "None"}",
                     MarginSize,
-                    170,
+                    195,
                     450,
                     20,
                     10,
@@ -383,7 +394,7 @@ namespace MaternityManagementSystem.Views
                     page,
                     $"TOTAL MATCHING PATIENTS: {report.TotalPatients}",
                     MarginSize,
-                    195,
+                    220,
                     ContentWidth,
                     20,
                     11,
@@ -458,7 +469,7 @@ namespace MaternityManagementSystem.Views
                 FontWeight = isHeader
                     ? FontWeights.Bold
                     : FontWeights.Normal,
-                Foreground = foreground,
+                Foreground = isHeader ? Brushes.Black : foreground,
                 TextWrapping = TextWrapping.Wrap,
                 TextTrimming = TextTrimming.None,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -469,7 +480,7 @@ namespace MaternityManagementSystem.Views
             {
                 Width = width,
                 Height = height,
-                Background = background,
+                Background = isHeader ? Brushes.Transparent : background,
                 BorderBrush = Brushes.LightGray,
                 BorderThickness = new Thickness(0.5),
                 Padding = new Thickness(5, 3, 5, 3),

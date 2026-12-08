@@ -1,7 +1,5 @@
 using System.Reflection;
-using System.Runtime.ExceptionServices;
 using System.Text.RegularExpressions;
-using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -194,8 +192,12 @@ public sealed class PrenatalCareReportPaginationTests
             BindingFlags.NonPublic | BindingFlags.Static)
             ?? throw new InvalidOperationException("Prenatal Care document entry point was not found.");
         var settings = new RegionalSettingsService(new SystemSettingRepository());
-        return (FixedDocument)(method.Invoke(null, [report, "Test Clinic", settings])
+        var document = (FixedDocument)(method.Invoke(null, [report, "Test Clinic", settings])
             ?? throw new InvalidOperationException("Prenatal Care document composition returned null."));
+        Assert.Contains(
+            WpfTestHost.GeneratedByText,
+            string.Join("\n", GetPages(document).Select(GetText)));
+        return document;
     }
 
     private static PrenatalCareReport CreateReport(int visitCount = 1)
@@ -291,26 +293,5 @@ public sealed class PrenatalCareReportPaginationTests
         }
     }
 
-    private static void RunOnSta(Action action)
-    {
-        Exception? error = null;
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                action();
-            }
-            catch (Exception exception)
-            {
-                error = exception;
-            }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-        if (error is not null)
-        {
-            ExceptionDispatchInfo.Capture(error).Throw();
-        }
-    }
+    private static void RunOnSta(Action action) => WpfTestHost.Run(action);
 }

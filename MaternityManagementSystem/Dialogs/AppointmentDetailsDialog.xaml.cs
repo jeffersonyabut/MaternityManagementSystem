@@ -5,7 +5,7 @@ using System.Windows.Data;
 
 namespace MaternityManagementSystem.Dialogs;
 
-public partial class AppointmentDetailsDialog : Window
+public partial class AppointmentDetailsDialog : GoldiModalWindow
 {
     public AppointmentDetailsDialog()
     {

@@ -5,7 +5,7 @@ using MaternityManagementSystem.ViewModels;
 
 namespace MaternityManagementSystem.Dialogs;
 
-public partial class RecordHistoryDialog : Window
+public partial class RecordHistoryDialog : GoldiModalWindow
 {
     public RecordHistoryDialog()
     {

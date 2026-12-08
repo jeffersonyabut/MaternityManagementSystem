@@ -1,9 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Media3D;
+using System.Runtime.CompilerServices;
 
 namespace MaternityManagementSystem.Behaviors;
 
@@ -13,6 +11,13 @@ namespace MaternityManagementSystem.Behaviors;
 /// </summary>
 public static class ComboBoxClickBehavior
 {
+    private sealed class ClickState
+    {
+        public bool WasDropDownOpen { get; set; }
+    }
+
+    private static readonly ConditionalWeakTable<ComboBox, ClickState> ClickStates = new();
+
     public static readonly DependencyProperty OpenDropDownOnFieldClickProperty =
         DependencyProperty.RegisterAttached(
             "OpenDropDownOnFieldClick",
@@ -38,6 +43,10 @@ public static class ComboBoxClickBehavior
         if (e.NewValue is true)
         {
             comboBox.AddHandler(
+                UIElement.PreviewMouseLeftButtonDownEvent,
+                new MouseButtonEventHandler(OnPreviewMouseLeftButtonDown),
+                handledEventsToo: true);
+            comboBox.AddHandler(
                 UIElement.PreviewMouseLeftButtonUpEvent,
                 new MouseButtonEventHandler(OnPreviewMouseLeftButtonUp),
                 handledEventsToo: true);
@@ -45,41 +54,30 @@ public static class ComboBoxClickBehavior
         else
         {
             comboBox.RemoveHandler(
+                UIElement.PreviewMouseLeftButtonDownEvent,
+                new MouseButtonEventHandler(OnPreviewMouseLeftButtonDown));
+            comboBox.RemoveHandler(
                 UIElement.PreviewMouseLeftButtonUpEvent,
                 new MouseButtonEventHandler(OnPreviewMouseLeftButtonUp));
         }
     }
 
+    private static void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is ComboBox comboBox)
+        {
+            ClickStates.GetValue(comboBox, static _ => new ClickState()).WasDropDownOpen = comboBox.IsDropDownOpen;
+        }
+    }
+
     private static void OnPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (sender is not ComboBox comboBox ||
-            !comboBox.IsEnabled ||
-            comboBox.IsDropDownOpen)
+        if (sender is not ComboBox comboBox || !comboBox.IsEnabled)
         {
             return;
         }
 
-        var dropDownToggle = comboBox.Template.FindName("DropDownToggle", comboBox) as ToggleButton;
-        if (dropDownToggle is null || !IsWithin(e.OriginalSource as DependencyObject, dropDownToggle))
-        {
-            comboBox.SetCurrentValue(ComboBox.IsDropDownOpenProperty, true);
-        }
-    }
-
-    private static bool IsWithin(DependencyObject? source, DependencyObject target)
-    {
-        while (source is not null)
-        {
-            if (ReferenceEquals(source, target))
-            {
-                return true;
-            }
-
-            source = source is Visual or Visual3D
-                ? VisualTreeHelper.GetParent(source)
-                : LogicalTreeHelper.GetParent(source);
-        }
-
-        return false;
+        var wasDropDownOpen = ClickStates.TryGetValue(comboBox, out var state) && state.WasDropDownOpen;
+        comboBox.SetCurrentValue(ComboBox.IsDropDownOpenProperty, !wasDropDownOpen);
     }
 }

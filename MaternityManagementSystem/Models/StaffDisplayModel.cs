@@ -10,6 +10,12 @@ public class StaffDisplayModel
 
     public bool IsActive { get; set; }
 
+    public bool CanManageAccount { get; set; }
+
+    public bool CanChangeStatus { get; set; }
+
+    public bool CanResetPassword { get; set; }
+
     public DateTime CreatedAtUtc { get; set; }
 
     // Display-only property populated using RegionalSettingsService.

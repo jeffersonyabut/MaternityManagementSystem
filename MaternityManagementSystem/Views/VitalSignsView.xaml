@@ -152,17 +152,32 @@
                                                     HorizontalAlignment="Right">
 
                                             <Button Content="History"
-                                                    Padding="14,6"
+                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Padding="8,2"
+                                                    MinHeight="30"
+                                                    FontSize="10"
                                                     Margin="0,0,8,0"
+                                                    ToolTip="View vital signs history"
+                                                    AutomationProperties.Name="View vital signs history"
                                                     Click="VitalSignHistoryButton_Click"/>
 
                                             <Button Content="Edit"
-                                                    Padding="14,6"
+                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Padding="8,2"
+                                                    MinHeight="30"
+                                                    FontSize="10"
                                                     Margin="0,0,8,0"
+                                                    ToolTip="Edit vital signs record"
+                                                    AutomationProperties.Name="Edit vital signs record"
                                                     Click="EditVitalSignButton_Click"/>
 
                                             <Button Content="Archive"
-                                                    Padding="14,6"
+                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Padding="8,2"
+                                                    MinHeight="30"
+                                                    FontSize="10"
+                                                    ToolTip="Archive vital signs record"
+                                                    AutomationProperties.Name="Archive vital signs record"
                                                     Click="ArchiveVitalSignButton_Click"/>
 
                                         </StackPanel>

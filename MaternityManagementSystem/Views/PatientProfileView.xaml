@@ -529,17 +529,32 @@
                                                     Margin="0,12,0,0">
 
                                             <Button Content="History"
-                                                    Padding="12,6"
+                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Padding="8,2"
+                                                    MinHeight="30"
+                                                    FontSize="10"
                                                     Margin="0,0,8,0"
+                                                    ToolTip="View laboratory result history"
+                                                    AutomationProperties.Name="View laboratory result history"
                                                     Click="LaboratoryResultHistoryButton_Click"/>
 
                                             <Button Content="Edit"
-                                                    Padding="12,6"
+                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Padding="8,2"
+                                                    MinHeight="30"
+                                                    FontSize="10"
+                                                    ToolTip="Edit laboratory result"
+                                                    AutomationProperties.Name="Edit laboratory result"
                                                     Click="EditLaboratoryResultButton_Click"/>
 
                                             <Button Content="Archive"
-                                                    Padding="12,6"
+                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Padding="8,2"
+                                                    MinHeight="30"
+                                                    FontSize="10"
                                                     Margin="6,0,0,0"
+                                                    ToolTip="Archive laboratory result"
+                                                    AutomationProperties.Name="Archive laboratory result"
                                                     Click="LaboratoryResultArchiveButton_Click"/>
                                             
                                         </StackPanel>
@@ -648,17 +663,31 @@
                                                     Margin="16,0,0,0">
 
                                             <Button Content="Edit"
-                                                    Padding="12,6"
+                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Padding="8,2"
+                                                    MinHeight="30"
+                                                    FontSize="10"
                                                     Margin="0,0,8,0"
+                                                    ToolTip="Edit pregnancy record"
+                                                    AutomationProperties.Name="Edit pregnancy record"
                                                     Click="EditPregnancyButton_Click"/>
 
                                             <Button Content="View Prenatal Visits"
-                                                    Padding="12,6"
+                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Padding="8,2"
+                                                    MinHeight="30"
+                                                    FontSize="10"
                                                     Margin="0,0,8,0"
+                                                    ToolTip="View prenatal visits for this pregnancy"
+                                                    AutomationProperties.Name="View prenatal visits for this pregnancy"
                                                     Click="ViewPrenatalVisitsButton_Click"/>
 
                                             <Button Content="History"
-                                                    Padding="12,6"
+                                                    Padding="8,2"
+                                                    MinHeight="30"
+                                                    FontSize="10"
+                                                    ToolTip="View pregnancy record history"
+                                                    AutomationProperties.Name="View pregnancy record history"
                                                     Click="PregnancyHistoryButton_Click">
                                                 <Button.Style>
                                                     <Style TargetType="Button" BasedOn="{StaticResource GoldiTextButtonStyle}">

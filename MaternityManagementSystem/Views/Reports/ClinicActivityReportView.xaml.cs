@@ -261,7 +261,7 @@ public partial class ClinicActivityReportView : UserControl
             page,
             "Consolidated overview of patient registrations and clinic operations",
             LeftMargin,
-            TopMargin + 65,
+            TopMargin + 75,
             700,
             22,
             11,
@@ -282,19 +282,25 @@ public partial class ClinicActivityReportView : UserControl
             page,
             $"Page {pageNumber} of {totalPages}",
             PageWidth - RightMargin - 280,
-            TopMargin + 27,
+            TopMargin + 49,
             280,
             20,
             10,
             SecondaryText,
             textAlignment: TextAlignment.Right);
 
+        ReportPrintComponents.AddGeneratedBy(
+            page,
+            PageWidth - RightMargin - 280,
+            TopMargin + 27,
+            280);
+
         AddLine(
             page,
             LeftMargin,
-            TopMargin + 98,
+            TopMargin + 108,
             PageWidth - RightMargin,
-            TopMargin + 98);
+            TopMargin + 108);
     }
 
     private void AddSummarySection(
@@ -302,7 +308,7 @@ public partial class ClinicActivityReportView : UserControl
         ClinicActivityReport report,
         RegionalSettingsService regionalSettingsService)
     {
-        double y = 155;
+        double y = 165;
 
         AddSectionTitle(page, "REPORT PERIOD", y);
 
@@ -635,9 +641,7 @@ public partial class ClinicActivityReportView : UserControl
         {
             Width = width,
             Height = height,
-            Background = isHeader
-                ? LightBackground
-                : Brushes.White,
+            Background = isHeader ? Brushes.Transparent : Brushes.White,
             BorderBrush = new SolidColorBrush(
                 Color.FromRgb(234, 231, 240)),
             BorderThickness = new Thickness(0.5),

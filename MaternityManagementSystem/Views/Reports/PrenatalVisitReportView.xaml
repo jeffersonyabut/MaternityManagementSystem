@@ -269,12 +269,13 @@
                             <Border Style="{StaticResource GoldiDataGridContainerStyle}">
                             <DataGrid ItemsSource="{Binding Report.VitalSigns}"
                                       Style="{StaticResource ReportDataGridStyle}"
+                                      SelectionUnit="FullRow"
                                       MinHeight="90">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Recorded"
                                                         Binding="{Binding RecordedAtUtc,
                                                             Converter={StaticResource RegionalDateTimeConverter}}"
-                                                        Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                                        Width="*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
 
                                     <DataGridTextColumn Header="Blood Pressure"
                                                         Binding="{Binding SystolicBloodPressure}"
@@ -333,13 +334,14 @@
                             <DataGrid x:Name="LaboratoryResultsDataGrid"
                                       ItemsSource="{Binding Report.LaboratoryResults}"
                                       Style="{StaticResource ReportDataGridStyle}"
+                                      SelectionUnit="FullRow"
                                       MinHeight="90"
                                       MinColumnWidth="72"
                                       HorizontalScrollBarVisibility="Auto">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Status"
                                                         Binding="{Binding Status, TargetNullValue='Unknown / Unclassified'}"
-                                                        Width="1.2*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                                        Width="1.2*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
                                     <DataGridTemplateColumn Header="Requested Date" Width="1.2*">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>

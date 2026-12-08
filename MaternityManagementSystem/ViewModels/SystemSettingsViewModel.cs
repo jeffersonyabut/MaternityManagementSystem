@@ -12,6 +12,8 @@ namespace MaternityManagementSystem.ViewModels;
 
 public partial class SystemSettingsViewModel : ObservableObject
 {
+    public event EventHandler? ClinicBrandingSaved;
+
     private readonly SystemSettingService _systemSettingService;
     private readonly RegionalSettingsService _regionalSettingsService;
     private readonly DatabaseBackupService? _databaseBackupService;
@@ -713,6 +715,14 @@ public partial class SystemSettingsViewModel : ObservableObject
                     updatedValues,
                     SystemSettingKeys.Regional.DateFormat);
 
+            bool clinicBrandingChanged =
+                HasSettingChanged(
+                    updatedValues,
+                    SystemSettingKeys.Clinic.Name) ||
+                HasSettingChanged(
+                    updatedValues,
+                    SystemSettingKeys.Clinic.LogoPath);
+
             var changedValues = new Dictionary<string, string>(
                 StringComparer.Ordinal);
 
@@ -731,6 +741,11 @@ public partial class SystemSettingsViewModel : ObservableObject
             foreach (var setting in updatedValues)
             {
                 _originalValues[setting.Key] = setting.Value;
+            }
+
+            if (clinicBrandingChanged)
+            {
+                ClinicBrandingSaved?.Invoke(this, EventArgs.Empty);
             }
 
             // Apply regional settings only after the database transaction succeeds.

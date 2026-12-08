@@ -119,7 +119,7 @@
                         <DataGridTextColumn Header="Patient No."
                                     Binding="{Binding PatientNumber}"
                                     HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}"
-                                    ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"
+                                    ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"
                                     Width="150"/>
 
                         <DataGridTextColumn Header="Full Name"
@@ -146,6 +146,22 @@
                         <DataGridTextColumn Header="Contact Number"
                                     Binding="{Binding ContactNumber}"
                                     Width="150" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+
+                        <DataGridTemplateColumn Header="ACTIONS" Width="1.2*"
+                                                CellStyle="{StaticResource GoldiDataGridCenteredCellStyle}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="Open Profile"
+                                            Style="{StaticResource GoldiTextButtonStyle}"
+                                            Padding="8,2"
+                                            MinHeight="30"
+                                            FontSize="10"
+                                            ToolTip="Open this patient's profile"
+                                            AutomationProperties.Name="Open this patient's profile"
+                                            Click="OpenPatientProfileRowButton_Click"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
                 </Border>
@@ -167,12 +183,6 @@
                     <StackPanel Grid.Column="1"
                         Orientation="Horizontal"
                         VerticalAlignment="Center">
-
-                        <Button Content="Open Profile"
-                        Command="{Binding OpenProfileCommand}"
-                        IsEnabled="{Binding HasSelectedPatient}"
-                        Padding="12,7"
-                        Margin="0,0,12,0"/>
 
                         <Button Content="Previous"
                         Command="{Binding PreviousPageCommand}"

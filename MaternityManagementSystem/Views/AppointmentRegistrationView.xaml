@@ -64,7 +64,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Patient Number"
                                                 Binding="{Binding PatientNumber}"
-                                                Width="1.2*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                                Width="1.2*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
 
                             <DataGridTextColumn Header="First Name"
                                                 Binding="{Binding FirstName}"

@@ -1,6 +1,7 @@
-<Window x:Class="MaternityManagementSystem.Dialogs.StaffEditDialog"
+<dialogs:GoldiModalWindow x:Class="MaternityManagementSystem.Dialogs.StaffEditDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:dialogs="clr-namespace:MaternityManagementSystem.Dialogs"
         Title="Goldi | Edit Account"
         Width="480"
         SizeToContent="Height"
@@ -161,4 +162,4 @@
         </StackPanel>
     </Border>
 
-</Window>
+</dialogs:GoldiModalWindow>

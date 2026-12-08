@@ -142,6 +142,24 @@ internal sealed class PrenatalVisitReportDocumentComposer
             "header");
         y += generatedHeight + 5;
 
+        var generatedBy = ReportPrintComponents.GetGeneratedByText();
+        var generatedByHeight = MeasureTextHeight(
+            generatedBy,
+            ContentWidth,
+            10,
+            FontWeights.Normal);
+        AddPositionedText(
+            generatedBy,
+            Margin,
+            y,
+            ContentWidth,
+            generatedByHeight,
+            10,
+            Brushes.Black,
+            FontWeights.Normal,
+            "header");
+        y += generatedByHeight + 5;
+
         if (_pages.Count > 1)
         {
             const string continuation = "CONTINUED FROM PREVIOUS PAGE";
@@ -572,8 +590,8 @@ internal sealed class PrenatalVisitReportDocumentComposer
                 _currentTop,
                 widths[index],
                 TableHeaderHeight,
+                Brushes.Transparent,
                 PrimaryBrush,
-                Brushes.White,
                 FontWeights.Bold,
                 8,
                 "table-header");

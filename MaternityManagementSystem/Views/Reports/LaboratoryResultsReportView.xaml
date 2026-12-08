@@ -406,13 +406,15 @@
                         </DataGrid.Style>
 
                         <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="Status" Width="145">
+                            <DataGridTemplateColumn Header="Status" Width="145" CellStyle="{StaticResource GoldiDataGridLeftAlignedCellStyle}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock>
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock"
                                                        BasedOn="{StaticResource ReportCellTextStyle}">
+                                                    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                                                    <Setter Property="TextAlignment" Value="Left"/>
                                                     <Setter Property="Text" Value="Unknown / Unclassified"/>
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding Status}"

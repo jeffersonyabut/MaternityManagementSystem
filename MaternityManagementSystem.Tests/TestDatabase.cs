@@ -48,9 +48,21 @@ public sealed class TestDatabase : IAsyncDisposable
 
             return database;
         }
-        catch
+        catch (Exception creationException)
         {
-            await database.DisposeAsync();
+            try
+            {
+                await database.DisposeAsync();
+            }
+            catch (Exception cleanupException)
+            {
+                throw new AggregateException(
+                    "Temporary test database creation failed, and cleanup also failed. " +
+                    "The first inner exception is the creation failure; the second is the cleanup failure.",
+                    creationException,
+                    cleanupException);
+            }
+
             throw;
         }
     }

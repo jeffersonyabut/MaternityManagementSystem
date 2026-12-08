@@ -311,13 +311,14 @@
                                   Style="{StaticResource AuditDataGridStyle}"
                                   ItemsSource="{Binding AuditLogs}"
                                   SelectedItem="{Binding SelectedAuditLog, Mode=TwoWay}"
+                                  SelectionUnit="FullRow"
                                   ScrollViewer.VerticalScrollBarVisibility="Auto">
 
                             <DataGrid.Columns>
 
                                 <DataGridTextColumn Header="DATE &amp; TIME"
                                                     Binding="{Binding OccurredAtRegionalDisplay}"
-                                                    Width="1.8*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                                    Width="1.8*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
 
                                 <DataGridTextColumn Header="STAFF ACCOUNT"
                                                     Binding="{Binding Username}"

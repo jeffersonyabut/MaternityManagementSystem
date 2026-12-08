@@ -400,7 +400,7 @@
 
                             <DataGridTextColumn Header="Patient No."
                                                 Binding="{Binding PatientNumber}"
-                                                Width="110" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                                Width="110" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
 
                             <DataGridTemplateColumn Header="Full Name"
                                                     Width="190" CellStyle="{StaticResource GoldiDataGridCenteredCellStyle}">

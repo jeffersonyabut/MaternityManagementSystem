@@ -109,7 +109,7 @@
 
                                 <DataGridTextColumn Header="Patient No."
                                                     Binding="{Binding PatientNumber}"
-                                                    Width="150" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+                                                    Width="150" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"/>
 
                                 <DataGridTextColumn Header="First Name"
                                                     Binding="{Binding FirstName}"

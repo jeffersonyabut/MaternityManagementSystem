@@ -89,7 +89,13 @@ public partial class PatientListViewModel : ObservableObject
             return;
         }
 
-        OpenProfileRequested?.Invoke(SelectedPatient.Id);
+        OpenPatientProfile(SelectedPatient);
+    }
+
+    public void OpenPatientProfile(Patient patient)
+    {
+        ArgumentNullException.ThrowIfNull(patient);
+        OpenProfileRequested?.Invoke(patient.Id);
     }
 
     public event Action<int>? OpenProfileRequested;

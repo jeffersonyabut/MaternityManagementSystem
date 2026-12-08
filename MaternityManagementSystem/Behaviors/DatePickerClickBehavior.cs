@@ -1,18 +1,23 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Media3D;
+using System.Runtime.CompilerServices;
 
 namespace MaternityManagementSystem.Behaviors;
 
 /// <summary>
-/// Opens a DatePicker calendar when the user clicks its text field while leaving
-/// the click unhandled so the DatePickerTextBox retains its normal text behavior.
+/// Opens a DatePicker calendar when the user clicks anywhere on the control while
+/// leaving the click unhandled so the DatePickerTextBox retains its normal text behavior.
 /// </summary>
 public static class DatePickerClickBehavior
 {
+    private sealed class ClickState
+    {
+        public bool WasCalendarOpen { get; set; }
+    }
+
+    private static readonly ConditionalWeakTable<DatePicker, ClickState> ClickStates = new();
+
     public static readonly DependencyProperty OpenCalendarOnFieldClickProperty =
         DependencyProperty.RegisterAttached(
             "OpenCalendarOnFieldClick",
@@ -38,6 +43,10 @@ public static class DatePickerClickBehavior
         if (e.NewValue is true)
         {
             datePicker.AddHandler(
+                UIElement.PreviewMouseLeftButtonDownEvent,
+                new MouseButtonEventHandler(OnPreviewMouseLeftButtonDown),
+                handledEventsToo: true);
+            datePicker.AddHandler(
                 UIElement.PreviewMouseLeftButtonUpEvent,
                 new MouseButtonEventHandler(OnPreviewMouseLeftButtonUp),
                 handledEventsToo: true);
@@ -45,8 +54,19 @@ public static class DatePickerClickBehavior
         else
         {
             datePicker.RemoveHandler(
+                UIElement.PreviewMouseLeftButtonDownEvent,
+                new MouseButtonEventHandler(OnPreviewMouseLeftButtonDown));
+            datePicker.RemoveHandler(
                 UIElement.PreviewMouseLeftButtonUpEvent,
                 new MouseButtonEventHandler(OnPreviewMouseLeftButtonUp));
+        }
+    }
+
+    private static void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is DatePicker datePicker)
+        {
+            ClickStates.GetValue(datePicker, static _ => new ClickState()).WasCalendarOpen = datePicker.IsDropDownOpen;
         }
     }
 
@@ -57,27 +77,7 @@ public static class DatePickerClickBehavior
             return;
         }
 
-        var textBox = datePicker.Template.FindName("PART_TextBox", datePicker) as DatePickerTextBox;
-        if (textBox is not null && IsWithinTextBox(e.OriginalSource as DependencyObject, textBox))
-        {
-            datePicker.SetCurrentValue(DatePicker.IsDropDownOpenProperty, true);
-        }
-    }
-
-    private static bool IsWithinTextBox(DependencyObject? source, DatePickerTextBox textBox)
-    {
-        while (source is not null)
-        {
-            if (ReferenceEquals(source, textBox))
-            {
-                return true;
-            }
-
-            source = source is Visual or Visual3D
-                ? VisualTreeHelper.GetParent(source)
-                : LogicalTreeHelper.GetParent(source);
-        }
-
-        return false;
+        var wasCalendarOpen = ClickStates.TryGetValue(datePicker, out var state) && state.WasCalendarOpen;
+        datePicker.SetCurrentValue(DatePicker.IsDropDownOpenProperty, !wasCalendarOpen);
     }
 }
