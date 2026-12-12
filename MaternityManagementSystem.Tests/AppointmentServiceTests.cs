@@ -11,7 +11,8 @@ public class AppointmentServiceTests
 {
     private static async Task<AppointmentService> CreateServiceAsync(
         TestDatabase testDatabase,
-        string? configuredDuration = "30")
+        string? configuredDuration = "30",
+        DateTime? clockUtcNow = null)
     {
         int staffId;
         const string username = "appointment-test-user";
@@ -81,7 +82,15 @@ public class AppointmentServiceTests
             authorizationService,
             sessionService,
             regionalSettingsService,
-            systemSettingService);
+            systemSettingService,
+            clock: clockUtcNow.HasValue
+                ? new FixedClock(clockUtcNow.Value)
+                : null);
+    }
+
+    private sealed class FixedClock(DateTime utcNow) : IClock
+    {
+        public DateTime UtcNow { get; } = DateTime.SpecifyKind(utcNow, DateTimeKind.Utc);
     }
 
     private static async Task<int> CreatePatientAsync(
@@ -639,6 +648,150 @@ public class AppointmentServiceTests
             await verificationContext.AuditLogs
                 .Where(audit => audit.EntityType == "Appointment")
                 .ToListAsync());
+    }
+
+    [Fact]
+    public async Task CreateAppointmentAsync_DefaultsAttendanceToNotRecorded()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(testDatabase);
+        int patientId = await CreatePatientAsync(testDatabase);
+
+        Appointment created = await service.CreateAppointmentAsync(
+            CreateAppointment(patientId, new TimeOnly(10, 0)));
+
+        Assert.Equal(AppointmentAttendanceStatus.NotRecorded, created.AttendanceStatus);
+        Assert.Equal("Scheduled", created.Status);
+    }
+
+    [Fact]
+    public async Task MarkArrivedAsync_AllowsLateArrivalOnClinicAppointmentDate_AndAuditsStaff()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        DateTime nowUtc = new(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
+        var service = await CreateServiceAsync(testDatabase, clockUtcNow: nowUtc);
+        int patientId = await CreatePatientAsync(testDatabase);
+        var regionalSettings = new RegionalSettingsService(
+            new SystemSettingRepository(testDatabase.Factory));
+        DateTime clinicNow = regionalSettings.ConvertUtcToLocal(nowUtc);
+        DateOnly clinicDate = DateOnly.FromDateTime(clinicNow);
+        var appointment = CreateAppointment(patientId, new TimeOnly(9, 0));
+        appointment.AppointmentDate = clinicDate;
+        appointment.StartTime = TimeOnly.FromDateTime(clinicNow).AddHours(-1);
+        int appointmentId = await AddAppointmentAsync(testDatabase, appointment);
+
+        await service.MarkAppointmentArrivedAsync(appointmentId);
+
+        await using var verification = await testDatabase.Factory.CreateDbContextAsync();
+        var saved = await verification.Appointments.SingleAsync(item => item.Id == appointmentId);
+        int staffId = await verification.StaffMembers.Select(staff => staff.Id).SingleAsync();
+        Assert.Equal(AppointmentAttendanceStatus.Arrived, saved.AttendanceStatus);
+        Assert.Equal(nowUtc, saved.ArrivedAtUtc);
+        Assert.Equal(staffId, saved.ArrivedByStaffId);
+        Assert.Equal("Scheduled", saved.Status);
+
+        var audit = await verification.AuditLogs.SingleAsync(item =>
+            item.EntityType == "Appointment" && item.EntityId == appointmentId);
+        Assert.Equal(staffId, audit.StaffId);
+        Assert.Equal(nowUtc, audit.OccurredAtUtc);
+        var version = await verification.RecordVersions.SingleAsync(item =>
+            item.EntityType == "Appointment" && item.EntityId == appointmentId);
+        Assert.Contains("NotRecorded", version.PreviousValuesJson);
+        Assert.Contains("Arrived", version.NewValuesJson);
+    }
+
+    [Fact]
+    public async Task MarkArrivedAsync_RejectsDuplicateArrivalAndConcurrentDuplicate()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        DateTime nowUtc = new(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
+        var service = await CreateServiceAsync(testDatabase, clockUtcNow: nowUtc);
+        int patientId = await CreatePatientAsync(testDatabase);
+        DateOnly date = DateOnly.FromDateTime(
+            new RegionalSettingsService(new SystemSettingRepository(testDatabase.Factory))
+                .ConvertUtcToLocal(nowUtc));
+        var appointment = CreateAppointment(patientId, new TimeOnly(9, 0));
+        appointment.AppointmentDate = date;
+        int appointmentId = await AddAppointmentAsync(testDatabase, appointment);
+
+        bool[] outcomes = await Task.WhenAll(Enumerable.Range(0, 2).Select(async _ =>
+        {
+            try
+            {
+                await service.MarkAppointmentArrivedAsync(appointmentId);
+                return true;
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException exception)
+                when (exception.SqliteErrorCode is 5 or 6)
+            {
+                return false;
+            }
+        }));
+
+        Assert.Single(outcomes, succeeded => succeeded);
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.MarkAppointmentArrivedAsync(appointmentId));
+        await using var verification = await testDatabase.Factory.CreateDbContextAsync();
+        Assert.Equal(AppointmentAttendanceStatus.Arrived,
+            (await verification.Appointments.SingleAsync(item => item.Id == appointmentId))
+                .AttendanceStatus);
+        Assert.Single(await verification.AuditLogs.Where(item =>
+            item.EntityType == "Appointment" && item.EntityId == appointmentId).ToListAsync());
+        Assert.Single(await verification.RecordVersions.Where(item =>
+            item.EntityType == "Appointment" && item.EntityId == appointmentId).ToListAsync());
+    }
+
+    [Fact]
+    public async Task MarkArrivedAsync_RejectsAppointmentOutsideClinicLocalDate()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        DateTime nowUtc = new(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
+        var service = await CreateServiceAsync(testDatabase, clockUtcNow: nowUtc);
+        int patientId = await CreatePatientAsync(testDatabase);
+        DateOnly date = DateOnly.FromDateTime(
+            new RegionalSettingsService(new SystemSettingRepository(testDatabase.Factory))
+                .ConvertUtcToLocal(nowUtc));
+        var appointment = CreateAppointment(patientId, new TimeOnly(9, 0));
+        appointment.AppointmentDate = date.AddDays(1);
+        int appointmentId = await AddAppointmentAsync(testDatabase, appointment);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.MarkAppointmentArrivedAsync(appointmentId));
+    }
+
+    [Fact]
+    public async Task AttendanceOperation_RejectsUnauthenticatedCaller()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var settings = new SystemSettingRepository(testDatabase.Factory);
+        var session = new SessionService();
+        var authorization = new AuthorizationService(
+            session, new StaffRepository(testDatabase.Factory));
+        var service = new AppointmentService(
+            new AppointmentRepository(testDatabase.Factory),
+            new PatientRepository(testDatabase.Factory),
+            new PregnancyRepository(testDatabase.Factory),
+            authorization,
+            session,
+            new RegionalSettingsService(settings),
+            new SystemSettingService(settings, authorization, session));
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => service.MarkAppointmentArrivedAsync(1));
+    }
+
+    private static async Task<int> AddAppointmentAsync(
+        TestDatabase testDatabase,
+        Appointment appointment)
+    {
+        await using var dbContext = await testDatabase.Factory.CreateDbContextAsync();
+        dbContext.Appointments.Add(appointment);
+        await dbContext.SaveChangesAsync();
+        return appointment.Id;
     }
 
 

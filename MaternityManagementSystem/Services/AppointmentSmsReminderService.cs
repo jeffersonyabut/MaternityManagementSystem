@@ -18,17 +18,25 @@ public sealed class AppointmentSmsReminderService
 
     private readonly AppointmentSmsReminderRepository _reminderRepository;
     private readonly SystemSettingRepository _systemSettingRepository;
+    private readonly RegionalSettingsService? _regionalSettingsService;
+    private readonly DateTime _applicationStartedAtUtc;
 
     public AppointmentSmsReminderService(
         AppointmentSmsReminderRepository reminderRepository,
-        SystemSettingRepository systemSettingRepository)
+        SystemSettingRepository systemSettingRepository,
+        RegionalSettingsService? regionalSettingsService = null,
+        DateTime? applicationStartedAtUtc = null)
     {
         ArgumentNullException.ThrowIfNull(reminderRepository);
         ArgumentNullException.ThrowIfNull(systemSettingRepository);
 
         _reminderRepository = reminderRepository;
         _systemSettingRepository = systemSettingRepository;
+        _regionalSettingsService = regionalSettingsService;
+        _applicationStartedAtUtc = TreatAsUtc(applicationStartedAtUtc ?? DateTime.UtcNow);
     }
+
+    public DateTime ApplicationStartedAtUtc => _applicationStartedAtUtc;
 
     public static AppointmentSmsReminderSchedule CalculateSchedule(
         DateOnly appointmentDate,
@@ -106,14 +114,34 @@ public sealed class AppointmentSmsReminderService
         return ReconcileManyAsync(nowUtc, null, cancellationToken);
     }
 
-    public async Task<List<AppointmentSmsReminder>> GetEligiblePendingDueAsync(
+    public Task<List<AppointmentSmsReminder>> GetEligiblePendingDueAsync(
         DateTime? nowUtc = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        GetEligiblePendingDueCoreAsync(
+            nowUtc,
+            cancellationToken,
+            reconciliationAlreadyCompleted: false);
+
+    internal Task<List<AppointmentSmsReminder>> GetEligiblePendingDueAfterReconciliationAsync(
+        DateTime? nowUtc = null,
+        CancellationToken cancellationToken = default) =>
+        GetEligiblePendingDueCoreAsync(
+            nowUtc,
+            cancellationToken,
+            reconciliationAlreadyCompleted: true);
+
+    private async Task<List<AppointmentSmsReminder>> GetEligiblePendingDueCoreAsync(
+        DateTime? nowUtc,
+        CancellationToken cancellationToken,
+        bool reconciliationAlreadyCompleted)
     {
         DateTime now = TreatAsUtc(nowUtc ?? DateTime.UtcNow);
 
         // Reconciliation applies catch-up policy after settings are re-enabled.
-        await ReconcileAllAsync(now, cancellationToken);
+        if (!reconciliationAlreadyCompleted)
+        {
+            await ReconcileAllAsync(now, cancellationToken);
+        }
 
         if (!await AreGlobalReminderSettingsEnabledAsync(cancellationToken))
         {
@@ -127,9 +155,15 @@ public sealed class AppointmentSmsReminderService
             .Where(reminder =>
                 HasUsablePhilippineMobileNumber(
                     reminder.Appointment.Patient.ContactNumber) &&
-                CalculateSchedule(
-                    reminder.Appointment.AppointmentDate,
-                    reminder.Appointment.StartTime).AppointmentAtUtc > now)
+                (IsMissedFollowUp(reminder.ReminderType)
+                    ? reminder.Appointment.Status == "No-show" &&
+                      reminder.Appointment.AttendanceStatus == AppointmentAttendanceStatus.NotRecorded &&
+                      reminder.Appointment.NoShowDetectedAtUtc ==
+                      reminder.NoShowDetectedAtUtcSnapshot &&
+                      reminder.ScheduledAtUtc >= _applicationStartedAtUtc
+                    : CalculateSchedule(
+                        reminder.Appointment.AppointmentDate,
+                        reminder.Appointment.StartTime).AppointmentAtUtc > now))
             .ToList();
     }
 
@@ -196,6 +230,8 @@ public sealed class AppointmentSmsReminderService
             appointment,
             appointmentAtUtc,
             nowUtc);
+
+        await ReconcileMissedFollowUpsAsync(appointment, nowUtc, cancellationToken);
 
         if (ineligibleReason is not null)
         {
@@ -286,6 +322,127 @@ public sealed class AppointmentSmsReminderService
             cancellationToken);
     }
 
+    private async Task ReconcileMissedFollowUpsAsync(
+        Appointment appointment,
+        DateTime nowUtc,
+        CancellationToken cancellationToken)
+    {
+        List<AppointmentSmsReminder> existing =
+            await _reminderRepository.GetMissedFollowUpsAsync(
+                appointment.Id, cancellationToken);
+
+        if (appointment.NoShowDetectedAtUtc is null)
+        {
+            await _reminderRepository.SkipPendingMissedFollowUpsAsync(
+                appointment.Id,
+                "appointment_not_automatic_no_show",
+                nowUtc,
+                cancellationToken);
+            return;
+        }
+
+        string? ineligibleReason = GetMissedFollowUpIneligibleReason(appointment);
+        if (ineligibleReason is not null)
+        {
+            await _reminderRepository.SkipPendingMissedFollowUpsAsync(
+                appointment.Id, ineligibleReason, nowUtc, cancellationToken);
+        }
+        else if (existing.Any(item =>
+                     item.Status == AppointmentSmsReminderStatus.Pending &&
+                     item.ConsentGeneration !=
+                     appointment.Patient.SmsReminderConsentGeneration))
+        {
+            await _reminderRepository.SkipPendingMissedFollowUpsAsync(
+                appointment.Id, "consent_generation_changed", nowUtc, cancellationToken);
+        }
+        if (existing.Any(item =>
+                item.Status == AppointmentSmsReminderStatus.Pending &&
+                (item.ScheduleRevision != appointment.ScheduleRevision ||
+                 item.AppointmentDateSnapshot != appointment.AppointmentDate ||
+                 item.AppointmentStartTimeSnapshot != appointment.StartTime)))
+        {
+            await _reminderRepository.SkipPendingMissedFollowUpsAsync(
+                appointment.Id, "appointment_rescheduled", nowUtc, cancellationToken);
+        }
+        await _reminderRepository.ExpireOverduePendingMissedFollowUpsAsync(
+            appointment.Id,
+            nowUtc,
+            _applicationStartedAtUtc,
+            cancellationToken);
+        // A sequence is created only once for the lifetime of an appointment.
+        // This prevents correction/re-eligibility from silently contacting the
+        // patient a second time.
+        DateTime detectionGeneration = TreatAsUtc(appointment.NoShowDetectedAtUtc.Value);
+        if (existing.Count > 0)
+        {
+            return;
+        }
+
+        TimeZoneInfo clinicZone = _regionalSettingsService is null
+            ? TimeZoneInfo.FindSystemTimeZoneById(ClinicTimeZoneId)
+            : TimeZoneInfo.FindSystemTimeZoneById(_regionalSettingsService.TimeZoneId);
+        DateTime detectedLocal = TimeZoneInfo.ConvertTimeFromUtc(detectionGeneration, clinicZone);
+        DateOnly detectedDate = DateOnly.FromDateTime(detectedLocal);
+        // No regional send-hour setting exists; use the reviewed safe daytime default.
+        TimeOnly sendingHour = new(10, 0);
+        var missing = new List<AppointmentSmsReminder>(3);
+        int[] offsets = [1, 3, 7];
+        AppointmentSmsReminderType[] types =
+        [
+            AppointmentSmsReminderType.MissedFollowUp1,
+            AppointmentSmsReminderType.MissedFollowUp2,
+            AppointmentSmsReminderType.MissedFollowUp3
+        ];
+        for (int index = 0; index < offsets.Length; index++)
+        {
+            DateTime localSend = DateTime.SpecifyKind(
+                detectedDate.AddDays(offsets[index]).ToDateTime(sendingHour),
+                DateTimeKind.Unspecified);
+            DateTime scheduledUtc = TimeZoneInfo.ConvertTimeToUtc(localSend, clinicZone);
+            missing.Add(new AppointmentSmsReminder
+            {
+                AppointmentId = appointment.Id,
+                ScheduleRevision = appointment.ScheduleRevision,
+                ConsentGeneration = appointment.Patient.SmsReminderConsentGeneration,
+                ReminderType = types[index],
+                NoShowDetectedAtUtcSnapshot = detectionGeneration,
+                ScheduledAtUtc = TreatAsUtc(scheduledUtc),
+                AppointmentDateSnapshot = appointment.AppointmentDate,
+                AppointmentStartTimeSnapshot = appointment.StartTime,
+                Status = AppointmentSmsReminderStatus.Pending,
+                CreatedAtUtc = TreatAsUtc(nowUtc),
+                StatusChangedAtUtc = TreatAsUtc(nowUtc),
+                FinalizedAtUtc = null,
+                SanitizedOutcomeCode = null
+            });
+        }
+
+        await _reminderRepository.CreatePendingIdempotentlyAsync(missing, cancellationToken);
+        await _reminderRepository.ExpireOverduePendingMissedFollowUpsAsync(
+            appointment.Id,
+            nowUtc,
+            _applicationStartedAtUtc,
+            cancellationToken);
+        if (ineligibleReason is not null)
+        {
+            await _reminderRepository.SkipPendingMissedFollowUpsAsync(
+                appointment.Id, ineligibleReason, nowUtc, cancellationToken);
+        }
+    }
+
+    private static string? GetMissedFollowUpIneligibleReason(Appointment appointment)
+    {
+        if (appointment.NoShowDetectedAtUtc is null || appointment.Status != "No-show")
+            return "appointment_not_automatic_no_show";
+        if (appointment.AttendanceStatus != AppointmentAttendanceStatus.NotRecorded)
+            return "attendance_recorded";
+        if (appointment.IsArchived) return "appointment_archived";
+        if (!appointment.Patient.HasSmsReminderConsent) return "consent_withdrawn";
+        if (!HasUsablePhilippineMobileNumber(appointment.Patient.ContactNumber))
+            return "contact_unavailable";
+        return null;
+    }
+
     private static string? GetIneligibleReason(
         Appointment appointment,
         DateTime appointmentAtUtc,
@@ -371,4 +528,9 @@ public sealed class AppointmentSmsReminderService
                normalized.StartsWith("+639", StringComparison.Ordinal) &&
                normalized[4..].All(char.IsAsciiDigit);
     }
+
+    private static bool IsMissedFollowUp(AppointmentSmsReminderType type) =>
+        type is AppointmentSmsReminderType.MissedFollowUp1 or
+            AppointmentSmsReminderType.MissedFollowUp2 or
+            AppointmentSmsReminderType.MissedFollowUp3;
 }

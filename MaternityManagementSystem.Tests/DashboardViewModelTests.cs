@@ -216,7 +216,7 @@ public class DashboardViewModelTests
     }
 
     [Fact]
-    public async Task ApplyTheme_UsesDistinctSemanticChartColorsAndRebuildsPaints()
+    public async Task ApplyLightAppearance_UsesDistinctSemanticChartColors()
     {
         var service = new FakeDashboardAnalyticsService
         {
@@ -245,31 +245,6 @@ public class DashboardViewModelTests
             .Distinct()
             .Count());
 
-        viewModel.ApplyTheme(EffectiveTheme.Dark);
-
-        Assert.True(viewModel.IsDarkMode);
-        Assert.Equal(
-            GetSkiaColor(AccentColorRole.PatientChart, EffectiveTheme.Dark),
-            GetSeriesColor(viewModel.RegistrationSeries.Single()));
-        Assert.Equal(
-            GetSkiaColor(AccentColorRole.PrenatalChart, EffectiveTheme.Dark),
-            GetSeriesColor(viewModel.PrenatalVisitSeries.Single()));
-        Assert.Equal(
-            GetSkiaColor(AccentColorRole.ChartLabel, EffectiveTheme.Dark),
-            Assert.IsType<SolidColorPaint>(viewModel.RegistrationXAxis[0].LabelsPaint).Color);
-        Assert.Equal(
-            GetSkiaColor(AccentColorRole.ChartGrid, EffectiveTheme.Dark),
-            Assert.IsType<SolidColorPaint>(viewModel.RegistrationYAxis[0].SeparatorsPaint).Color);
-        Assert.Equal(
-            GetSkiaColor(AccentColorRole.ChartPrimaryLabel, EffectiveTheme.Dark),
-            viewModel.ChartLegendTextPaint.Color);
-        Assert.Equal(
-            GetSkiaColor(AccentColorRole.ChartPrimaryLabel, EffectiveTheme.Dark),
-            viewModel.ChartTooltipTextPaint.Color);
-        Assert.Equal(
-            GetSkiaColor(AccentColorRole.ChartSurface, EffectiveTheme.Dark),
-            viewModel.ChartTooltipBackgroundPaint.Color);
-
         Assert.Equal(5, viewModel.AppointmentStatusSeries
             .Select(series => GetSeriesColor(series))
             .Distinct()
@@ -281,9 +256,8 @@ public class DashboardViewModelTests
                 .Select(series => series.Name)
                 .ToArray());
 
-        viewModel.ApplyTheme(EffectiveTheme.Light);
+        viewModel.ApplyLightAppearance();
 
-        Assert.False(viewModel.IsDarkMode);
         Assert.Equal(
             GetSkiaColor(AccentColorRole.PatientChart, EffectiveTheme.Light),
             GetSeriesColor(viewModel.RegistrationSeries.Single()));
@@ -297,6 +271,71 @@ public class DashboardViewModelTests
         Assert.Equal(8, viewModel.ActivePregnancies);
         Assert.Equal(4, viewModel.TodaysAppointments);
         Assert.Equal(32, viewModel.TotalPrenatalVisits);
+    }
+
+    [Fact]
+    public async Task ApplyAppearance_UpdatesChartPaintsAndAxesWithoutChangingChartData()
+    {
+        var service = new FakeDashboardAnalyticsService
+        {
+            Handler = _ => Task.FromResult(CreateSampleData())
+        };
+        var viewModel = new DashboardViewModel(service);
+        await viewModel.LoadDashboardAsync();
+
+        int[] registrationValues = ((LineSeries<int>)viewModel.RegistrationSeries.Single())
+            .Values!.ToArray();
+        int[] prenatalValues = ((ColumnSeries<int>)viewModel.PrenatalVisitSeries.Single())
+            .Values!.ToArray();
+        int[] appointmentValues = viewModel.AppointmentStatusSeries
+            .Cast<PieSeries<int>>()
+            .SelectMany(series => series.Values!)
+            .ToArray();
+        SKColor[] appointmentColors = viewModel.AppointmentStatusSeries
+            .Select(GetSeriesColor)
+            .ToArray();
+        ISeries[] seriesInstances = viewModel.RegistrationSeries
+            .Concat(viewModel.PrenatalVisitSeries)
+            .Concat(viewModel.AppointmentStatusSeries)
+            .ToArray();
+        Axis[] axisInstances = viewModel.RegistrationXAxis
+            .Concat(viewModel.RegistrationYAxis)
+            .Concat(viewModel.PrenatalXAxis)
+            .Concat(viewModel.PrenatalYAxis)
+            .ToArray();
+
+        viewModel.ApplyAppearance(EffectiveTheme.Dark);
+
+        Assert.Equal(GetSkiaColor(AccentColorRole.ChartSurface, EffectiveTheme.Dark),
+            viewModel.ChartTooltipBackgroundPaint.Color);
+        Assert.Equal(GetSkiaColor(AccentColorRole.ChartSurface, EffectiveTheme.Dark),
+            viewModel.ChartLegendBackgroundPaint.Color);
+        Assert.Equal(GetSkiaColor(AccentColorRole.ChartPrimaryLabel, EffectiveTheme.Dark),
+            viewModel.ChartLegendTextPaint.Color);
+        Assert.Equal(GetSkiaColor(AccentColorRole.ChartGrid, EffectiveTheme.Dark),
+            Assert.IsType<SolidColorPaint>(viewModel.RegistrationYAxis[0].SeparatorsPaint).Color);
+        Assert.Equal(registrationValues,
+            ((LineSeries<int>)viewModel.RegistrationSeries.Single()).Values);
+        Assert.Equal(prenatalValues,
+            ((ColumnSeries<int>)viewModel.PrenatalVisitSeries.Single()).Values);
+        Assert.Equal(appointmentValues,
+            viewModel.AppointmentStatusSeries.Cast<PieSeries<int>>()
+                .SelectMany(series => series.Values!));
+        Assert.Equal(appointmentColors,
+            viewModel.AppointmentStatusSeries.Select(GetSeriesColor));
+        Assert.Equal(seriesInstances, viewModel.RegistrationSeries
+            .Concat(viewModel.PrenatalVisitSeries)
+            .Concat(viewModel.AppointmentStatusSeries));
+        Assert.Equal(axisInstances, viewModel.RegistrationXAxis
+            .Concat(viewModel.RegistrationYAxis)
+            .Concat(viewModel.PrenatalXAxis)
+            .Concat(viewModel.PrenatalYAxis));
+
+        viewModel.ApplyAppearance(EffectiveTheme.Light);
+        Assert.Equal(GetSkiaColor(AccentColorRole.ChartSurface, EffectiveTheme.Light),
+            viewModel.ChartTooltipBackgroundPaint.Color);
+        Assert.Equal(GetSkiaColor(AccentColorRole.ChartPrimaryLabel, EffectiveTheme.Light),
+            viewModel.ChartLegendTextPaint.Color);
     }
 
     private static SKColor GetSeriesColor(ISeries series)

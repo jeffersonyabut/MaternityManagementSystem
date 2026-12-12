@@ -24,15 +24,8 @@ namespace MaternityManagementSystem.Views;
 
 public partial class DashboardWindow : Window
 {
-    public static readonly DependencyProperty IsDarkModeProperty =
-        DependencyProperty.Register(
-            nameof(IsDarkMode),
-            typeof(bool),
-            typeof(DashboardWindow),
-            new PropertyMetadata(false));
-
     private readonly SessionService _sessionService;
-    private readonly ThemeService _themeService;
+    private ThemeService? _themeService;
 
     private readonly NavigationService _navigationService =
         new NavigationService();
@@ -41,12 +34,6 @@ public partial class DashboardWindow : Window
     private string _clinicLogoPath = string.Empty;
     private long _clinicLogoLoadVersion;
 
-    public bool IsDarkMode
-    {
-        get => (bool)GetValue(IsDarkModeProperty);
-        private set => SetValue(IsDarkModeProperty, value);
-    }
-
     public DashboardWindow(SessionService sessionService)
     {
         ArgumentNullException.ThrowIfNull(sessionService);
@@ -54,12 +41,12 @@ public partial class DashboardWindow : Window
         InitializeComponent();
 
         _sessionService = sessionService;
-        _themeService = ((App)Application.Current).ThemeService;
-        _themeService.ThemeChanged += ThemeService_ThemeChanged;
-        IsDarkMode = _themeService.EffectiveTheme == EffectiveTheme.Dark;
-
-        UpdateThemePreferenceMenuItems(_themeService.Preference);
-
+        if (Application.Current is App app && app.ThemeService is not null)
+        {
+            _themeService = app.ThemeService;
+            _themeService.ThemeChanged += ThemeService_ThemeChanged;
+        }
+        SynchronizeThemeMenu();
         _sessionService.SessionExpired += SessionService_SessionExpired;
         Closed += DashboardWindow_Closed;
 
@@ -181,6 +168,37 @@ public partial class DashboardWindow : Window
         LogoutButton_Click(sender, e);
     }
 
+    private void ThemePreferenceMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (_themeService is null || sender is not MenuItem { Tag: ThemePreference preference })
+        {
+            return;
+        }
+
+        if (!_themeService.SetPreference(preference))
+        {
+            new DialogService().ShowWarning(
+                "Theme Preference Not Saved",
+                "The theme changed for this session, but your preference could not be saved. It may need to be selected again next time you sign in.");
+        }
+
+        AccountContextMenu.IsOpen = false;
+        SynchronizeThemeMenu();
+    }
+
+    private void ThemeService_ThemeChanged(object? sender, ThemeChangedEventArgs e)
+        => SynchronizeThemeMenu();
+
+    private void SynchronizeThemeMenu()
+    {
+        if (_themeService is not null)
+        {
+            SystemThemeMenuItem.IsChecked = _themeService.Preference == ThemePreference.System;
+            LightThemeMenuItem.IsChecked = _themeService.Preference == ThemePreference.Light;
+            DarkThemeMenuItem.IsChecked = _themeService.Preference == ThemePreference.Dark;
+        }
+    }
+
 
 
     private void DashboardWindow_MissingSession(
@@ -242,15 +260,10 @@ public partial class DashboardWindow : Window
         EventArgs e)
     {
         _sessionService.SessionExpired -= SessionService_SessionExpired;
-        _themeService.ThemeChanged -= ThemeService_ThemeChanged;
-    }
-
-    private void ThemeService_ThemeChanged(
-        object? sender,
-        ThemeChangedEventArgs e)
-    {
-        IsDarkMode = e.EffectiveTheme == EffectiveTheme.Dark;
-        UpdateThemePreferenceMenuItems(e.Preference);
+        if (_themeService is not null)
+        {
+            _themeService.ThemeChanged -= ThemeService_ThemeChanged;
+        }
     }
 
     private async void DashboardWindow_Loaded(
@@ -942,32 +955,6 @@ public partial class DashboardWindow : Window
         RoutedEventArgs e)
     {
         ShowSmsReminderMonitoring();
-    }
-
-    private void ThemePreferenceMenuItem_Click(
-        object sender,
-        RoutedEventArgs e)
-    {
-        if (sender is not MenuItem { Tag: ThemePreference preference })
-        {
-            return;
-        }
-
-        if (!_themeService.SetPreference(preference))
-        {
-            new DialogService().ShowWarning(
-                "Theme Preference Not Saved",
-                "The theme changed for this session, but your preference could not be saved. It may need to be selected again next time you sign in.");
-        }
-
-        AccountContextMenu.IsOpen = false;
-    }
-
-    private void UpdateThemePreferenceMenuItems(ThemePreference preference)
-    {
-        SystemThemeMenuItem.IsChecked = preference == ThemePreference.System;
-        LightThemeMenuItem.IsChecked = preference == ThemePreference.Light;
-        DarkThemeMenuItem.IsChecked = preference == ThemePreference.Dark;
     }
 
     private void SystemSettingsButton_Click(

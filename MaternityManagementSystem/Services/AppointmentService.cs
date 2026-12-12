@@ -21,6 +21,7 @@ public class AppointmentService
     private readonly AuthorizationService _authorizationService;
     private readonly SessionService _sessionService;
     private readonly AppointmentSmsReminderService? _reminderService;
+    private readonly IClock _clock;
 
     public AppointmentService(
         AppointmentRepository appointmentRepository,
@@ -30,7 +31,8 @@ public class AppointmentService
         SessionService sessionService,
         RegionalSettingsService regionalSettingsService,
         SystemSettingService systemSettingService,
-        AppointmentSmsReminderService? reminderService = null)
+        AppointmentSmsReminderService? reminderService = null,
+        IClock? clock = null)
     {
         ArgumentNullException.ThrowIfNull(appointmentRepository);
         ArgumentNullException.ThrowIfNull(patientRepository);
@@ -48,6 +50,7 @@ public class AppointmentService
         _regionalSettingsService = regionalSettingsService;
         _systemSettingService = systemSettingService;
         _reminderService = reminderService;
+        _clock = clock ?? new SystemClock();
     }
 
     // CREATE
@@ -374,6 +377,19 @@ public class AppointmentService
                 "Archived appointments cannot be edited.");
         }
 
+        if (string.Equals(
+                existingAppointment.Status,
+                "No-show",
+                StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(
+                updatedAppointment.Status,
+                "No-show",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "Use the audited No-show correction action and provide a reason.");
+        }
+
         if (existingAppointment.PatientId != updatedAppointment.PatientId)
         {
             throw new InvalidOperationException(
@@ -591,6 +607,18 @@ public class AppointmentService
                 "Archived appointments cannot be updated.");
         }
 
+        if (string.Equals(
+                appointment.Status,
+                "No-show",
+                StringComparison.OrdinalIgnoreCase) &&
+            !normalizedStatus.Equals(
+                "No-show",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "Use the audited No-show correction action and provide a reason.");
+        }
+
         if (normalizedStatus.Equals(
                 "Cancelled",
                 StringComparison.OrdinalIgnoreCase))
@@ -642,7 +670,91 @@ public class AppointmentService
         await TryReconcileReminderAsync(appointment.Id, cancellationToken);
     }
 
+    public async Task CorrectNoShowToCompletedAsync(
+        int appointmentId,
+        string? correctionReason,
+        CancellationToken cancellationToken = default)
+    {
+        await _authorizationService.EnsureAuthenticatedAsync();
+        if (appointmentId <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(appointmentId));
+        }
+        if (string.IsNullOrWhiteSpace(correctionReason))
+        {
+            throw new ArgumentException("A correction reason is required.", nameof(correctionReason));
+        }
+
+        string normalizedReason = correctionReason.Trim();
+        if (normalizedReason.Length > 1000)
+        {
+            throw new ArgumentException("Correction reason cannot exceed 1000 characters.");
+        }
+
+        UserSession currentUser = _sessionService.CurrentUser!;
+        DateTime nowUtc = _clock.UtcNow.Kind switch
+        {
+            DateTimeKind.Utc => _clock.UtcNow,
+            DateTimeKind.Local => _clock.UtcNow.ToUniversalTime(),
+            DateTimeKind.Unspecified => DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc),
+            _ => throw new ArgumentOutOfRangeException(nameof(_clock))
+        };
+        await _appointmentRepository.CorrectNoShowToCompletedAsync(
+            appointmentId,
+            currentUser.StaffId,
+            currentUser.Username,
+            normalizedReason,
+            nowUtc,
+            cancellationToken);
+
+        await TryReconcileReminderAsync(appointmentId, cancellationToken);
+    }
+
     // ARCHIVE
+
+    public async Task MarkAppointmentArrivedAsync(
+        int appointmentId,
+        CancellationToken cancellationToken = default)
+    {
+        await _authorizationService.EnsureAuthenticatedAsync();
+        if (appointmentId <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(appointmentId));
+        }
+
+        DateTime nowUtc = _clock.UtcNow.Kind == DateTimeKind.Utc
+            ? _clock.UtcNow
+            : _clock.UtcNow.ToUniversalTime();
+        DateOnly clinicToday = DateOnly.FromDateTime(
+            _regionalSettingsService.ConvertUtcToLocal(nowUtc));
+        Appointment? appointment = await _appointmentRepository.GetByIdAsync(
+            appointmentId, cancellationToken);
+        if (appointment is null)
+        {
+            throw new InvalidOperationException("The appointment could not be found.");
+        }
+        if (appointment.AppointmentDate != clinicToday)
+        {
+            throw new InvalidOperationException(
+                "Arrival can only be recorded on the appointment date in the clinic's local time zone.");
+        }
+
+        var currentUser = _sessionService.CurrentUser!;
+        await _appointmentRepository.MarkArrivedAsync(
+            appointmentId,
+            clinicToday,
+            currentUser.StaffId,
+            nowUtc,
+            new AuditLog
+            {
+                StaffId = currentUser.StaffId,
+                Username = currentUser.Username,
+                Action = "Patient Arrived",
+                EntityType = "Appointment",
+                Details = "Patient arrival recorded."
+            },
+            cancellationToken);
+    }
 
     public async Task ArchiveAppointmentAsync(
         int appointmentId,

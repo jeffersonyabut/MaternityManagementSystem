@@ -33,6 +33,18 @@ namespace MaternityManagementSystem.Migrations
                     b.Property<DateTime?>("ArchivedAtUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AttendanceStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("NotRecorded");
+
+                    b.Property<DateTime?>("ArrivedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ArrivedByStaffId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("CancellationReason")
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT");
@@ -48,8 +60,17 @@ namespace MaternityManagementSystem.Migrations
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(false);
 
+                    b.Property<bool>("IsNoShowDetectionEligible")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("Notes")
                         .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("NoShowDetectedAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("PatientId")
@@ -115,6 +136,9 @@ namespace MaternityManagementSystem.Migrations
                     b.Property<int>("ConsentGeneration")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("NoShowDetectedAtUtcSnapshot")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("TEXT");
 
@@ -159,8 +183,13 @@ namespace MaternityManagementSystem.Migrations
 
                     b.HasIndex("Status", "ScheduledAtUtc");
 
+                    b.HasIndex("AppointmentId", "NoShowDetectedAtUtcSnapshot", "ReminderType")
+                        .IsUnique()
+                        .HasFilter("\"ReminderType\" IN ('MissedFollowUp1', 'MissedFollowUp2', 'MissedFollowUp3')");
+
                     b.HasIndex("AppointmentId", "ScheduleRevision", "ConsentGeneration", "ReminderType")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"ReminderType\" IN ('Advance3Day', 'Final24Hour')");
 
                     b.ToTable("AppointmentSmsReminders");
                 });

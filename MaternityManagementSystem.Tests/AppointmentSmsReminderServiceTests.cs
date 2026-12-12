@@ -449,7 +449,15 @@ public class AppointmentSmsReminderServiceTests
     [Fact]
     public async Task ConsentChangeHook_SkipsWithdrawnGenerationAndSchedulesReconsent()
     {
-        await using var fixture = await CreateFixtureAsync();
+        // PatientService timestamps consent changes with DateTime.UtcNow. Keep
+        // the appointment ahead of that real hook time so the test checks
+        // consent-generation behavior, not whether a reminder date has passed.
+        TimeZoneInfo clinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById(
+            AppointmentSmsReminderService.ClinicTimeZoneId);
+        DateOnly appointmentDate = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, clinicTimeZone)).AddDays(30);
+        await using var fixture = await CreateFixtureAsync(
+            appointmentDate: appointmentDate);
         await fixture.Service.ReconcileAppointmentAsync(
             fixture.AppointmentId,
             BeforeAdvanceDueUtc);
@@ -498,7 +506,8 @@ public class AppointmentSmsReminderServiceTests
         bool consent = true,
         string contactNumber = "09123456789",
         bool smsEnabled = true,
-        bool appointmentRemindersEnabled = true)
+        bool appointmentRemindersEnabled = true,
+        DateOnly? appointmentDate = null)
     {
         var database = await TestDatabase.CreateAsync();
         try
@@ -527,7 +536,7 @@ public class AppointmentSmsReminderServiceTests
             var appointment = new Appointment
             {
                 Patient = patient,
-                AppointmentDate = new DateOnly(2026, 12, 10),
+                AppointmentDate = appointmentDate ?? new DateOnly(2026, 12, 10),
                 StartTime = new TimeOnly(9, 0),
                 Purpose = "Prenatal consultation",
                 Status = status,

@@ -54,6 +54,7 @@ public class AppointmentRepository
         // Revisions are assigned by the repository so direct repository callers
         // cannot create an appointment with an arbitrary initial revision.
         appointment.ScheduleRevision = 1;
+        appointment.IsNoShowDetectionEligible = true;
 
         await using var dbContext =
             await CreateDbContextAsync(cancellationToken);
@@ -269,6 +270,246 @@ public class AppointmentRepository
             .ThenBy(appointment => appointment.StartTime)
             .ThenBy(appointment => appointment.Patient.LastName)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task MarkArrivedAsync(
+        int appointmentId,
+        DateOnly clinicDate,
+        int staffId,
+        DateTime occurredAtUtc,
+        AuditLog auditLog,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(auditLog);
+        await using var dbContext = await CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var appointment = await dbContext.Appointments.AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == appointmentId, cancellationToken)
+            ?? throw new InvalidOperationException("The appointment could not be found.");
+        if (appointment.AppointmentDate != clinicDate ||
+            appointment.IsArchived || appointment.Status is not ("Scheduled" or "Confirmed"))
+        {
+            throw new InvalidOperationException("Only active scheduled appointments dated today in the clinic's local time zone can be marked as arrived.");
+        }
+        if (appointment.AttendanceStatus != AppointmentAttendanceStatus.NotRecorded)
+        {
+            throw new InvalidOperationException("Arrival has already been recorded for this appointment.");
+        }
+
+        int changed = await dbContext.Appointments
+            .Where(item => item.Id == appointmentId &&
+                !item.IsArchived &&
+                item.AppointmentDate == clinicDate &&
+                (item.Status == "Scheduled" || item.Status == "Confirmed") &&
+                item.AttendanceStatus == AppointmentAttendanceStatus.NotRecorded)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(item => item.AttendanceStatus, AppointmentAttendanceStatus.Arrived)
+                .SetProperty(item => item.ArrivedAtUtc, occurredAtUtc)
+                .SetProperty(item => item.ArrivedByStaffId, staffId)
+                .SetProperty(item => item.UpdatedAtUtc, occurredAtUtc), cancellationToken);
+        if (changed != 1)
+        {
+            throw new InvalidOperationException("Arrival has already been recorded or the appointment is no longer eligible.");
+        }
+
+        SaveWorkflowAudit(dbContext, appointmentId, staffId, auditLog,
+            new Dictionary<string, object?>
+            {
+                [nameof(Appointment.AttendanceStatus)] = appointment.AttendanceStatus.ToString(),
+                [nameof(Appointment.ArrivedAtUtc)] = appointment.ArrivedAtUtc,
+                [nameof(Appointment.ArrivedByStaffId)] = appointment.ArrivedByStaffId
+            },
+            new Dictionary<string, object?>
+            {
+                [nameof(Appointment.AttendanceStatus)] = AppointmentAttendanceStatus.Arrived.ToString(),
+                [nameof(Appointment.ArrivedAtUtc)] = occurredAtUtc,
+                [nameof(Appointment.ArrivedByStaffId)] = staffId
+            }, occurredAtUtc);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<int> MarkPastEligibleAppointmentsNoShowAsync(
+        DateOnly clinicToday,
+        DateTime detectedAtUtc,
+        CancellationToken cancellationToken = default)
+    {
+        DateTime occurredAtUtc = detectedAtUtc.Kind == DateTimeKind.Utc
+            ? detectedAtUtc
+            : detectedAtUtc.ToUniversalTime();
+        await using var dbContext = await CreateDbContextAsync(cancellationToken);
+        List<int> candidateIds = await dbContext.Appointments
+            .AsNoTracking()
+            .Where(item => item.AppointmentDate < clinicToday &&
+                item.IsNoShowDetectionEligible &&
+                item.AttendanceStatus == AppointmentAttendanceStatus.NotRecorded &&
+                (item.Status == "Scheduled" || item.Status == "Confirmed") &&
+                !item.IsArchived)
+            .Select(item => item.Id)
+            .ToListAsync(cancellationToken);
+
+        int updatedCount = 0;
+        foreach (int appointmentId in candidateIds)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await using var transaction = await dbContext.Database
+                .BeginTransactionAsync(cancellationToken);
+
+            Appointment? appointment = await dbContext.Appointments
+                .AsNoTracking()
+                .FirstOrDefaultAsync(item => item.Id == appointmentId, cancellationToken);
+            if (appointment is null ||
+                appointment.AppointmentDate >= clinicToday ||
+                !appointment.IsNoShowDetectionEligible ||
+                appointment.AttendanceStatus != AppointmentAttendanceStatus.NotRecorded ||
+                appointment.IsArchived ||
+                appointment.Status is not ("Scheduled" or "Confirmed"))
+            {
+                await transaction.CommitAsync(cancellationToken);
+                continue;
+            }
+
+            int changed = await dbContext.Appointments
+                .Where(item => item.Id == appointmentId &&
+                    item.AppointmentDate < clinicToday &&
+                    item.IsNoShowDetectionEligible &&
+                    item.AttendanceStatus == AppointmentAttendanceStatus.NotRecorded &&
+                    (item.Status == "Scheduled" || item.Status == "Confirmed") &&
+                    !item.IsArchived)
+                .ExecuteUpdateAsync(update => update
+                    .SetProperty(item => item.Status, "No-show")
+                    .SetProperty(item => item.NoShowDetectedAtUtc, occurredAtUtc)
+                    .SetProperty(item => item.UpdatedAtUtc, occurredAtUtc), cancellationToken);
+            if (changed == 1)
+            {
+                var auditLog = new AuditLog
+                {
+                    StaffId = null,
+                    Username = "Goldi System",
+                    Action = "Automatic No-show Detection",
+                    EntityType = "Appointment",
+                    EntityId = appointmentId,
+                    Details = "Appointment automatically marked No-show because its clinic-local appointment date had passed without recorded arrival.",
+                    Reason = "No arrival was recorded by the following clinic-local calendar date.",
+                    OccurredAtUtc = occurredAtUtc
+                };
+
+                SaveWorkflowAudit(
+                    dbContext,
+                    appointmentId,
+                    staffId: null,
+                    auditLog,
+                    new Dictionary<string, object?>
+                    {
+                        [nameof(Appointment.Status)] = appointment.Status
+                    },
+                    new Dictionary<string, object?>
+                    {
+                        [nameof(Appointment.Status)] = "No-show",
+                        [nameof(Appointment.NoShowDetectedAtUtc)] = occurredAtUtc
+                    },
+                    occurredAtUtc);
+                await dbContext.SaveChangesAsync(cancellationToken);
+                updatedCount++;
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return updatedCount;
+    }
+
+    public async Task CorrectNoShowToCompletedAsync(
+        int appointmentId,
+        int staffId,
+        string username,
+        string reason,
+        DateTime correctedAtUtc,
+        CancellationToken cancellationToken = default)
+    {
+        DateTime occurredAtUtc = correctedAtUtc.Kind == DateTimeKind.Utc
+            ? correctedAtUtc
+            : correctedAtUtc.ToUniversalTime();
+        await using var dbContext = await CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database
+            .BeginTransactionAsync(cancellationToken);
+
+        Appointment? appointment = await dbContext.Appointments.AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == appointmentId, cancellationToken)
+            ?? throw new InvalidOperationException("The appointment could not be found.");
+        if (appointment.IsArchived || appointment.Status != "No-show")
+        {
+            throw new InvalidOperationException(
+                "Only an active No-show appointment can be corrected through this action.");
+        }
+
+        int changed = await dbContext.Appointments
+            .Where(item => item.Id == appointmentId &&
+                item.Status == "No-show" && !item.IsArchived)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(item => item.Status, "Completed")
+                .SetProperty(item => item.UpdatedAtUtc, occurredAtUtc), cancellationToken);
+        if (changed != 1)
+        {
+            throw new InvalidOperationException(
+                "The appointment status changed. Refresh the appointment and try again.");
+        }
+
+        var auditLog = new AuditLog
+        {
+            StaffId = staffId,
+            Username = username,
+            Action = "No-show Corrected",
+            EntityType = "Appointment",
+            EntityId = appointmentId,
+            Details = "No-show status corrected to Completed by staff.",
+            Reason = reason,
+            OccurredAtUtc = occurredAtUtc
+        };
+        SaveWorkflowAudit(
+            dbContext,
+            appointmentId,
+            staffId,
+            auditLog,
+            new Dictionary<string, object?>
+            {
+                [nameof(Appointment.Status)] = appointment.Status,
+                [nameof(Appointment.NoShowDetectedAtUtc)] = appointment.NoShowDetectedAtUtc
+            },
+            new Dictionary<string, object?>
+            {
+                [nameof(Appointment.Status)] = "Completed",
+                ["CorrectionReason"] = reason,
+                ["CorrectedAtUtc"] = occurredAtUtc
+            },
+            occurredAtUtc);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    private static void SaveWorkflowAudit(
+        ClinicDbContext dbContext,
+        int appointmentId,
+        int? staffId,
+        AuditLog auditLog,
+        Dictionary<string, object?> previousValues,
+        Dictionary<string, object?> newValues,
+        DateTime occurredAtUtc)
+    {
+        auditLog.EntityId = appointmentId;
+        auditLog.OccurredAtUtc = occurredAtUtc;
+        dbContext.AuditLogs.Add(auditLog);
+        dbContext.RecordVersions.Add(new RecordVersion
+        {
+            EntityType = "Appointment",
+            EntityId = appointmentId,
+            PreviousValuesJson = JsonSerializer.Serialize(previousValues),
+            NewValuesJson = JsonSerializer.Serialize(newValues),
+            StaffId = staffId,
+            Username = auditLog.Username,
+            ChangedAtUtc = occurredAtUtc
+        });
     }
 
     // UPDATE

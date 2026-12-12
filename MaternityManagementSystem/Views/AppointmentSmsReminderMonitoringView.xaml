@@ -87,7 +87,7 @@
                         CornerRadius="8"
                         Padding="12"
                         Margin="0,0,0,16">
-                    <TextBlock Text="ProviderAccepted means the SMS provider accepted the request. It does not confirm that the recipient received the message."
+                                <TextBlock Text="Provider accepted means the provider accepted the request, not that the recipient received it. Unknown outcomes require manual review and are never automatically resent."
                                Foreground="{DynamicResource PrimaryAccent}"
                                FontSize="12"
                                TextWrapping="Wrap"/>
@@ -187,6 +187,9 @@
                                 <ComboBoxItem Content="All types" Tag="{x:Null}"/>
                                 <ComboBoxItem Content="Advance 3-day" Tag="{x:Static models:AppointmentSmsReminderType.Advance3Day}"/>
                                 <ComboBoxItem Content="Final 24-hour" Tag="{x:Static models:AppointmentSmsReminderType.Final24Hour}"/>
+                                <ComboBoxItem Content="Missed follow-up 1" Tag="{x:Static models:AppointmentSmsReminderType.MissedFollowUp1}"/>
+                                <ComboBoxItem Content="Missed follow-up 2" Tag="{x:Static models:AppointmentSmsReminderType.MissedFollowUp2}"/>
+                                <ComboBoxItem Content="Missed follow-up 3" Tag="{x:Static models:AppointmentSmsReminderType.MissedFollowUp3}"/>
                             </ComboBox>
                         </StackPanel>
 
@@ -308,10 +311,10 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="REMINDER"
-                                            Binding="{Binding ReminderType}"
+                                            Binding="{Binding ReminderTypeDisplay}"
                                             Width="120" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                         <DataGridTextColumn Header="STATUS"
-                                            Binding="{Binding Status}"
+                                            Binding="{Binding StatusDisplay}"
                                             Width="135" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
                         <DataGridTextColumn Header="SCHEDULED (LOCAL)"
                                             Binding="{Binding ScheduledAtUtc, Converter={StaticResource RegionalDateTimeConverter}}"

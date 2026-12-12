@@ -208,6 +208,12 @@ public sealed class AppointmentSmsReminderRepository
                 (appointment.Status == "Scheduled" ||
                  appointment.Status == "Confirmed"));
 
+        var missedDetectionIds = context.Appointments
+            .Where(appointment =>
+                !appointment.IsArchived &&
+                appointment.Status == "No-show" &&
+                appointment.NoShowDetectedAtUtc != null);
+
         var pendingAppointmentIds = context.AppointmentSmsReminders
             .Where(reminder => reminder.Status == AppointmentSmsReminderStatus.Pending)
             .Select(reminder => reminder.AppointmentId);
@@ -219,14 +225,104 @@ public sealed class AppointmentSmsReminderRepository
             pendingAppointmentIds = pendingAppointmentIds.Where(
                 id => context.Appointments.Any(appointment =>
                     appointment.Id == id && appointment.PatientId == patientId.Value));
+            missedDetectionIds = missedDetectionIds.Where(
+                appointment => appointment.PatientId == patientId.Value);
         }
 
         return await activeAppointmentIds
             .Select(appointment => appointment.Id)
+            .Concat(missedDetectionIds.Select(appointment => appointment.Id))
             .Concat(pendingAppointmentIds)
             .Distinct()
             .OrderBy(id => id)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<List<AppointmentSmsReminder>> GetMissedFollowUpsAsync(
+        int appointmentId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var context = await CreateDbContextAsync(cancellationToken);
+        return await context.AppointmentSmsReminders.AsNoTracking()
+            .Where(reminder => reminder.AppointmentId == appointmentId &&
+                (reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp1 ||
+                 reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp2 ||
+                 reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp3))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<int> SkipPendingMissedFollowUpsAsync(
+        int appointmentId,
+        string reasonCode,
+        DateTime changedAtUtc,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateReasonCode(reasonCode);
+        changedAtUtc = TreatAsUtc(changedAtUtc);
+        await using var context = await CreateDbContextAsync(cancellationToken);
+        return await context.AppointmentSmsReminders
+            .Where(reminder => reminder.AppointmentId == appointmentId &&
+                reminder.Status == AppointmentSmsReminderStatus.Pending &&
+                (reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp1 ||
+                 reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp2 ||
+                 reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp3))
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(reminder => reminder.Status, AppointmentSmsReminderStatus.Skipped)
+                .SetProperty(reminder => reminder.StatusChangedAtUtc, changedAtUtc)
+                .SetProperty(reminder => reminder.FinalizedAtUtc, changedAtUtc)
+                .SetProperty(reminder => reminder.SanitizedOutcomeCode, reasonCode),
+                cancellationToken);
+    }
+
+    public async Task<int> ExpireOverduePendingMissedFollowUpsAsync(
+        int appointmentId,
+        DateTime nowUtc,
+        DateTime applicationStartedAtUtc,
+        CancellationToken cancellationToken = default)
+    {
+        nowUtc = TreatAsUtc(nowUtc);
+        applicationStartedAtUtc = TreatAsUtc(applicationStartedAtUtc);
+        await using var context = await CreateDbContextAsync(cancellationToken);
+        return await context.AppointmentSmsReminders
+            .Where(reminder =>
+                reminder.AppointmentId == appointmentId &&
+                reminder.Status == AppointmentSmsReminderStatus.Pending &&
+                reminder.ScheduledAtUtc <= nowUtc &&
+                reminder.ScheduledAtUtc < applicationStartedAtUtc &&
+                (reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp1 ||
+                 reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp2 ||
+                 reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp3))
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(reminder => reminder.Status, AppointmentSmsReminderStatus.Skipped)
+                .SetProperty(reminder => reminder.StatusChangedAtUtc, nowUtc)
+                .SetProperty(reminder => reminder.FinalizedAtUtc, nowUtc)
+                .SetProperty(reminder => reminder.SanitizedOutcomeCode, "followup_expired"),
+                cancellationToken);
+    }
+
+    /// <summary>
+    /// A process restart cannot know whether a provider request started for a
+    /// durable Sending row. Conservatively retain it for manual review.
+    /// Called once before the worker starts, never during an active dispatch.
+    /// </summary>
+    public async Task<int> RecoverInterruptedSendingAsUnknownAsync(
+        DateTime? changedAtUtc = null,
+        CancellationToken cancellationToken = default)
+    {
+        DateTime changedAt = TreatAsUtc(changedAtUtc ?? DateTime.UtcNow);
+        await using var context = await CreateDbContextAsync(cancellationToken);
+        return await context.AppointmentSmsReminders
+            .Where(reminder =>
+                reminder.Status == AppointmentSmsReminderStatus.Sending &&
+                (reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp1 ||
+                 reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp2 ||
+                 reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp3))
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(reminder => reminder.Status, AppointmentSmsReminderStatus.Unknown)
+                .SetProperty(reminder => reminder.StatusChangedAtUtc, changedAt)
+                .SetProperty(reminder => reminder.FinalizedAtUtc, changedAt)
+                .SetProperty(reminder => reminder.SanitizedOutcomeCode, "process_interrupted_outcome_unknown"),
+                cancellationToken);
     }
 
     public async Task<List<AppointmentSmsReminder>> GetByAppointmentAndRevisionAsync(
@@ -267,8 +363,15 @@ public sealed class AppointmentSmsReminderRepository
                     reminder.Appointment.Patient.SmsReminderConsentGeneration &&
                 reminder.Appointment.Patient.HasSmsReminderConsent &&
                 !reminder.Appointment.IsArchived &&
-                (reminder.Appointment.Status == "Scheduled" ||
-                 reminder.Appointment.Status == "Confirmed"))
+                ((reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp1 ||
+                  reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp2 ||
+                  reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp3)
+                    ? (reminder.Appointment.Status == "No-show" &&
+                       reminder.Appointment.AttendanceStatus == AppointmentAttendanceStatus.NotRecorded &&
+                       reminder.Appointment.NoShowDetectedAtUtc != null &&
+                       reminder.NoShowDetectedAtUtcSnapshot == reminder.Appointment.NoShowDetectedAtUtc)
+                    : (reminder.Appointment.Status == "Scheduled" ||
+                       reminder.Appointment.Status == "Confirmed")))
             .OrderBy(reminder => reminder.ScheduledAtUtc)
             .ThenBy(reminder => reminder.Id)
             .ToListAsync(cancellationToken);
@@ -288,7 +391,8 @@ public sealed class AppointmentSmsReminderRepository
         DateTime nowUtc,
         DateOnly clinicToday,
         TimeOnly clinicTime,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        DateTime? applicationStartedAtUtc = null)
     {
         if (reminderId <= 0)
         {
@@ -296,6 +400,7 @@ public sealed class AppointmentSmsReminderRepository
         }
 
         nowUtc = TreatAsUtc(nowUtc);
+        DateTime processStartedAtUtc = TreatAsUtc(applicationStartedAtUtc ?? DateTime.MinValue);
         await using var context = await CreateDbContextAsync(cancellationToken);
 
         int claimed = await context.AppointmentSmsReminders
@@ -308,11 +413,19 @@ public sealed class AppointmentSmsReminderRepository
                     reminder.Appointment.Patient.SmsReminderConsentGeneration &&
                 reminder.Appointment.Patient.HasSmsReminderConsent &&
                 !reminder.Appointment.IsArchived &&
-                (reminder.Appointment.Status == "Scheduled" ||
-                 reminder.Appointment.Status == "Confirmed") &&
-                (reminder.Appointment.AppointmentDate > clinicToday ||
-                 (reminder.Appointment.AppointmentDate == clinicToday &&
-                  reminder.Appointment.StartTime > clinicTime)))
+                ((reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp1 ||
+                  reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp2 ||
+                  reminder.ReminderType == AppointmentSmsReminderType.MissedFollowUp3)
+                    ? (reminder.Appointment.Status == "No-show" &&
+                       reminder.Appointment.AttendanceStatus == AppointmentAttendanceStatus.NotRecorded &&
+                       reminder.Appointment.NoShowDetectedAtUtc != null &&
+                       reminder.NoShowDetectedAtUtcSnapshot == reminder.Appointment.NoShowDetectedAtUtc &&
+                       reminder.ScheduledAtUtc >= processStartedAtUtc)
+                    : ((reminder.Appointment.Status == "Scheduled" ||
+                        reminder.Appointment.Status == "Confirmed") &&
+                       (reminder.Appointment.AppointmentDate > clinicToday ||
+                        (reminder.Appointment.AppointmentDate == clinicToday &&
+                         reminder.Appointment.StartTime > clinicTime)))))
             .ExecuteUpdateAsync(update => update
                 .SetProperty(reminder => reminder.Status,
                     AppointmentSmsReminderStatus.Sending)
@@ -486,6 +599,8 @@ public sealed class AppointmentSmsReminderRepository
         return await context.AppointmentSmsReminders
             .Where(reminder =>
                 reminder.AppointmentId == appointmentId &&
+                (reminder.ReminderType == AppointmentSmsReminderType.Advance3Day ||
+                 reminder.ReminderType == AppointmentSmsReminderType.Final24Hour) &&
                 reminder.Status == AppointmentSmsReminderStatus.Pending)
             .ExecuteUpdateAsync(update => update
                 .SetProperty(reminder => reminder.Status,
@@ -556,9 +671,11 @@ public sealed class AppointmentSmsReminderRepository
                 bool exists = await context.AppointmentSmsReminders
                     .AnyAsync(existing =>
                         existing.AppointmentId == reminder.AppointmentId &&
-                        existing.ScheduleRevision == reminder.ScheduleRevision &&
-                        existing.ConsentGeneration == reminder.ConsentGeneration &&
-                        existing.ReminderType == reminder.ReminderType,
+                        existing.ReminderType == reminder.ReminderType &&
+                        (IsMissedFollowUp(reminder.ReminderType)
+                            ? existing.NoShowDetectedAtUtcSnapshot == reminder.NoShowDetectedAtUtcSnapshot
+                            : existing.ScheduleRevision == reminder.ScheduleRevision &&
+                              existing.ConsentGeneration == reminder.ConsentGeneration),
                         cancellationToken);
 
                 if (!exists)
@@ -570,6 +687,11 @@ public sealed class AppointmentSmsReminderRepository
 
         await transaction.CommitAsync(cancellationToken);
     }
+
+    private static bool IsMissedFollowUp(AppointmentSmsReminderType type) =>
+        type is AppointmentSmsReminderType.MissedFollowUp1 or
+            AppointmentSmsReminderType.MissedFollowUp2 or
+            AppointmentSmsReminderType.MissedFollowUp3;
 
     private static bool IsUniqueConstraintViolation(Exception exception)
     {

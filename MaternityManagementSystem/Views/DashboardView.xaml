@@ -14,7 +14,7 @@
             <Setter Property="Width" Value="38"/>
             <Setter Property="Height" Value="38"/>
             <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
+            <Setter Property="Background" Value="{DynamicResource MetricIconBackground}"/>
             <Setter Property="HorizontalAlignment" Value="Right"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
@@ -110,11 +110,6 @@
                             <Setter Property="Foreground" Value="{DynamicResource StatusErrorAccent}"/>
 
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding DataContext.IsDarkMode,
-                                    RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                             Value="True">
-                                    <Setter Property="Foreground" Value="{DynamicResource ValidationErrorText}"/>
-                                </DataTrigger>
 
                                 <DataTrigger Binding="{Binding ErrorMessage}"
                                              Value="{x:Null}">
@@ -309,6 +304,7 @@
                             <Grid Height="250">
 
                                 <lvc:CartesianChart
+                                    x:Name="RegistrationChart"
                                     Series="{Binding RegistrationSeries}"
                                     XAxes="{Binding RegistrationXAxis}"
                                     YAxes="{Binding RegistrationYAxis}"
@@ -369,6 +365,7 @@
                             <Grid Height="250">
 
                                 <lvc:CartesianChart
+                                    x:Name="PrenatalChart"
                                     Series="{Binding PrenatalVisitSeries}"
                                     XAxes="{Binding PrenatalXAxis}"
                                     YAxes="{Binding PrenatalYAxis}"
@@ -443,7 +440,7 @@
                                     Series="{Binding AppointmentStatusSeries}"
                                     LegendPosition="Bottom"
                                     LegendTextPaint="{Binding ChartLegendTextPaint}"
-                                    LegendBackgroundPaint="{x:Null}"
+                                    LegendBackgroundPaint="{Binding ChartLegendBackgroundPaint}"
                                     TooltipTextPaint="{Binding ChartTooltipTextPaint}"
                                     TooltipBackgroundPaint="{Binding ChartTooltipBackgroundPaint}"
                                     Background="{DynamicResource SurfaceBackground}">
@@ -589,11 +586,6 @@
                                                     <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
                                                 </DataTrigger>
 
-                                                <DataTrigger Binding="{Binding DataContext.IsDarkMode,
-                                                    RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                             Value="True">
-                                                    <Setter Property="Background" Value="{DynamicResource SurfaceBackground}"/>
-                                                </DataTrigger>
 
                                             </Style.Triggers>
                                         </Style>
@@ -623,11 +615,6 @@
                                                     <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
                                                 </DataTrigger>
 
-                                                <DataTrigger Binding="{Binding DataContext.IsDarkMode,
-                                                    RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                             Value="True">
-                                                    <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
-                                                </DataTrigger>
 
                                             </Style.Triggers>
                                         </Style>

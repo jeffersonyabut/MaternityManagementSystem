@@ -4,12 +4,12 @@
                     xmlns:themes="clr-namespace:MaternityManagementSystem.Themes">
     <ResourceDictionary.MergedDictionaries>
         <materialDesign:BundledTheme BaseTheme="Light"
-                                     PrimaryColor="Grey"
-                                     SecondaryColor="Red" />
+                                     PrimaryColor="Teal"
+                                     SecondaryColor="Teal" />
     </ResourceDictionary.MergedDictionaries>
 
-    <!-- Red is a supported toolkit token; override its brushes to keep
-         Material Design's secondary resources monochromatic. -->
+    <!-- Keep toolkit secondary shades restrained; application accents use
+         the exact shared teal resources below. -->
     <SolidColorBrush x:Key="MaterialDesign.Brush.Secondary" Color="#FF737373" />
     <SolidColorBrush x:Key="MaterialDesign.Brush.Secondary.Foreground" Color="#FFFFFFFF" />
     <SolidColorBrush x:Key="MaterialDesign.Brush.Secondary.Light" Color="#FFBDBDBD" />
@@ -17,69 +17,78 @@
     <SolidColorBrush x:Key="MaterialDesign.Brush.Secondary.Dark" Color="#FF424242" />
     <SolidColorBrush x:Key="MaterialDesign.Brush.Secondary.Dark.Foreground" Color="#FFFFFFFF" />
 
-    <SolidColorBrush x:Key="MetricPatientAccent" Color="{x:Static themes:AccentColorCatalog.PatientMetricLight}" />
-    <SolidColorBrush x:Key="MetricPregnancyAccent" Color="{x:Static themes:AccentColorCatalog.ActivePregnancyMetricLight}" />
-    <SolidColorBrush x:Key="MetricAppointmentAccent" Color="{x:Static themes:AccentColorCatalog.AppointmentMetricLight}" />
-    <SolidColorBrush x:Key="MetricPrenatalAccent" Color="{x:Static themes:AccentColorCatalog.PrenatalVisitMetricLight}" />
-    <SolidColorBrush x:Key="ChartPatientAccent" Color="{x:Static themes:AccentColorCatalog.PatientChartLight}" />
-    <SolidColorBrush x:Key="ChartPrenatalAccent" Color="{x:Static themes:AccentColorCatalog.PrenatalChartLight}" />
-    <SolidColorBrush x:Key="StatusScheduledAccent" Color="{x:Static themes:AccentColorCatalog.AppointmentScheduledLight}" />
-    <SolidColorBrush x:Key="StatusConfirmedAccent" Color="{x:Static themes:AccentColorCatalog.AppointmentConfirmedLight}" />
-    <SolidColorBrush x:Key="StatusCompletedAccent" Color="{x:Static themes:AccentColorCatalog.AppointmentCompletedLight}" />
-    <SolidColorBrush x:Key="StatusCancelledAccent" Color="{x:Static themes:AccentColorCatalog.AppointmentCancelledLight}" />
-    <SolidColorBrush x:Key="StatusNoShowAccent" Color="{x:Static themes:AccentColorCatalog.AppointmentNoShowLight}" />
-    <SolidColorBrush x:Key="StatusSuccessAccent" Color="{x:Static themes:AccentColorCatalog.SuccessLight}" />
-    <SolidColorBrush x:Key="StatusWarningAccent" Color="{x:Static themes:AccentColorCatalog.WarningLight}" />
-    <SolidColorBrush x:Key="StatusErrorAccent" Color="{x:Static themes:AccentColorCatalog.ErrorLight}" />
-    <SolidColorBrush x:Key="StatusPendingAccent" Color="{x:Static themes:AccentColorCatalog.PendingLight}" />
-    <SolidColorBrush x:Key="StatusInactiveAccent" Color="{x:Static themes:AccentColorCatalog.InactiveLight}" />
-    <SolidColorBrush x:Key="ChartLabel" Color="{x:Static themes:AccentColorCatalog.ChartLabelLight}" />
-    <SolidColorBrush x:Key="ChartGrid" Color="{x:Static themes:AccentColorCatalog.ChartGridLight}" />
-    <SolidColorBrush x:Key="ChartPrimaryLabel" Color="{x:Static themes:AccentColorCatalog.ChartPrimaryLabelLight}" />
-    <SolidColorBrush x:Key="ChartSurface" Color="{x:Static themes:AccentColorCatalog.ChartSurfaceLight}" />
+    <SolidColorBrush x:Key="MetricPatientAccent" Color="{x:Static themes:AccentColorCatalog.PatientMetric}" />
+    <SolidColorBrush x:Key="MetricPregnancyAccent" Color="{x:Static themes:AccentColorCatalog.ActivePregnancyMetric}" />
+    <SolidColorBrush x:Key="MetricAppointmentAccent" Color="{x:Static themes:AccentColorCatalog.AppointmentMetric}" />
+    <SolidColorBrush x:Key="MetricPrenatalAccent" Color="{x:Static themes:AccentColorCatalog.PrenatalVisitMetric}" />
+    <SolidColorBrush x:Key="ChartPatientAccent" Color="{x:Static themes:AccentColorCatalog.PatientChart}" />
+    <SolidColorBrush x:Key="ChartPrenatalAccent" Color="{x:Static themes:AccentColorCatalog.PrenatalChart}" />
+    <SolidColorBrush x:Key="StatusScheduledAccent" Color="{x:Static themes:AccentColorCatalog.AppointmentScheduled}" />
+    <SolidColorBrush x:Key="StatusConfirmedAccent" Color="{x:Static themes:AccentColorCatalog.AppointmentConfirmed}" />
+    <SolidColorBrush x:Key="StatusCompletedAccent" Color="{x:Static themes:AccentColorCatalog.AppointmentCompleted}" />
+    <SolidColorBrush x:Key="StatusCancelledAccent" Color="{x:Static themes:AccentColorCatalog.AppointmentCancelled}" />
+    <SolidColorBrush x:Key="StatusNoShowAccent" Color="{x:Static themes:AccentColorCatalog.AppointmentNoShow}" />
+    <SolidColorBrush x:Key="StatusSuccessAccent" Color="{x:Static themes:AccentColorCatalog.Success}" />
+    <SolidColorBrush x:Key="StatusWarningAccent" Color="{x:Static themes:AccentColorCatalog.Warning}" />
+    <SolidColorBrush x:Key="StatusErrorAccent" Color="{x:Static themes:AccentColorCatalog.Error}" />
+    <SolidColorBrush x:Key="StaffActiveStatusAccent" Color="#FF2E7D32" />
+    <SolidColorBrush x:Key="StaffInactiveStatusAccent" Color="#FFC62828" />
+    <SolidColorBrush x:Key="StatusPendingAccent" Color="{x:Static themes:AccentColorCatalog.Pending}" />
+    <SolidColorBrush x:Key="StatusInactiveAccent" Color="{x:Static themes:AccentColorCatalog.Inactive}" />
+    <SolidColorBrush x:Key="ChartLabel" Color="{x:Static themes:AccentColorCatalog.ChartLabel}" />
+    <SolidColorBrush x:Key="ChartGrid" Color="{x:Static themes:AccentColorCatalog.ChartGrid}" />
+    <SolidColorBrush x:Key="ChartPrimaryLabel" Color="{x:Static themes:AccentColorCatalog.ChartPrimaryLabel}" />
+    <SolidColorBrush x:Key="ChartSurface" Color="{x:Static themes:AccentColorCatalog.ChartSurface}" />
+    <SolidColorBrush x:Key="MetricIconBackground" Color="#FFF0F0F0" />
 
     <SolidColorBrush x:Key="GolddieThemePaletteMarker" Color="#FFFFFFFF" />
-    <SolidColorBrush x:Key="AppBackground" Color="#FFFFFFFF" />
-    <SolidColorBrush x:Key="ContentBackground" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="AppBackground" Color="#FFFAFAF9" />
+    <SolidColorBrush x:Key="Background" Color="#FFFAFAF9" />
+    <SolidColorBrush x:Key="ContentBackground" Color="#FFFAFAF9" />
     <SolidColorBrush x:Key="SurfaceBackground" Color="#FFFFFFFF" />
-    <SolidColorBrush x:Key="AccentSurface" Color="#FFF5F5F5" />
-    <SolidColorBrush x:Key="InteractiveSurfaceHover" Color="#FFF0F0F0" />
-    <SolidColorBrush x:Key="SelectionBackground" Color="#FFE5E5E5" />
-    <SolidColorBrush x:Key="SelectionText" Color="#FF000000" />
-    <SolidColorBrush x:Key="PrimaryText" Color="#FF000000" />
-    <SolidColorBrush x:Key="SecondaryText" Color="#FF666666" />
-    <SolidColorBrush x:Key="Border" Color="#FFE0E0E0" />
+    <SolidColorBrush x:Key="Surface" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="ElevatedSurface" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="AccentSurface" Color="#FFCCFBF1" />
+    <SolidColorBrush x:Key="DisabledSurface" Color="#FFCCFBF1" />
+    <SolidColorBrush x:Key="InteractiveSurfaceHover" Color="#FFF5F5F4" />
+    <SolidColorBrush x:Key="TableActionButtonHoverBackground" Color="#FFF5F5F4" />
+    <SolidColorBrush x:Key="TableActionButtonBorder" Color="#FFD6D3D1" />
+    <SolidColorBrush x:Key="SelectionBackground" Color="#FFCCFBF1" />
+    <SolidColorBrush x:Key="SelectionText" Color="#FF1C1917" />
+    <SolidColorBrush x:Key="PrimaryText" Color="#FF1C1917" />
+    <SolidColorBrush x:Key="SecondaryText" Color="#FF78716C" />
+    <SolidColorBrush x:Key="Border" Color="#FFE7E5E4" />
     <SolidColorBrush x:Key="ToolTipBackground" Color="#FFFFFFFF" />
-    <SolidColorBrush x:Key="ToolTipForeground" Color="#FF222222" />
-    <SolidColorBrush x:Key="ToolTipBorder" Color="#FFD6D6D6" />
+    <SolidColorBrush x:Key="ToolTipForeground" Color="#FF1C1917" />
+    <SolidColorBrush x:Key="ToolTipBorder" Color="#FFE7E5E4" />
     <SolidColorBrush x:Key="ModalBackdropBrush" Color="#73000000" />
     <SolidColorBrush x:Key="SidebarBackground" Color="#FFFFFFFF" />
-    <SolidColorBrush x:Key="NavigationText" Color="#FF404040" />
-    <SolidColorBrush x:Key="NavigationSelectedBackground" Color="Transparent" />
-    <SolidColorBrush x:Key="NavigationSelectedText" Color="#FF1D4ED8" />
-    <SolidColorBrush x:Key="NavigationHoverBackground" Color="Transparent" />
-    <SolidColorBrush x:Key="NavigationPressedBackground" Color="Transparent" />
-    <SolidColorBrush x:Key="PrimaryAccent" Color="#FF1D4ED8" />
-    <SolidColorBrush x:Key="PrimaryButtonBackground" Color="#FF2563EB" />
+    <SolidColorBrush x:Key="NavigationText" Color="#FF78716C" />
+    <SolidColorBrush x:Key="NavigationSelectedBackground" Color="#FFCCFBF1" />
+    <SolidColorBrush x:Key="NavigationSelectedText" Color="#FF0D9488" />
+    <SolidColorBrush x:Key="NavigationHoverBackground" Color="#FFF5F5F4" />
+    <SolidColorBrush x:Key="NavigationPressedBackground" Color="#FFCCFBF1" />
+    <SolidColorBrush x:Key="PrimaryAccent" Color="#FF0D9488" />
+    <SolidColorBrush x:Key="Accent" Color="#FF0D9488" />
+    <SolidColorBrush x:Key="AccentHover" Color="#FF0F766E" />
+    <SolidColorBrush x:Key="AccentSoft" Color="#FFCCFBF1" />
+    <SolidColorBrush x:Key="PrimaryButtonBackground" Color="#FF0D9488" />
     <SolidColorBrush x:Key="PrimaryButtonForeground" Color="#FFFFFFFF" />
-    <SolidColorBrush x:Key="PrimaryButtonHover" Color="#FF1D4ED8" />
-    <SolidColorBrush x:Key="PrimaryButtonPressed" Color="#FF1E40AF" />
-    <SolidColorBrush x:Key="ThemeLightAccent" Color="#FFB45309" />
-    <SolidColorBrush x:Key="ThemeDarkAccent" Color="#FF4F46E5" />
-    <SolidColorBrush x:Key="ThemeSystemAccent" Color="#FF64748B" />
-    <SolidColorBrush x:Key="ButtonPressedBackground" Color="#FFE2E5E9" />
+    <SolidColorBrush x:Key="PrimaryButtonHover" Color="#FF0F766E" />
+    <SolidColorBrush x:Key="PrimaryButtonPressed" Color="#FF0F766E" />
+    <SolidColorBrush x:Key="ButtonPressedBackground" Color="#FFCCFBF1" />
     <SolidColorBrush x:Key="DisabledButtonBackground" Color="#FFE5E7EB" />
     <SolidColorBrush x:Key="DisabledButtonForeground" Color="#FF555B65" />
     <SolidColorBrush x:Key="SecondaryButtonBackground" Color="#FFFFFFFF" />
-    <SolidColorBrush x:Key="SecondaryButtonForeground" Color="#FF000000" />
-    <SolidColorBrush x:Key="TableHeaderBackground" Color="#FFF5F5F5" />
+    <SolidColorBrush x:Key="SecondaryButtonForeground" Color="#FF0D9488" />
+    <SolidColorBrush x:Key="TableHeaderBackground" Color="#FFFAFAF9" />
     <SolidColorBrush x:Key="TableRowBackground" Color="#FFFFFFFF" />
-    <SolidColorBrush x:Key="TableAlternateRowBackground" Color="#FFFAFAFA" />
-    <SolidColorBrush x:Key="TableSelectedBackground" Color="#FFE5E5E5" />
-    <SolidColorBrush x:Key="TableSelectedForeground" Color="#FF000000" />
-    <SolidColorBrush x:Key="FocusBorder" Color="#FF404040" />
+    <SolidColorBrush x:Key="TableAlternateRowBackground" Color="#FFFAFAF9" />
+    <SolidColorBrush x:Key="TableSelectedBackground" Color="#FFCCFBF1" />
+    <SolidColorBrush x:Key="TableSelectedForeground" Color="#FF1C1917" />
+    <SolidColorBrush x:Key="FocusBorder" Color="#FF0D9488" />
     <SolidColorBrush x:Key="InputBackground" Color="#FFFFFFFF" />
-    <SolidColorBrush x:Key="InputBorder" Color="#FFBDBDBD" />
+    <SolidColorBrush x:Key="InputBorder" Color="#FFE7E5E4" />
     <SolidColorBrush x:Key="DisabledText" Color="#FF8A8A8A" />
     <SolidColorBrush x:Key="ValidationErrorBackground" Color="#FFFFF1F0" />
     <SolidColorBrush x:Key="ValidationErrorBorder" Color="#FFF0C7C3" />

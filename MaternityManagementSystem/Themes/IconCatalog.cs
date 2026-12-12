@@ -24,8 +24,6 @@ public static class IconCatalog
     public static PackIconKind AuditLog => PackIconKind.ClipboardText;
     public static PackIconKind SmsReminderMonitoring => PackIconKind.MessageText;
     public static PackIconKind SystemSettings => PackIconKind.Cog;
+    public static PackIconKind Appearance => PackIconKind.Palette;
     public static PackIconKind SignOut => PackIconKind.Logout;
-    public static PackIconKind ThemeLight => PackIconKind.WeatherSunny;
-    public static PackIconKind ThemeDark => PackIconKind.WeatherNight;
-    public static PackIconKind ThemeSystem => PackIconKind.Monitor;
 }

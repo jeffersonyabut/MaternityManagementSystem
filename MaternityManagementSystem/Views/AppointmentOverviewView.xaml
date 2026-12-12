@@ -321,8 +321,12 @@
                                 </DataGridTemplateColumn>
 
                                 <DataGridTextColumn Header="STATUS"
-                                                    Binding="{Binding Status}"
+                                                    Binding="{Binding StatusDisplay}"
                                                     Width="1*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
+
+                                <DataGridTextColumn Header="ATTENDANCE"
+                                                    Binding="{Binding AttendanceStatus}"
+                                                    Width="1.1*" HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}" ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"/>
 
                                 <DataGridTemplateColumn Header="ACTIONS" Width="1.5*"
                                                         CellStyle="{StaticResource GoldiDataGridCenteredCellStyle}">
@@ -331,19 +335,17 @@
                                             <StackPanel Orientation="Horizontal"
                                                         HorizontalAlignment="Center">
                                                 <Button Content="View Details"
-                                                        Style="{StaticResource GoldiTextButtonStyle}"
+                                                        Style="{StaticResource GoldiTableActionButtonStyle}"
                                                         Padding="8,2"
-                                                        MinHeight="30"
                                                         FontSize="10"
                                                         ToolTip="View details for this appointment"
                                                         AutomationProperties.Name="View details for this appointment"
                                                         Click="ViewAppointment_Click"/>
                                                 <Button x:Name="ManageAppointmentRowButton"
                                                         Content="Manage"
-                                                        Style="{StaticResource GoldiTextButtonStyle}"
+                                                        Style="{StaticResource GoldiTableActionButtonStyle}"
                                                         Foreground="{DynamicResource PrimaryAccent}"
                                                         Padding="8,2"
-                                                        MinHeight="30"
                                                         FontSize="10"
                                                         Margin="4,0,0,0"
                                                         ToolTip="Manage this appointment"

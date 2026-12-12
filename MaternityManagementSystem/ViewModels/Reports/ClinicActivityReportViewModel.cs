@@ -19,8 +19,7 @@ public partial class ClinicActivityReportViewModel : ObservableObject
 {
     private readonly ClinicActivityReportService _reportService;
     private readonly RegionalSettingsService _regionalSettingsService;
-
-    private EffectiveTheme _effectiveTheme = EffectiveTheme.Light;
+    private EffectiveTheme _theme;
 
     [ObservableProperty]
     private DateTime? startDate;
@@ -70,13 +69,21 @@ public partial class ClinicActivityReportViewModel : ObservableObject
 
     public ClinicActivityReportViewModel(
         ClinicActivityReportService reportService,
-        RegionalSettingsService regionalSettingsService)
+        RegionalSettingsService regionalSettingsService,
+        EffectiveTheme theme = EffectiveTheme.Light)
     {
         ArgumentNullException.ThrowIfNull(reportService);
         ArgumentNullException.ThrowIfNull(regionalSettingsService);
 
         _reportService = reportService;
         _regionalSettingsService = regionalSettingsService;
+        _theme = theme;
+    }
+
+    public void ApplyAppearance(EffectiveTheme theme)
+    {
+        _theme = theme;
+        if (Report is not null) UpdateMonthlyActivityChart();
     }
 
     partial void OnReportChanged(ClinicActivityReport? value)
@@ -207,19 +214,9 @@ public partial class ClinicActivityReportViewModel : ObservableObject
         };
     }
 
-    public void ApplyTheme(EffectiveTheme effectiveTheme)
-    {
-        _effectiveTheme = effectiveTheme;
-
-        if (Report is not null)
-        {
-            UpdateMonthlyActivityChart();
-        }
-    }
-
     private SKColor GetSkiaColor(AccentColorRole role)
     {
-        Color color = AccentColorCatalog.GetColor(role, _effectiveTheme);
+        Color color = AccentColorCatalog.GetColor(role, _theme);
         return new SKColor(color.R, color.G, color.B, color.A);
     }
 

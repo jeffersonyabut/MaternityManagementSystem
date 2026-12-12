@@ -6,9 +6,3 @@ public enum ThemePreference
     Light,
     Dark
 }
-
-public enum EffectiveTheme
-{
-    Light,
-    Dark
-}

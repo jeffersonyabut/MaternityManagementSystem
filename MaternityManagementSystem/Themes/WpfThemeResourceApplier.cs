@@ -2,6 +2,11 @@ using System.Windows;
 
 namespace MaternityManagementSystem.Themes;
 
+public interface IThemeResourceApplier
+{
+    void Apply(EffectiveTheme theme);
+}
+
 public sealed class WpfThemeResourceApplier : IThemeResourceApplier
 {
     private const string PaletteMarkerKey = "GolddieThemePaletteMarker";
@@ -11,21 +16,16 @@ public sealed class WpfThemeResourceApplier : IThemeResourceApplier
     {
         ArgumentNullException.ThrowIfNull(applicationResources);
         _applicationResources = applicationResources;
+
     }
 
     public void Apply(EffectiveTheme theme)
     {
-        string paletteName = theme switch
-        {
-            EffectiveTheme.Light => "LightTheme.xaml",
-            EffectiveTheme.Dark => "DarkTheme.xaml",
-            _ => throw new ArgumentOutOfRangeException(nameof(theme))
-        };
-
+        if (!Enum.IsDefined(theme)) throw new ArgumentOutOfRangeException(nameof(theme));
         var palette = new ResourceDictionary
         {
             Source = new Uri(
-                $"pack://application:,,,/MaternityManagementSystem;component/Themes/{paletteName}",
+                $"pack://application:,,,/MaternityManagementSystem;component/Themes/{theme}Theme.xaml",
                 UriKind.Absolute)
         };
 
@@ -50,5 +50,6 @@ public sealed class WpfThemeResourceApplier : IThemeResourceApplier
         {
             _applicationResources.MergedDictionaries.Add(palette);
         }
+
     }
 }

@@ -5,7 +5,10 @@ namespace MaternityManagementSystem.Models;
 public enum AppointmentSmsReminderType
 {
     Advance3Day,
-    Final24Hour
+    Final24Hour,
+    MissedFollowUp1,
+    MissedFollowUp2,
+    MissedFollowUp3
 }
 
 public enum AppointmentSmsReminderStatus
@@ -30,6 +33,7 @@ public class AppointmentSmsReminder
 
     public int ScheduleRevision { get; set; }
     public int ConsentGeneration { get; set; }
+    public DateTime? NoShowDetectedAtUtcSnapshot { get; set; }
     public AppointmentSmsReminderType ReminderType { get; set; }
     public DateTime ScheduledAtUtc { get; set; }
     public DateOnly AppointmentDateSnapshot { get; set; }

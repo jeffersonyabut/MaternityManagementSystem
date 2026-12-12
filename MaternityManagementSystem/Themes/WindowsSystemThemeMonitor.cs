@@ -4,6 +4,12 @@ using System.Windows.Threading;
 
 namespace MaternityManagementSystem.Themes;
 
+public interface ISystemThemeMonitor
+{
+    EffectiveTheme CurrentTheme { get; }
+    event EventHandler? ThemeChanged;
+}
+
 public sealed class WindowsSystemThemeMonitor : ISystemThemeMonitor, IDisposable
 {
     private const string PersonalizeRegistryPath =
@@ -25,11 +31,7 @@ public sealed class WindowsSystemThemeMonitor : ISystemThemeMonitor, IDisposable
 
     public void Dispose()
     {
-        if (_isDisposed)
-        {
-            return;
-        }
-
+        if (_isDisposed) return;
         SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
         _isDisposed = true;
     }
@@ -38,11 +40,7 @@ public sealed class WindowsSystemThemeMonitor : ISystemThemeMonitor, IDisposable
         object sender,
         UserPreferenceChangedEventArgs e)
     {
-        if (_dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished)
-        {
-            return;
-        }
-
+        if (_dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
         _dispatcher.BeginInvoke(new Action(() =>
             ThemeChanged?.Invoke(this, EventArgs.Empty)));
     }
@@ -54,10 +52,8 @@ public sealed class WindowsSystemThemeMonitor : ISystemThemeMonitor, IDisposable
             using RegistryKey? key = Registry.CurrentUser.OpenSubKey(
                 PersonalizeRegistryPath,
                 writable: false);
-
             object? value = key?.GetValue("AppsUseLightTheme") ??
                 key?.GetValue("SystemUsesLightTheme");
-
             return value is int useLightTheme && useLightTheme == 0
                 ? EffectiveTheme.Dark
                 : EffectiveTheme.Light;

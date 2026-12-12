@@ -32,7 +32,7 @@ public partial class ClinicActivityReportView : UserControl
     private readonly Brush PrimaryReportBrush =
         new SolidColorBrush(Color.FromRgb(38, 38, 38));
 
-    private readonly Brush DarkText =
+    private readonly Brush PrimaryReportText =
         new SolidColorBrush(Color.FromRgb(38, 38, 38));
 
     private readonly Brush SecondaryText =
@@ -48,35 +48,30 @@ public partial class ClinicActivityReportView : UserControl
         Unloaded += ClinicActivityReportView_Unloaded;
     }
 
-    private void ClinicActivityReportView_Loaded(
-        object sender,
-        RoutedEventArgs e)
+    private void ClinicActivityReportView_Loaded(object sender, RoutedEventArgs e)
     {
-        var themeService = ((App)Application.Current).ThemeService;
-        themeService.ThemeChanged -= ThemeService_ThemeChanged;
-        themeService.ThemeChanged += ThemeService_ThemeChanged;
-
+        var app = (App)Application.Current;
+        app.ThemeService.ThemeChanged -= ThemeService_ThemeChanged;
+        app.ThemeService.ThemeChanged += ThemeService_ThemeChanged;
         if (DataContext is ClinicActivityReportViewModel viewModel)
         {
-            viewModel.ApplyTheme(themeService.EffectiveTheme);
+            viewModel.ApplyAppearance(app.ThemeService.EffectiveTheme);
         }
     }
 
-    private void ClinicActivityReportView_Unloaded(
-        object sender,
-        RoutedEventArgs e)
+    private void ClinicActivityReportView_Unloaded(object sender, RoutedEventArgs e)
     {
-        ((App)Application.Current).ThemeService.ThemeChanged -=
-            ThemeService_ThemeChanged;
+        if (Application.Current is App app)
+        {
+            app.ThemeService.ThemeChanged -= ThemeService_ThemeChanged;
+        }
     }
 
-    private void ThemeService_ThemeChanged(
-        object? sender,
-        ThemeChangedEventArgs e)
+    private void ThemeService_ThemeChanged(object? sender, EventArgs e)
     {
         if (DataContext is ClinicActivityReportViewModel viewModel)
         {
-            viewModel.ApplyTheme(e.EffectiveTheme);
+            viewModel.ApplyAppearance(((App)Application.Current).ThemeService.EffectiveTheme);
         }
     }
 
@@ -254,7 +249,7 @@ public partial class ClinicActivityReportView : UserControl
             650,
             38,
             24,
-            DarkText,
+            PrimaryReportText,
             FontWeights.Bold);
 
         AddText(
@@ -330,7 +325,7 @@ public partial class ClinicActivityReportView : UserControl
             500,
             24,
             12,
-            DarkText,
+            PrimaryReportText,
             FontWeights.SemiBold);
 
         y += 66;
@@ -615,7 +610,7 @@ public partial class ClinicActivityReportView : UserControl
             Text = value,
             FontSize = 18,
             FontWeight = FontWeights.Bold,
-            Foreground = DarkText,
+            Foreground = PrimaryReportText,
             Margin = new Thickness(0, 3, 0, 0)
         });
 
@@ -655,7 +650,7 @@ public partial class ClinicActivityReportView : UserControl
                     : FontWeights.Normal,
                 Foreground = isHeader
                     ? PrimaryReportBrush
-                    : DarkText,
+                    : PrimaryReportText,
                 TextAlignment = alignment,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextWrapping = TextWrapping.Wrap

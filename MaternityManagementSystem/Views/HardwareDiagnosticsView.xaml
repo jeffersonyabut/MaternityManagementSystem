@@ -19,7 +19,7 @@
                     <Setter Property="Foreground" Value="{DynamicResource ValidationErrorText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Mode=OneWay}" Value="Connected, not operational">
-                    <Setter Property="Foreground" Value="{DynamicResource ThemeLightAccent}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource StatusWarningAccent}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Mode=OneWay}" Value="ACK; begin returned; update attempted; pixels unverified">
                     <Setter Property="Foreground" Value="{DynamicResource StatusWarningAccent}"/>

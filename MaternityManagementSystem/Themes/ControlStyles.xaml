@@ -84,11 +84,31 @@
             <Trigger Property="IsKeyboardFocused" Value="True">
                 <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="{DynamicResource FocusBorder}" />
             </Trigger>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="ButtonChrome" Property="Opacity" Value="0.94" />
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="{DynamicResource DisabledButtonForeground}" />
+                <Setter TargetName="ButtonChrome" Property="Background" Value="{DynamicResource DisabledButtonBackground}" />
+                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="{DynamicResource DisabledButtonBackground}" />
+                <Setter TargetName="ButtonContent" Property="TextElement.Foreground" Value="{DynamicResource DisabledButtonForeground}" />
+                <Setter TargetName="ButtonContent" Property="Opacity" Value="1" />
             </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="ButtonChrome" Property="Opacity" Value="0.84" />
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
+    <ControlTemplate x:Key="GoldiTableActionButtonTemplate" TargetType="Button">
+        <Border x:Name="ButtonChrome"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="4"
+                Padding="{TemplateBinding Padding}">
+            <ContentPresenter x:Name="ButtonContent"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              RecognizesAccessKey="True" />
+        </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="{DynamicResource FocusBorder}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Foreground" Value="{DynamicResource DisabledButtonForeground}" />
@@ -135,7 +155,7 @@
         <Setter Property="Template" Value="{StaticResource GoldiButtonTemplate}" />
         <Setter Property="Background" Value="{DynamicResource SecondaryButtonBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource SecondaryButtonForeground}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryAccent}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="{StaticResource GoldiButtonPadding}" />
         <Setter Property="MinHeight" Value="{StaticResource GoldiControlHeight}" />
@@ -148,9 +168,11 @@
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource InteractiveSurfaceHover}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource PrimaryButtonHover}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{DynamicResource ButtonPressedBackground}" />
+                <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource PrimaryButtonPressed}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Background" Value="{DynamicResource DisabledButtonBackground}" />
@@ -163,13 +185,15 @@
     <Style x:Key="GoldiOutlinedButtonStyle" TargetType="Button" BasedOn="{StaticResource GoldiSecondaryButtonStyle}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryAccent}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryAccent}" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource PrimaryButtonHover}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{DynamicResource ButtonPressedBackground}" />
+                <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource PrimaryButtonPressed}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Background" Value="{DynamicResource DisabledButtonBackground}" />
@@ -187,12 +211,61 @@
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+                <Setter Property="BorderBrush" Value="Transparent" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{DynamicResource ButtonPressedBackground}" />
+                <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+                <Setter Property="BorderBrush" Value="Transparent" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Foreground" Value="{DynamicResource DisabledButtonForeground}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="GoldiTableActionButtonStyle" TargetType="Button">
+        <Setter Property="Template" Value="{StaticResource GoldiTableActionButtonTemplate}" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="MaxHeight" Value="28" />
+        <Setter Property="Padding" Value="8,2" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TableActionButtonBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontFamily" Value="{StaticResource GoldiFontFamily}" />
+        <Setter Property="FontSize" Value="{StaticResource GoldiControlFontSize}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryAccent}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource TableActionButtonHoverBackground}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource TableActionButtonBorder}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{DynamicResource TableActionButtonHoverBackground}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource TableActionButtonBorder}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="{DynamicResource DisabledButtonForeground}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style TargetType="Hyperlink">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryAccent}" />
+        <Setter Property="TextDecorations" Value="{x:Null}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonHover}" />
+                <Setter Property="TextDecorations" Value="Underline" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonHover}" />
+                <Setter Property="TextDecorations" Value="Underline" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -308,7 +381,7 @@
                 <Setter TargetName="InputChrome" Property="BorderThickness" Value="2" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
-                <Setter TargetName="InputChrome" Property="Background" Value="{DynamicResource AccentSurface}" />
+                <Setter TargetName="InputChrome" Property="Background" Value="{DynamicResource DisabledSurface}" />
                 <Setter TargetName="InputChrome" Property="BorderBrush" Value="{DynamicResource Border}" />
                 <Setter Property="Foreground" Value="{DynamicResource DisabledText}" />
             </Trigger>
@@ -353,7 +426,7 @@
                 <Setter TargetName="InputChrome" Property="BorderThickness" Value="2" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
-                <Setter TargetName="InputChrome" Property="Background" Value="{DynamicResource AccentSurface}" />
+                <Setter TargetName="InputChrome" Property="Background" Value="{DynamicResource DisabledSurface}" />
                 <Setter TargetName="InputChrome" Property="BorderBrush" Value="{DynamicResource Border}" />
                 <Setter Property="Foreground" Value="{DynamicResource DisabledText}" />
             </Trigger>
@@ -583,7 +656,7 @@
                 <Setter TargetName="ComboBoxChrome" Property="BorderBrush" Value="{DynamicResource FocusBorder}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
-                <Setter TargetName="ComboBoxChrome" Property="Background" Value="{DynamicResource AccentSurface}" />
+                <Setter TargetName="ComboBoxChrome" Property="Background" Value="{DynamicResource DisabledSurface}" />
                 <Setter TargetName="ComboBoxChrome" Property="BorderBrush" Value="{DynamicResource Border}" />
                 <Setter Property="Foreground" Value="{DynamicResource DisabledText}" />
                 <Setter TargetName="PART_Popup" Property="IsOpen" Value="False" />
@@ -722,7 +795,6 @@
                                    FontSize="{TemplateBinding FontSize}" />
                 <Button x:Name="PART_Button"
                         Grid.Column="1"
-                        IsHitTestVisible="False"
                         Focusable="False"
                         IsTabStop="False"
                         Background="Transparent"
@@ -777,7 +849,7 @@
                 <Setter TargetName="DatePickerChrome" Property="BorderThickness" Value="2" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
-                <Setter TargetName="DatePickerChrome" Property="Background" Value="{DynamicResource AccentSurface}" />
+                <Setter TargetName="DatePickerChrome" Property="Background" Value="{DynamicResource DisabledSurface}" />
                 <Setter TargetName="DatePickerChrome" Property="BorderBrush" Value="{DynamicResource Border}" />
                 <Setter Property="Foreground" Value="{DynamicResource DisabledText}" />
             </Trigger>

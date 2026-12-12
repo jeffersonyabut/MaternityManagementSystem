@@ -128,7 +128,8 @@ namespace MaternityManagementSystem.Views
             _clinicActivityViewModel =
                 new ClinicActivityReportViewModel(
                     clinicActivityReportService,
-                    app.RegionalSettings);
+                    app.RegionalSettings,
+                    app.ThemeService.EffectiveTheme);
 
             DataContext = _viewModel;
         }

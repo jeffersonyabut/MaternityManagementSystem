@@ -18,6 +18,7 @@ namespace MaternityManagementSystem.ViewModels;
 public partial class DashboardViewModel : ObservableObject
 {
     private readonly IDashboardAnalyticsService _analyticsService;
+    private EffectiveTheme _theme = EffectiveTheme.Light;
 
     [ObservableProperty]
     private int totalPatients;
@@ -50,9 +51,6 @@ public partial class DashboardViewModel : ObservableObject
     private bool hasUpcomingAppointments;
 
     [ObservableProperty]
-    private bool isDarkMode;
-
-    [ObservableProperty]
     private SolidColorPaint chartLegendTextPaint = new(SKColors.Black);
 
     [ObservableProperty]
@@ -60,6 +58,9 @@ public partial class DashboardViewModel : ObservableObject
 
     [ObservableProperty]
     private SolidColorPaint chartTooltipBackgroundPaint = new(SKColors.White);
+
+    [ObservableProperty]
+    private SolidColorPaint chartLegendBackgroundPaint = new(SKColors.White);
 
     [ObservableProperty]
     private string? errorMessage;
@@ -100,18 +101,19 @@ public partial class DashboardViewModel : ObservableObject
         _analyticsService = analyticsService;
     }
 
-    public void ApplyTheme(EffectiveTheme effectiveTheme)
+    public void ApplyLightAppearance()
+        => ApplyAppearance(EffectiveTheme.Light);
+
+    public void ApplyAppearance(EffectiveTheme theme)
     {
-        IsDarkMode = effectiveTheme == EffectiveTheme.Dark;
+        _theme = theme;
         ChartLegendTextPaint = new SolidColorPaint(GetSkiaColor(AccentColorRole.ChartPrimaryLabel));
         ChartTooltipTextPaint = new SolidColorPaint(GetSkiaColor(AccentColorRole.ChartPrimaryLabel));
         ChartTooltipBackgroundPaint = new SolidColorPaint(GetSkiaColor(AccentColorRole.ChartSurface));
-
+        ChartLegendBackgroundPaint = new SolidColorPaint(GetSkiaColor(AccentColorRole.ChartSurface));
         if (HasLoadedData)
         {
-            UpdateRegistrationChart();
-            UpdatePrenatalVisitChart();
-            UpdateAppointmentStatusChart();
+            UpdateChartAppearance();
         }
     }
 
@@ -204,9 +206,7 @@ public partial class DashboardViewModel : ObservableObject
                 30)),
             GeometrySize = 10,
             GeometryFill = new SolidColorPaint(seriesColor),
-            GeometryStroke = new SolidColorPaint(IsDarkMode
-                ? new SKColor(20, 20, 20)
-                : SKColors.White)
+            GeometryStroke = new SolidColorPaint(GetSkiaColor(AccentColorRole.ChartSurface))
             {
                 StrokeThickness = 2
             }
@@ -221,7 +221,8 @@ public partial class DashboardViewModel : ObservableObject
                     .ToArray(),
                 LabelsPaint = new SolidColorPaint(labelColor),
                 TextSize = 11,
-                SeparatorsPaint = null
+                SeparatorsPaint = null,
+                ZeroPaint = new SolidColorPaint(gridColor)
             }
         };
 
@@ -235,7 +236,8 @@ public partial class DashboardViewModel : ObservableObject
                 SeparatorsPaint = new SolidColorPaint(gridColor)
                 {
                     StrokeThickness = 1
-                }
+                },
+                ZeroPaint = new SolidColorPaint(gridColor)
             }
         };
     }
@@ -270,7 +272,8 @@ public partial class DashboardViewModel : ObservableObject
                     .ToArray(),
                 LabelsPaint = new SolidColorPaint(labelColor),
                 TextSize = 11,
-                SeparatorsPaint = null
+                SeparatorsPaint = null,
+                ZeroPaint = new SolidColorPaint(gridColor)
             }
         };
 
@@ -284,7 +287,8 @@ public partial class DashboardViewModel : ObservableObject
                 SeparatorsPaint = new SolidColorPaint(gridColor)
                 {
                     StrokeThickness = 1
-                }
+                },
+                ZeroPaint = new SolidColorPaint(gridColor)
             }
         };
     }
@@ -316,14 +320,69 @@ public partial class DashboardViewModel : ObservableObject
                 MaxRadialColumnWidth = 40,
                 Pushout = 2,
                 Fill = new SolidColorPaint(GetSkiaColor(status.Accent)),
-                Stroke = new SolidColorPaint(IsDarkMode
-                    ? new SKColor(20, 20, 20)
-                    : SKColors.White)
+                Stroke = new SolidColorPaint(GetSkiaColor(AccentColorRole.ChartSurface))
                 {
                     StrokeThickness = 3
                 },
                 AnimationsSpeed = TimeSpan.FromMilliseconds(500)
             });
+        }
+    }
+
+    private void UpdateChartAppearance()
+    {
+        SKColor labelColor = GetSkiaColor(AccentColorRole.ChartLabel);
+        SKColor gridColor = GetSkiaColor(AccentColorRole.ChartGrid);
+        SKColor chartSurfaceColor = GetSkiaColor(AccentColorRole.ChartSurface);
+
+        if (RegistrationSeries.OfType<LineSeries<int>>().FirstOrDefault() is { } registrationSeries)
+        {
+            SKColor seriesColor = GetSkiaColor(AccentColorRole.PatientChart);
+            registrationSeries.Stroke = new SolidColorPaint(seriesColor)
+            {
+                StrokeThickness = 3
+            };
+            registrationSeries.Fill = new SolidColorPaint(new SKColor(
+                seriesColor.Red,
+                seriesColor.Green,
+                seriesColor.Blue,
+                30));
+            registrationSeries.GeometryFill = new SolidColorPaint(seriesColor);
+            registrationSeries.GeometryStroke = new SolidColorPaint(chartSurfaceColor)
+            {
+                StrokeThickness = 2
+            };
+        }
+
+        if (PrenatalVisitSeries.OfType<ColumnSeries<int>>().FirstOrDefault() is { } prenatalSeries)
+        {
+            prenatalSeries.Fill = new SolidColorPaint(GetSkiaColor(AccentColorRole.PrenatalChart));
+        }
+
+        foreach (var series in AppointmentStatusSeries.OfType<PieSeries<int>>())
+        {
+            series.Stroke = new SolidColorPaint(chartSurfaceColor)
+            {
+                StrokeThickness = 3
+            };
+        }
+
+        foreach (var axis in RegistrationXAxis.Concat(RegistrationYAxis)
+                     .Concat(PrenatalXAxis).Concat(PrenatalYAxis))
+        {
+            axis.LabelsPaint = new SolidColorPaint(labelColor);
+            if (axis.SeparatorsPaint is not null)
+            {
+                axis.SeparatorsPaint = new SolidColorPaint(gridColor)
+                {
+                    StrokeThickness = 1
+                };
+            }
+
+            axis.ZeroPaint = new SolidColorPaint(gridColor)
+            {
+                StrokeThickness = 1
+            };
         }
     }
 
@@ -341,9 +400,7 @@ public partial class DashboardViewModel : ObservableObject
 
     private SKColor GetSkiaColor(AccentColorRole role)
     {
-        Color color = AccentColorCatalog.GetColor(
-            role,
-            IsDarkMode ? EffectiveTheme.Dark : EffectiveTheme.Light);
+        Color color = AccentColorCatalog.GetColor(role, _theme);
 
         return new SKColor(color.R, color.G, color.B, color.A);
     }

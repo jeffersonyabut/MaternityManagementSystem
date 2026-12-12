@@ -92,6 +92,86 @@ public partial class AppointmentManageDialog : GoldiModalWindow
         NotesTextBox.Text = appointment.Notes ?? string.Empty;
 
         StatusComboBox.SelectedItem = appointment.Status;
+        AttendanceStatusText.Text = appointment.AttendanceStatus.ToString();
+        CorrectNoShowButton.Visibility = appointment.Status == "No-show"
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        MarkArrivedButton.IsEnabled =
+            !appointment.IsArchived &&
+            appointment.AttendanceStatus == AppointmentAttendanceStatus.NotRecorded &&
+            appointment.Status is "Scheduled" or "Confirmed";
+    }
+
+    private async void MarkArrived_Click(object sender, RoutedEventArgs e)
+    {
+        await UpdateWorkflowAsync(async () =>
+            await AppointmentService!.MarkAppointmentArrivedAsync(_appointment!.Id));
+    }
+
+    private async void CorrectNoShow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_appointment is null || AppointmentService is null)
+        {
+            ShowError("Appointment correction service is unavailable.");
+            return;
+        }
+
+        var reasonDialog = new CustomDialog { Owner = this };
+        reasonDialog.Configure(
+            title: "Correct No-show Status",
+            message: "Correct this No-show to Completed. A reason is required and the original automatic detection will remain in the audit history.",
+            confirmText: "Correct Status",
+            cancelText: "Keep No-show",
+            showCancel: true,
+            showInput: true,
+            inputPlaceholder: "Enter correction reason...",
+            requireInput: true);
+        reasonDialog.SetSemanticAppearance("i", "StatusWarningAccent");
+        if (reasonDialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            await AppointmentService.CorrectNoShowToCompletedAsync(
+                _appointment.Id,
+                reasonDialog.InputValue.Trim());
+            DialogResult = true;
+            Close();
+        }
+        catch (Exception exception)
+        {
+            ShowError(exception.Message);
+        }
+    }
+
+    private async Task UpdateWorkflowAsync(Func<Task> update)
+    {
+        if (_appointment is null || AppointmentService is null)
+        {
+            ShowError("Appointment workflow service is unavailable.");
+            return;
+        }
+
+        try
+        {
+            await update();
+            _appointment = await AppointmentService.GetByIdAsync(_appointment.Id);
+            if (_appointment is null)
+            {
+                ShowError("The appointment could not be reloaded.");
+                return;
+            }
+
+            PopulateFields(_appointment);
+            DialogResult = true;
+            Close();
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
     }
 
     // SAVE CHANGES

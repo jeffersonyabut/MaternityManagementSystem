@@ -8,6 +8,7 @@
         MinHeight="520"
         MinWidth="480"
         WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource AppBackground}"
         TextElement.FontFamily="{StaticResource GoldiFontFamily}">
 
     <views:LoginView />

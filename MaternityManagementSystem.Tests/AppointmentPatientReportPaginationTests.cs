@@ -57,6 +57,7 @@ public sealed class AppointmentPatientReportPaginationTests
             document = Compose<PatientMasterListReportView>(report);
             var all = Text(document);
             Assert.True(document.Pages.Count > 1);
+            AssertMasterListHeadersVisibleOnEveryPage(document);
             Assert.True(all.IndexOf("PT-001", StringComparison.Ordinal) < all.IndexOf("PT-002", StringComparison.Ordinal));
             Assert.Contains("LongGivenName", all);
             Assert.Contains("LongFamilyName", all);
@@ -127,6 +128,35 @@ public sealed class AppointmentPatientReportPaginationTests
                 Assert.True(FixedPage.GetLeft(element) + element.Width <= 1056.1,
                     "Report content extends beyond the page boundary.");
             }
+        }
+    }
+
+    private static void AssertMasterListHeadersVisibleOnEveryPage(FixedDocument document)
+    {
+        string[] expectedHeaders =
+        ["Patient No.", "Full Name", "Birth Date", "Sex", "Civil Status", "Contact", "Address"];
+
+        foreach (var page in Pages(document))
+        {
+            var cells = page.Children.OfType<Border>()
+                .Select(border => new
+                {
+                    Border = border,
+                    Text = (border.Child as TextBlock)?.Text ?? string.Empty,
+                    Top = FixedPage.GetTop(border)
+                })
+                .ToArray();
+            var firstHeader = Assert.Single(cells, cell => cell.Text == "Patient No.");
+            var headerCells = cells.Where(cell => Math.Abs(cell.Top - firstHeader.Top) < 0.1).ToArray();
+
+            Assert.Equal(expectedHeaders.OrderBy(value => value),
+                headerCells.Select(cell => cell.Text).OrderBy(value => value));
+
+            var headerBottom = firstHeader.Top + firstHeader.Border.Height;
+            Assert.DoesNotContain(cells, cell =>
+                !expectedHeaders.Contains(cell.Text, StringComparer.Ordinal)
+                && cell.Top >= firstHeader.Top
+                && cell.Top < headerBottom);
         }
     }
 

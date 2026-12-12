@@ -15,7 +15,7 @@ This document is the repository's source of truth for Goldi release preparation.
 
 ## Current Status
 
-**Release readiness: Not ready for deployment.** Source configuration is close to the requested publish format, but production data location and access policy, profile corrections, native SQLite single-file validation, security review items, and fresh-install/migration testing remain unresolved or unverified.
+**Release readiness: Not ready for deployment.** Source configuration is close to the requested publish format, but production data location and access policy, native SQLite single-file validation, security review items, and fresh-install/migration testing remain unresolved or unverified.
 
 This plan was initialized from a read-only repository audit on 2026-11-30. No build, publish, application launch, migration, or database access was performed for that audit or this documentation task.
 
@@ -32,10 +32,10 @@ This plan was initialized from a read-only repository audit on 2026-11-30. No bu
 
 `MaternityManagementSystem/Properties/PublishProfiles/FolderProfile.pubxml` currently specifies Release, `win-x64`, self-contained, single-file, and ReadyToRun publishing.
 
-Findings requiring follow-up:
+Current settings and remaining validation:
 
-- `PublishDir` is the absolute path `D:\golddieversion1`.
-- The profile target framework (`net10.0-windows`) does not exactly match the app project target (`net10.0-windows10.0.19041.0`).
+- `PublishDir` is configured to the approved permanent destination `D:\goldi-publish\`.
+- The profile target framework `net10.0-windows10.0.19041.0` matches the app project target framework.
 - SQLite supplies a native library; native-library inclusion/extraction for single-file publishing needs configuration review and Windows validation.
 - Trimming is not enabled. Keep it disabled unless WPF, EF Core, and application behavior are explicitly tested with trimming.
 - Startup currently displays `ex.ToString()` in its error dialog. Replace raw exception display with a safe message and suitable redacted diagnostics before deployment.
@@ -69,7 +69,6 @@ Findings requiring follow-up:
 - For a machine-wide shared clinic database, evaluate `%ProgramData%\Goldi\clinic.db` with an explicit NTFS ACL for the approved clinic Windows group; do not store the live database under Program Files or on a network share.
 - If Goldi is intentionally isolated per Windows user, evaluate `%LocalAppData%\Goldi\clinic.db` instead.
 - Keep trimming off. For single-file SQLite support, evaluate `IncludeNativeLibrariesForSelfExtract=true` and verify extraction on a clean Windows x64 machine with the intended endpoint protection and temp-directory policy.
-- Use a safe, repository-local publish output directory and align the profile TFM with the project TFM.
 - Back up and validate production data before any authorized migration or first launch that can migrate the database.
 - Replace raw startup exception display with a generic user message plus protected, redacted diagnostics.
 
@@ -123,10 +122,10 @@ Statuses are **Not Started**, **In Progress**, **Blocked**, or **Completed**. A 
 - **Align credential/preferences app identity with an approved policy — Not Started.** Notes: source uses legacy-named `Golddie`; do not migrate or inspect existing user files without authorization.
 - **Sanitize startup exception display and establish redacted diagnostics — Not Started.** Notes: raw exception currently appears in the startup dialog; no application logging configuration was identified.
 
-### 6. Publishing profile corrections
+### 6. Publishing profile configuration and validation
 
-- **Replace absolute `PublishDir` with approved safe output path — Not Started.** Notes: current profile targets `D:\golddieversion1`; no publish was run.
-- **Align profile TFM with app TFM and confirm Release/win-x64/self-contained/single-file settings — Not Started.** Notes: desired publish flags are present; target framework strings differ.
+- **Configure `PublishDir` to the approved output path — Completed.** Notes: `FolderProfile.pubxml` targets the approved permanent `D:\goldi-publish\` destination; publishing has not been run.
+- **Align profile TFM with app TFM and confirm Release/win-x64/self-contained/single-file settings — Completed.** Notes: the profile and app project both target `net10.0-windows10.0.19041.0`; the profile contains the requested publish settings. Publishing has not been run.
 - **Decide and document native SQLite single-file extraction settings — Not Started.** Notes: profile does not currently specify native-library self-extraction.
 - **Keep trimming disabled unless a separately tested proposal is approved — Completed.** Notes: no trimming property is set in the app project or current publish profile.
 
@@ -162,5 +161,5 @@ Statuses are **Not Started**, **In Progress**, **Blocked**, or **Completed**. A 
 - **Changed:** created `docs/PUBLISH_PLAN.md` only. No application or configuration files were changed for this task.
 - **Result:** recorded existing release settings and gaps; preserved `%LocalAppData%\Goldi-Fresh\clinic.db` as the development path; recorded `%LocalAppData%\Golddie\clinic.db` as untouchable legacy data; listed pending account, production storage, permissions, and identity decisions.
 - **Verification:** source inspection only. No build, tests, publish, app launch, migration, database creation, or database access was performed.
-- **Unresolved:** clinic Windows-account model, production database location/ACL, DPAPI worker identity, user-data protection, signing/distribution, and publish-profile corrections.
+- **Unresolved:** clinic Windows-account model, production database location/ACL, DPAPI worker identity, user-data protection, and signing/distribution.
 - **Next recommended task:** decide whether clinic staff share one Windows account or use separate Windows accounts, then choose the matching production database sharing and ACL model. Do not change the development database path.

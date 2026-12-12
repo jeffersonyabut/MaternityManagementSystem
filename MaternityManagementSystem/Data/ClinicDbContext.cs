@@ -533,8 +533,21 @@ public class ClinicDbContext : DbContext
                 .IsRequired()
                 .HasMaxLength(30);
 
+            entity.Property(a => a.NoShowDetectedAtUtc)
+                .IsRequired(false);
+
+            entity.Property(a => a.IsNoShowDetectionEligible)
+                .HasDefaultValue(false)
+                .IsRequired();
+
             entity.Property(a => a.ScheduleRevision)
                 .HasDefaultValue(1)
+                .IsRequired();
+
+            entity.Property(a => a.AttendanceStatus)
+                .HasConversion<string>()
+                .HasMaxLength(30)
+                .HasDefaultValue(AppointmentAttendanceStatus.NotRecorded)
                 .IsRequired();
 
             // Cancellation information
@@ -606,6 +619,9 @@ public class ClinicDbContext : DbContext
             entity.Property(reminder => reminder.ScheduledAtUtc)
                 .IsRequired();
 
+            entity.Property(reminder => reminder.NoShowDetectedAtUtcSnapshot)
+                .IsRequired(false);
+
             entity.Property(reminder => reminder.AppointmentDateSnapshot)
                 .IsRequired();
 
@@ -641,7 +657,16 @@ public class ClinicDbContext : DbContext
                 reminder.ScheduleRevision,
                 reminder.ConsentGeneration,
                 reminder.ReminderType
-            }).IsUnique();
+            }).IsUnique()
+              .HasFilter("\"ReminderType\" IN ('Advance3Day', 'Final24Hour')");
+
+            entity.HasIndex(reminder => new
+            {
+                reminder.AppointmentId,
+                reminder.NoShowDetectedAtUtcSnapshot,
+                reminder.ReminderType
+            }).IsUnique()
+              .HasFilter("\"ReminderType\" IN ('MissedFollowUp1', 'MissedFollowUp2', 'MissedFollowUp3')");
 
             entity.HasIndex(reminder => new
             {

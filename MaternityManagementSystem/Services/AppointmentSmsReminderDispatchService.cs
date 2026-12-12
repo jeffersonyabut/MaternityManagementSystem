@@ -43,16 +43,37 @@ public sealed class AppointmentSmsReminderDispatchService
     /// made only after a conditional claim and a fresh eligibility check.
     /// </summary>
     /// <returns>The number of reminders claimed during this pass.</returns>
-    public async Task<int> DispatchDueRemindersAsync(
+    public Task<int> DispatchDueRemindersAsync(
         DateTime? nowUtc = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        DispatchDueRemindersCoreAsync(
+            nowUtc,
+            cancellationToken,
+            reconciliationAlreadyCompleted: false);
+
+    internal Task<int> DispatchDueRemindersAfterReconciliationAsync(
+        DateTime? nowUtc = null,
+        CancellationToken cancellationToken = default) =>
+        DispatchDueRemindersCoreAsync(
+            nowUtc,
+            cancellationToken,
+            reconciliationAlreadyCompleted: true);
+
+    private async Task<int> DispatchDueRemindersCoreAsync(
+        DateTime? nowUtc,
+        CancellationToken cancellationToken,
+        bool reconciliationAlreadyCompleted)
     {
         DateTime now = AppointmentSmsReminderService.TreatAsUtc(
             nowUtc ?? DateTime.UtcNow);
         List<AppointmentSmsReminder> candidates =
-            await _schedulingService.GetEligiblePendingDueAsync(
-                now,
-                cancellationToken);
+            reconciliationAlreadyCompleted
+                ? await _schedulingService.GetEligiblePendingDueAfterReconciliationAsync(
+                    now,
+                    cancellationToken)
+                : await _schedulingService.GetEligiblePendingDueAsync(
+                    now,
+                    cancellationToken);
 
         int claimedCount = 0;
         foreach (AppointmentSmsReminder candidate in candidates)
@@ -74,7 +95,8 @@ public sealed class AppointmentSmsReminderDispatchService
                 attemptNowUtc,
                 DateOnly.FromDateTime(clinicNow),
                 TimeOnly.FromDateTime(clinicNow),
-                cancellationToken);
+                cancellationToken,
+                _schedulingService.ApplicationStartedAtUtc);
 
             if (!claimed)
             {
@@ -225,10 +247,12 @@ public sealed class AppointmentSmsReminderDispatchService
         string clinicName = string.IsNullOrWhiteSpace(clinicNameSetting?.Value)
             ? SystemSettingDefaults.Values[SystemSettingKeys.Clinic.Name]
             : clinicNameSetting.Value;
-        string content = _messageBuilder.Build(
-            clinicName,
-            reminder.Appointment.AppointmentDate,
-            reminder.Appointment.StartTime);
+        string content = IsMissedFollowUp(reminder.ReminderType)
+            ? _messageBuilder.BuildMissedFollowUp(clinicName)
+            : _messageBuilder.Build(
+                clinicName,
+                reminder.Appointment.AppointmentDate,
+                reminder.Appointment.StartTime);
 
         // No database context or transaction is open across this call. The
         // callback marks the conservative request-start boundary immediately
@@ -250,6 +274,22 @@ public sealed class AppointmentSmsReminderDispatchService
         DateTime nowUtc)
     {
         Appointment appointment = reminder.Appointment;
+        if (IsMissedFollowUp(reminder.ReminderType))
+        {
+            if (appointment.NoShowDetectedAtUtc is null ||
+                reminder.NoShowDetectedAtUtcSnapshot != appointment.NoShowDetectedAtUtc ||
+                appointment.Status != "No-show" ||
+                appointment.AttendanceStatus != AppointmentAttendanceStatus.NotRecorded)
+                return "appointment_status_ineligible";
+            if (appointment.IsArchived) return "appointment_archived";
+            if (!appointment.Patient.HasSmsReminderConsent ||
+                reminder.ConsentGeneration != appointment.Patient.SmsReminderConsentGeneration)
+                return "consent_generation_changed";
+            return IsValidPhilippineMobileNumber(appointment.Patient.ContactNumber)
+                ? null
+                : "contact_unavailable";
+        }
+
         if (reminder.ScheduleRevision != appointment.ScheduleRevision ||
             reminder.AppointmentDateSnapshot != appointment.AppointmentDate ||
             reminder.AppointmentStartTimeSnapshot != appointment.StartTime)
@@ -294,6 +334,11 @@ public sealed class AppointmentSmsReminderDispatchService
 
         return null;
     }
+
+    private static bool IsMissedFollowUp(AppointmentSmsReminderType type) =>
+        type is AppointmentSmsReminderType.MissedFollowUp1 or
+            AppointmentSmsReminderType.MissedFollowUp2 or
+            AppointmentSmsReminderType.MissedFollowUp3;
 
     private Task FinalizeSuppressedAsync(
         int reminderId,

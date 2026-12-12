@@ -157,7 +157,8 @@ namespace MaternityManagementSystem.Views
 
             var pages = new List<FixedPage>();
             var page = CreatePatientPage(pages, report, clinicName, regionalSettingsService);
-            var top = 254d;
+            // The first-page table header ends at y=279; start patient rows below it.
+            var top = 279d;
             if (patients.Count == 0)
             {
                 AddText(page, "No matching patient records found.", MarginSize, top + 30,

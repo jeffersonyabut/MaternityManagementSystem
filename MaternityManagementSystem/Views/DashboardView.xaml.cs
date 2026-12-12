@@ -18,6 +18,7 @@ namespace MaternityManagementSystem.Views
     {
         private readonly DashboardViewModel _viewModel;
         private readonly AppointmentService _appointmentService;
+        private bool _isThemeSubscribed;
 
         public DashboardView()
         {
@@ -65,10 +66,7 @@ namespace MaternityManagementSystem.Views
             object sender,
             RoutedEventArgs e)
         {
-            var themeService = ((App)Application.Current).ThemeService;
-            themeService.ThemeChanged -= ThemeService_ThemeChanged;
-            themeService.ThemeChanged += ThemeService_ThemeChanged;
-            _viewModel.ApplyTheme(themeService.EffectiveTheme);
+            ConnectThemeService();
 
             try
             {
@@ -86,6 +84,43 @@ namespace MaternityManagementSystem.Views
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
             }
+        }
+
+        private void ThemeService_ThemeChanged(object? sender, EventArgs e)
+        {
+            ApplyCurrentAppearance();
+        }
+
+        private void DashboardView_Unloaded(object sender, RoutedEventArgs e)
+        {
+            DisconnectThemeService();
+        }
+
+        internal void ConnectThemeService()
+        {
+            var app = (App)Application.Current;
+            if (!_isThemeSubscribed)
+            {
+                app.ThemeService.ThemeChanged += ThemeService_ThemeChanged;
+                _isThemeSubscribed = true;
+            }
+            ApplyCurrentAppearance();
+        }
+
+        internal void DisconnectThemeService()
+        {
+            if (!_isThemeSubscribed) return;
+            ((App)Application.Current).ThemeService.ThemeChanged -= ThemeService_ThemeChanged;
+            _isThemeSubscribed = false;
+        }
+
+        private void ApplyCurrentAppearance()
+        {
+            var app = (App)Application.Current;
+            _viewModel.ApplyAppearance(app.ThemeService.EffectiveTheme);
+            RegistrationChart.CoreChart?.Update();
+            PrenatalChart.CoreChart?.Update();
+            AppointmentDistributionChart.CoreChart?.Update();
         }
 
         private void NavigateToPatients(
@@ -167,19 +202,5 @@ namespace MaternityManagementSystem.Views
             }
         }
 
-        private void DashboardView_Unloaded(
-            object sender,
-            RoutedEventArgs e)
-        {
-            ((App)Application.Current).ThemeService.ThemeChanged -=
-                ThemeService_ThemeChanged;
-        }
-
-        private void ThemeService_ThemeChanged(
-            object? sender,
-            ThemeChangedEventArgs e)
-        {
-            _viewModel.ApplyTheme(e.EffectiveTheme);
-        }
     }
 }

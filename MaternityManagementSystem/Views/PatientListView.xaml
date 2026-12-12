@@ -9,6 +9,16 @@
         <converters:RegionalDateOnlyConverter
         x:Key="RegionalDateOnlyConverter"/>
         <converters:PatientFullNameConverter x:Key="PatientFullNameConverter"/>
+
+        <Style x:Key="PatientListDataGridRowStyle"
+               TargetType="DataGridRow"
+               BasedOn="{StaticResource GoldiDataGridRowStyle}">
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource AccentSurface}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
 
     <Grid Margin="{StaticResource GoldiPageContentMargin}">
@@ -112,6 +122,7 @@
                   SelectionMode="Single"
                   SelectionUnit="FullRow"
                   HeadersVisibility="Column"
+                  RowStyle="{StaticResource PatientListDataGridRowStyle}"
                   GridLinesVisibility="Horizontal"
                   RowHeaderWidth="0">
 
@@ -152,9 +163,8 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Button Content="Open Profile"
-                                            Style="{StaticResource GoldiTextButtonStyle}"
+                                            Style="{StaticResource GoldiTableActionButtonStyle}"
                                             Padding="8,2"
-                                            MinHeight="30"
                                             FontSize="10"
                                             ToolTip="Open this patient's profile"
                                             AutomationProperties.Name="Open this patient's profile"

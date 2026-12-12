@@ -21,6 +21,8 @@ public partial class App : Application
     private CancellationTokenSource? _reminderWorkerCancellation;
     private Task? _reminderWorkerTask;
     private SingleInstanceGuard? _singleInstanceGuard;
+    private AppointmentMissedDetectionService? _missedAppointmentDetectionService;
+    private readonly DateTime _applicationStartedAtUtc = DateTime.UtcNow;
     private int _esp32SerialServiceDisposed;
     private const string NormalizedUsernameColumnMigration =
         "20261125035926_AddNormalizedUsernameColumn";
@@ -38,9 +40,7 @@ public partial class App : Application
     public RegionalSettingsService RegionalSettings { get; } =
         new(new SystemSettingRepository());
 
-    public AppointmentSmsReminderService ReminderService { get; } = new(
-        new AppointmentSmsReminderRepository(new ClinicDbContextFactory()),
-        new SystemSettingRepository(new ClinicDbContextFactory()));
+    public AppointmentSmsReminderService ReminderService { get; private set; } = null!;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -90,6 +90,18 @@ public partial class App : Application
             await settingsInitializer.InitializeAsync();
 
             await RegionalSettings.RefreshAsync();
+
+            var reminderContextFactory = new ClinicDbContextFactory();
+            ReminderService = new AppointmentSmsReminderService(
+                new AppointmentSmsReminderRepository(reminderContextFactory),
+                new SystemSettingRepository(reminderContextFactory),
+                RegionalSettings,
+                _applicationStartedAtUtc);
+
+            _missedAppointmentDetectionService =
+                new AppointmentMissedDetectionService(
+                    new AppointmentRepository(new ClinicDbContextFactory()),
+                    RegionalSettings);
 
             // Run a single catch-up reconciliation at startup. This schedules
             // and suppresses local records only; it does not contact UniSMS.
@@ -205,6 +217,23 @@ public partial class App : Application
     {
         try
         {
+            await new AppointmentSmsReminderRepository(
+                    new ClinicDbContextFactory())
+                .RecoverInterruptedSendingAsUnknownAsync();
+            if (_missedAppointmentDetectionService is not null)
+            {
+                await _missedAppointmentDetectionService
+                    .DetectMissedAppointmentsAsync();
+            }
+        }
+        catch (Exception)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                "Missed appointment detection will be retried during the next worker cycle.");
+        }
+
+        try
+        {
             await ReminderService.ReconcileAllAsync();
         }
         catch (Exception)
@@ -221,7 +250,9 @@ public partial class App : Application
         var settingsRepository = new SystemSettingRepository(contextFactory);
         var schedulingService = new AppointmentSmsReminderService(
             reminderRepository,
-            settingsRepository);
+            settingsRepository,
+            RegionalSettings,
+            _applicationStartedAtUtc);
         var authorizationService = new AuthorizationService(
             SessionService,
             new StaffRepository());
@@ -233,7 +264,12 @@ public partial class App : Application
             new UniSmsClient(credentialService));
 
         _reminderWorkerCancellation = new CancellationTokenSource();
-        var worker = new AppointmentSmsReminderWorker(dispatchService);
+        var worker = new AppointmentSmsReminderWorker(cancellationToken =>
+            AppointmentSmsReminderWorker.RunMissedAppointmentCycleAsync(
+                _missedAppointmentDetectionService,
+                schedulingService,
+                dispatchService,
+                cancellationToken: cancellationToken));
         _reminderWorkerTask = Task.Run(() => worker.RunAfterReconciliationAsync(
             reminderReconciliation,
             _reminderWorkerCancellation.Token));

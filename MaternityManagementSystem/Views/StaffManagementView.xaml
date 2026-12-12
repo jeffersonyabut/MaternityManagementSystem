@@ -298,7 +298,9 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border x:Name="StatusBadge"
-                                                    Background="{DynamicResource AccentSurface}"
+                                                    Background="Transparent"
+                                                    BorderBrush="{DynamicResource StaffActiveStatusAccent}"
+                                                    BorderThickness="1"
                                                     CornerRadius="12"
                                                     Padding="10,5"
                                                     HorizontalAlignment="Center"
@@ -306,7 +308,7 @@
 
                                                 <TextBlock x:Name="StatusText"
                                                            Text="Active"
-                                                           Foreground="{DynamicResource StatusSuccessAccent}"
+                                                           Foreground="{DynamicResource StaffActiveStatusAccent}"
                                                            FontSize="11"
                                                            FontWeight="SemiBold"
                                                            VerticalAlignment="Center"/>
@@ -317,8 +319,8 @@
                                                              Value="False">
 
                                                     <Setter TargetName="StatusBadge"
-                                                            Property="Background"
-                                                            Value="{DynamicResource AccentSurface}"/>
+                                                            Property="BorderBrush"
+                                                            Value="{DynamicResource StaffInactiveStatusAccent}"/>
 
                                                     <Setter TargetName="StatusText"
                                                             Property="Text"
@@ -326,7 +328,7 @@
 
                                                     <Setter TargetName="StatusText"
                                                             Property="Foreground"
-                                                            Value="{DynamicResource StatusErrorAccent}"/>
+                                                            Value="{DynamicResource StaffInactiveStatusAccent}"/>
 
                                                 </DataTrigger>
                                             </DataTemplate.Triggers>
@@ -346,9 +348,8 @@
                                                         HorizontalAlignment="Center"
                                                         Visibility="{Binding CanManageAccount, Converter={StaticResource BooleanToVisibilityConverter}}">
                                                 <Button Content="Edit"
-                                                        Style="{StaticResource GoldiTextButtonStyle}"
+                                                        Style="{StaticResource GoldiTableActionButtonStyle}"
                                                         Padding="8,2"
-                                                        MinHeight="30"
                                                         FontSize="10"
                                                         ToolTip="Edit this account"
                                                         AutomationProperties.Name="Edit this staff account"
@@ -356,22 +357,22 @@
 
                                                 <Button x:Name="ActivateStaffButton"
                                                         Content="Activate"
-                                                        Style="{StaticResource GoldiTextButtonStyle}"
+                                                        Style="{StaticResource GoldiTableActionButtonStyle}"
                                                         Foreground="{DynamicResource StatusSuccessAccent}"
                                                         Padding="8,2"
-                                                        MinHeight="30"
                                                         FontSize="10"
+                                                        Margin="4,0,0,0"
                                                         ToolTip="Activate this account"
                                                         AutomationProperties.Name="Activate this staff account"
                                                         Click="ChangeStaffStatusButton_Click"/>
 
                                                 <Button x:Name="DeactivateStaffButton"
                                                         Content="Deactivate"
-                                                        Style="{StaticResource GoldiTextButtonStyle}"
+                                                        Style="{StaticResource GoldiTableActionButtonStyle}"
                                                         Foreground="{DynamicResource StatusErrorAccent}"
                                                         Padding="8,2"
-                                                        MinHeight="30"
                                                         FontSize="10"
+                                                        Margin="4,0,0,0"
                                                         Visibility="Collapsed"
                                                         ToolTip="Deactivate this account"
                                                         AutomationProperties.Name="Deactivate this staff account"
@@ -379,11 +380,11 @@
                                                         Click="ChangeStaffStatusButton_Click"/>
 
                                                 <Button Content="Reset Password"
-                                                        Style="{StaticResource GoldiTextButtonStyle}"
+                                                        Style="{StaticResource GoldiTableActionButtonStyle}"
                                                         Foreground="{DynamicResource StatusWarningAccent}"
                                                         Padding="8,2"
-                                                        MinHeight="30"
                                                         FontSize="10"
+                                                        Margin="4,0,0,0"
                                                         ToolTip="Reset this account's password"
                                                         AutomationProperties.Name="Reset this staff account's password"
                                                         IsEnabled="{Binding CanResetPassword}"

@@ -127,14 +127,8 @@ public sealed class SuperAdminDatabaseFoundationTests
             });
             await legacy.SaveChangesAsync();
 
-            legacy.Appointments.Add(new Appointment
-            {
-                PatientId = patient.Id,
-                AppointmentDate = new DateOnly(2025, 5, 15),
-                StartTime = new TimeOnly(9, 30),
-                Purpose = "Legacy appointment",
-                CreatedAtUtc = DateTime.UtcNow
-            });
+            await legacy.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO Appointments (PatientId, AppointmentDate, StartTime, Purpose, Status, CreatedAtUtc, IsArchived) VALUES ({patient.Id}, {"2025-05-15"}, {"09:30"}, {"Legacy appointment"}, {"Scheduled"}, {DateTime.UtcNow}, {false});");
             legacy.AuditLogs.Add(new AuditLog
             {
                 StaffId = admin.Id,

@@ -15,6 +15,12 @@ public class AppointmentSmsReminderDatabaseTests
 
     private const string CurrentMigration =
         "20261126204239_AddAppointmentSmsReminders";
+    private const string NoShowMigration =
+        "20261209180000_AddAppointmentNoShowDetection";
+    private const string NoShowEligibilityMigration =
+        "20261212120000_AddAppointmentNoShowDetectionEligibility";
+    private const string MissedFollowUpMigration =
+        "20261209190000_AddMissedAppointmentSmsFollowUps";
 
     private static async Task<AppointmentService> CreateServiceAsync(
         TestDatabase database)
@@ -287,6 +293,96 @@ public class AppointmentSmsReminderDatabaseTests
                 .SingleAsync());
             Assert.Equal(0, await context.Database.SqlQueryRaw<int>(
                 "SELECT COUNT(*) AS Value FROM pragma_table_info('Appointments') WHERE name = 'ScheduleRevision'")
+                .SingleAsync());
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            foreach (string suffix in new[] { "", "-journal", "-wal", "-shm" })
+            {
+                string candidate = path + suffix;
+                if (File.Exists(candidate)) File.Delete(candidate);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task MissedFollowUpMigration_PreservesExistingReminderAndAddsGenerationKey()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"GolddieFollowUpMigration_{Guid.NewGuid():N}.db");
+        try
+        {
+            var options = new DbContextOptionsBuilder<ClinicDbContext>()
+                .UseSqlite($"Data Source={path}")
+                .Options;
+            await using var context = new ClinicDbContext(options);
+            await context.Database.MigrateAsync(NoShowMigration);
+            await context.Database.ExecuteSqlRawAsync(
+                "INSERT INTO Patients (PatientNumber, FirstName, LastName, CreatedAtUtc, HasSmsReminderConsent, SmsReminderConsentGeneration) VALUES ('MIG-FUP', 'Legacy', 'Patient', '2026-01-01 00:00:00', 1, 1);");
+            await context.Database.ExecuteSqlRawAsync(
+                "INSERT INTO Appointments (PatientId, AppointmentDate, StartTime, Purpose, Status, CreatedAtUtc, IsArchived, ScheduleRevision, AttendanceStatus) VALUES (1, '2026-12-10', '09:00:00', 'Existing appointment', 'Scheduled', '2026-01-01 00:00:00', 0, 1, 'NotRecorded');");
+            await context.Database.ExecuteSqlRawAsync(
+                "INSERT INTO AppointmentSmsReminders (AppointmentId, ScheduleRevision, ConsentGeneration, ReminderType, ScheduledAtUtc, AppointmentDateSnapshot, AppointmentStartTimeSnapshot, Status, CreatedAtUtc, StatusChangedAtUtc) VALUES (1, 1, 1, 'Advance3Day', '2026-12-07 01:00:00', '2026-12-10', '09:00:00', 'Pending', '2026-12-01 00:00:00', '2026-12-01 00:00:00');");
+
+            await context.Database.MigrateAsync(MissedFollowUpMigration);
+
+            Assert.Equal(1, await context.Database.SqlQueryRaw<int>(
+                "SELECT COUNT(*) AS Value FROM AppointmentSmsReminders WHERE ReminderType = 'Advance3Day' AND Status = 'Pending'")
+                .SingleAsync());
+            Assert.Equal(1, await context.Database.SqlQueryRaw<int>(
+                "SELECT COUNT(*) AS Value FROM pragma_table_info('AppointmentSmsReminders') WHERE name = 'NoShowDetectedAtUtcSnapshot'")
+                .SingleAsync());
+            Assert.Equal(1, await context.Database.SqlQueryRaw<int>(
+                "SELECT COUNT(*) AS Value FROM sqlite_master WHERE type = 'index' AND name = 'IX_AppointmentSmsReminders_AppointmentId_NoShowDetectedAtUtcSnapshot_ReminderType'")
+                .SingleAsync());
+
+            const string followUpInsert =
+                "INSERT INTO AppointmentSmsReminders (AppointmentId, ScheduleRevision, ConsentGeneration, ReminderType, NoShowDetectedAtUtcSnapshot, ScheduledAtUtc, AppointmentDateSnapshot, AppointmentStartTimeSnapshot, Status, CreatedAtUtc, StatusChangedAtUtc) VALUES (1, 1, 1, 'MissedFollowUp1', '2026-12-09 01:00:00', '2026-12-10 02:00:00', '2026-12-10', '09:00:00', 'Pending', '2026-12-09 01:01:00', '2026-12-09 01:01:00');";
+            await context.Database.ExecuteSqlRawAsync(followUpInsert);
+            await Assert.ThrowsAsync<SqliteException>(() =>
+                context.Database.ExecuteSqlRawAsync(followUpInsert));
+            await Assert.ThrowsAnyAsync<Exception>(() =>
+                context.Database.MigrateAsync(NoShowMigration));
+            Assert.Contains(MissedFollowUpMigration,
+                await context.Database.GetAppliedMigrationsAsync());
+            Assert.Equal(2, await context.Database.SqlQueryRaw<int>(
+                "SELECT COUNT(*) AS Value FROM AppointmentSmsReminders")
+                .SingleAsync());
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            foreach (string suffix in new[] { "", "-journal", "-wal", "-shm" })
+            {
+                string candidate = path + suffix;
+                if (File.Exists(candidate)) File.Delete(candidate);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task NoShowDetectionEligibilityMigration_DefaultsExistingAppointmentsToIneligible()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"GoldiNoShowEligibility_{Guid.NewGuid():N}.db");
+        try
+        {
+            var options = new DbContextOptionsBuilder<ClinicDbContext>()
+                .UseSqlite($"Data Source={path}")
+                .Options;
+            await using var context = new ClinicDbContext(options);
+            await context.Database.MigrateAsync(NoShowMigration);
+            await context.Database.ExecuteSqlRawAsync(
+                "INSERT INTO Patients (PatientNumber, FirstName, LastName, CreatedAtUtc) VALUES ('LEGACY-NOSHOW', 'Legacy', 'Patient', '2026-01-01 00:00:00');");
+            await context.Database.ExecuteSqlRawAsync(
+                "INSERT INTO Appointments (PatientId, AppointmentDate, StartTime, Purpose, Status, CreatedAtUtc, IsArchived, AttendanceStatus) VALUES (1, '2026-12-09', '09:00:00', 'Historical appointment', 'Scheduled', '2026-01-01 00:00:00', 0, 'NotRecorded');");
+
+            await context.Database.MigrateAsync(NoShowEligibilityMigration);
+
+            Assert.False(await context.Database.SqlQueryRaw<bool>(
+                "SELECT IsNoShowDetectionEligible AS Value FROM Appointments WHERE Id = 1")
+                .SingleAsync());
+            Assert.Equal("Scheduled", await context.Database.SqlQueryRaw<string>(
+                "SELECT Status AS Value FROM Appointments WHERE Id = 1")
                 .SingleAsync());
         }
         finally

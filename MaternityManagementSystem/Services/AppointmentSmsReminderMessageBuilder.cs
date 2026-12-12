@@ -5,6 +5,13 @@ namespace MaternityManagementSystem.Services;
 /// <summary>Builds the intentionally generic, non-clinical reminder message.</summary>
 public sealed class AppointmentSmsReminderMessageBuilder
 {
+    public string BuildMissedFollowUp(string clinicName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(clinicName);
+        return $"{clinicName.Trim()}: We missed you at your scheduled appointment. " +
+               "Please contact the clinic to arrange another appointment.";
+    }
+
     public string Build(
         string clinicName,
         DateOnly appointmentDate,

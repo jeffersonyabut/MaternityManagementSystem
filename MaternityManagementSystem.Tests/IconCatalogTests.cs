@@ -21,6 +21,7 @@ public sealed class IconCatalogTests
             IconCatalog.AuditLog,
             IconCatalog.SmsReminderMonitoring,
             IconCatalog.SystemSettings,
+            IconCatalog.Appearance,
             IconCatalog.SignOut
         ];
 
@@ -30,6 +31,7 @@ public sealed class IconCatalogTests
         Assert.Equal(PackIconKind.CalendarMonth, IconCatalog.Appointments);
         Assert.Equal(PackIconKind.Stethoscope, IconCatalog.PrenatalVisits);
         Assert.Equal(PackIconKind.Flask, IconCatalog.LaboratoryResults);
+        Assert.Equal(PackIconKind.Palette, IconCatalog.Appearance);
     }
 
     [Fact]

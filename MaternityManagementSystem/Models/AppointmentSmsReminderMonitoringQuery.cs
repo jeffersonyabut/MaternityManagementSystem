@@ -31,7 +31,26 @@ public sealed record AppointmentSmsReminderMonitoringRecord(
     DateTime CreatedAtUtc,
     DateTime StatusChangedAtUtc,
     DateTime? AttemptStartedAtUtc,
-    DateTime? FinalizedAtUtc);
+    DateTime? FinalizedAtUtc)
+{
+    public string StatusDisplay => Status switch
+    {
+        AppointmentSmsReminderStatus.Unknown => "Unknown — manual review",
+        AppointmentSmsReminderStatus.Skipped when SanitizedOutcomeCode == "followup_expired" =>
+            "Suppressed (expired)",
+        _ => Status.ToString()
+    };
+
+    public string ReminderTypeDisplay => ReminderType switch
+    {
+        AppointmentSmsReminderType.MissedFollowUp1 => "Missed follow-up 1",
+        AppointmentSmsReminderType.MissedFollowUp2 => "Missed follow-up 2",
+        AppointmentSmsReminderType.MissedFollowUp3 => "Missed follow-up 3",
+        AppointmentSmsReminderType.Advance3Day => "Advance 3-day",
+        AppointmentSmsReminderType.Final24Hour => "Final 24-hour",
+        _ => ReminderType.ToString()
+    };
+}
 
 public sealed record AppointmentSmsReminderStatusCount(
     AppointmentSmsReminderStatus Status,

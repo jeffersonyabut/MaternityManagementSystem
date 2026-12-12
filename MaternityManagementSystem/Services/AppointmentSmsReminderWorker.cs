@@ -41,6 +41,46 @@ public sealed class AppointmentSmsReminderWorker
         }
     }
 
+    /// <summary>
+    /// Runs the regular reminder cycle in detection, reconciliation, and
+    /// dispatch order. Detection failures are logged and retried next cycle;
+    /// reconciliation and dispatch retain the worker's existing failure path.
+    /// </summary>
+    public static async Task RunMissedAppointmentCycleAsync(
+        AppointmentMissedDetectionService? detectionService,
+        AppointmentSmsReminderService schedulingService,
+        AppointmentSmsReminderDispatchService dispatchService,
+        DateTime? nowUtc = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(schedulingService);
+        ArgumentNullException.ThrowIfNull(dispatchService);
+
+        if (detectionService is not null)
+        {
+            try
+            {
+                await detectionService.DetectMissedAppointmentsAsync(
+                    nowUtc,
+                    cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                Debug.WriteLine(
+                    "Missed appointment detection failed; the next worker cycle will retry.");
+            }
+        }
+
+        await schedulingService.ReconcileAllAsync(nowUtc, cancellationToken);
+        await dispatchService.DispatchDueRemindersAfterReconciliationAsync(
+            nowUtc,
+            cancellationToken);
+    }
+
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)

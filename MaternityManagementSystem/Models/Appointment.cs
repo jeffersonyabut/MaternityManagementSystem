@@ -1,7 +1,14 @@
 
 using System;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MaternityManagementSystem.Models;
+
+public enum AppointmentAttendanceStatus
+{
+    NotRecorded,
+    Arrived
+}
 
 public class Appointment
 {
@@ -32,6 +39,23 @@ public class Appointment
 
     // Appointment status
     public string Status { get; set; } = "Scheduled";
+
+    public DateTime? NoShowDetectedAtUtc { get; set; }
+
+    public bool IsNoShowDetectionEligible { get; set; }
+
+    [NotMapped]
+    public string StatusDisplay =>
+        Status == "No-show" && NoShowDetectedAtUtc.HasValue
+            ? "No-show (Automatic)"
+            : Status;
+
+    public AppointmentAttendanceStatus AttendanceStatus { get; set; } =
+        AppointmentAttendanceStatus.NotRecorded;
+
+    public DateTime? ArrivedAtUtc { get; set; }
+
+    public int? ArrivedByStaffId { get; set; }
 
     // Cancellation information
     public string? CancellationReason { get; set; }
