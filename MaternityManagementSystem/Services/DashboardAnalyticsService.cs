@@ -82,6 +82,7 @@ public class DashboardAnalyticsService : IDashboardAnalyticsService
         // Summary statistics
         int totalPatients = await dbContext.Patients
             .AsNoTracking()
+            .Where(patient => !patient.IsArchived)
             .CountAsync(cancellationToken);
 
         int activePregnancies = await dbContext.Pregnancies

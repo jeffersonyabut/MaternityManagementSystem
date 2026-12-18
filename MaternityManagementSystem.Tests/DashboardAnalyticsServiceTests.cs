@@ -145,6 +145,62 @@ public class DashboardAnalyticsServiceTests
     }
 
     [Fact]
+    public async Task GetDashboardDataAsync_CountsOnlyActivePatientsAndCountsRestoredPatientsAgain()
+    {
+        await using var testDatabase =
+            await TestDatabase.CreateAsync();
+
+        var service = await CreateServiceAsync(testDatabase);
+        int archivedPatientId;
+
+        await using (var db =
+            await testDatabase.Factory.CreateDbContextAsync())
+        {
+            var activePatient = CreatePatient(
+                "DASH-ACTIVE-001",
+                "Active",
+                FixedUtcNow);
+            var archivedPatient = CreatePatient(
+                "DASH-ARCHIVED-001",
+                "Archived",
+                FixedUtcNow);
+            archivedPatient.IsArchived = true;
+
+            db.Patients.AddRange(activePatient, archivedPatient);
+            await db.SaveChangesAsync();
+
+            archivedPatientId = archivedPatient.Id;
+        }
+
+        DashboardData result =
+            await service.GetDashboardDataAsync();
+
+        Assert.Equal(1, result.TotalPatients);
+
+        // Registration trends remain historical and include archived patients.
+        Assert.Equal(
+            new[] { 0, 0, 0, 0, 0, 2 },
+            result.MonthlyRegistrations
+                .Select(item => item.Count)
+                .ToArray());
+
+        await using (var db =
+            await testDatabase.Factory.CreateDbContextAsync())
+        {
+            Patient restoredPatient = await db.Patients
+                .SingleAsync(patient => patient.Id == archivedPatientId);
+            restoredPatient.IsArchived = false;
+            restoredPatient.ArchivedAtUtc = null;
+            restoredPatient.ArchiveReason = null;
+            await db.SaveChangesAsync();
+        }
+
+        result = await service.GetDashboardDataAsync();
+
+        Assert.Equal(2, result.TotalPatients);
+    }
+
+    [Fact]
     public async Task GetDashboardDataAsync_CountsOnlyCompletedDatedLiveBirthsOncePerPregnancy()
     {
         await using var testDatabase =

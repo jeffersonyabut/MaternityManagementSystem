@@ -130,7 +130,7 @@
                 <UniformGrid Columns="5"
                              Margin="0,0,0,16">
 
-                    <!-- Total Patients -->
+                    <!-- Active Patients -->
                     <Border Style="{StaticResource InteractiveCardStyle}"
                             Margin="6,0"
                             Cursor="Hand"
@@ -146,7 +146,7 @@
 
                         <StackPanel>
                             <Grid>
-                                <TextBlock Text="Total Patients"
+                                <TextBlock Text="Active Patients"
                                            Style="{StaticResource SecondaryTextStyle}"
                                            VerticalAlignment="Center"/>
 
