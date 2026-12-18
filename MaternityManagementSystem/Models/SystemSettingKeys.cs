@@ -15,6 +15,7 @@ public static class SystemSettingKeys
     public static class Appointments
     {
         public const string DefaultDuration = "Appointments.DefaultDuration";
+        public const string SlotIntervalMinutes = "Appointments.SlotIntervalMinutes";
     }
 
     public static class Notifications

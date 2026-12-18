@@ -15,6 +15,7 @@ public static class SystemSettingDefaults
 
             // Appointment Settings
             [SystemSettingKeys.Appointments.DefaultDuration] = "30",
+            [SystemSettingKeys.Appointments.SlotIntervalMinutes] = "30",
 
             // Notification Settings
             [SystemSettingKeys.Notifications.SmsEnabled] = "false",

@@ -116,6 +116,28 @@ public partial class AppointmentViewModel : ObservableObject
     "Loading appointment duration...";
 
     [ObservableProperty]
+    private ObservableCollection<TimeOnly> availableStartTimes = new();
+
+    [ObservableProperty]
+    private DateOnly? appointmentDateForAvailability;
+
+    [ObservableProperty]
+    private TimeOnly? selectedStartTime;
+
+    [ObservableProperty]
+    private bool isLoadingAvailableStartTimes;
+
+    [ObservableProperty]
+    private string availabilityMessage = "Select an appointment date to view available times.";
+
+    public bool CanSelectAvailableStartTime =>
+        AppointmentDateForAvailability.HasValue &&
+        !IsLoadingAvailableStartTimes &&
+        AvailableStartTimes.Count > 0;
+
+    private int _availabilityRequestId;
+
+    [ObservableProperty]
     private bool isBusy;
 
     [ObservableProperty]
@@ -139,12 +161,88 @@ public partial class AppointmentViewModel : ObservableObject
                     .GetDefaultAppointmentDurationMinutesAsync();
 
             DefaultDurationMessage =
-                $"If no end time is provided, the appointment will use a {duration}-minute duration.";
+                $"Each appointment occupies {duration} minutes by default.";
         }
         catch
         {
             DefaultDurationMessage =
-                "If no end time is provided, the configured appointment duration will be applied.";
+                "The configured appointment duration will be applied automatically.";
+        }
+    }
+
+    public async Task RefreshAvailableStartTimesAsync(
+        DateOnly? appointmentDate,
+        CancellationToken cancellationToken = default)
+    {
+        int requestId = Interlocked.Increment(ref _availabilityRequestId);
+        TimeOnly? previousSelection = SelectedStartTime;
+        AppointmentDateForAvailability = appointmentDate;
+        AvailableStartTimes.Clear();
+        SelectedStartTime = null;
+        OnPropertyChanged(nameof(CanSelectAvailableStartTime));
+
+        if (!appointmentDate.HasValue)
+        {
+            IsLoadingAvailableStartTimes = false;
+            AvailabilityMessage = "Select an appointment date to view available times.";
+            OnPropertyChanged(nameof(CanSelectAvailableStartTime));
+            return;
+        }
+
+        IsLoadingAvailableStartTimes = true;
+        AvailabilityMessage = "Loading available appointment times...";
+        OnPropertyChanged(nameof(CanSelectAvailableStartTime));
+
+        try
+        {
+            IReadOnlyList<TimeOnly> available =
+                await _appointmentService.GetAvailableAppointmentStartTimesAsync(
+                    appointmentDate.Value,
+                    cancellationToken: cancellationToken);
+
+            if (requestId != _availabilityRequestId)
+            {
+                return;
+            }
+
+            foreach (TimeOnly startTime in available)
+            {
+                AvailableStartTimes.Add(startTime);
+            }
+
+            if (previousSelection.HasValue &&
+                AvailableStartTimes.Contains(previousSelection.Value))
+            {
+                SelectedStartTime = previousSelection;
+            }
+
+            AvailabilityMessage = AvailableStartTimes.Count == 0
+                ? "No appointment times are available on this date."
+                : "Select an available start time.";
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            if (requestId == _availabilityRequestId)
+            {
+                AvailabilityMessage = "Loading appointment times was cancelled.";
+            }
+        }
+        catch (Exception)
+        {
+            if (requestId == _availabilityRequestId)
+            {
+                AvailableStartTimes.Clear();
+                SelectedStartTime = null;
+                AvailabilityMessage = "Unable to load available times. Please try again.";
+            }
+        }
+        finally
+        {
+            if (requestId == _availabilityRequestId)
+            {
+                IsLoadingAvailableStartTimes = false;
+                OnPropertyChanged(nameof(CanSelectAvailableStartTime));
+            }
         }
     }
 

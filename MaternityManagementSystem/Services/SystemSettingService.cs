@@ -10,6 +10,9 @@ public sealed class SystemSettingService
     public const int MinimumAppointmentDurationMinutes = 5;
     public const int MaximumAppointmentDurationMinutes = 240;
     public const int DefaultAppointmentDurationMinutes = 30;
+    public const int MinimumAppointmentSlotIntervalMinutes = 5;
+    public const int MaximumAppointmentSlotIntervalMinutes = 240;
+    public const int DefaultAppointmentSlotIntervalMinutes = 30;
 
     private static readonly HashSet<string> KnownSettingKeys =
     [
@@ -19,6 +22,7 @@ public sealed class SystemSettingService
         SystemSettingKeys.Clinic.ContactNumber,
         SystemSettingKeys.Clinic.Email,
         SystemSettingKeys.Appointments.DefaultDuration,
+        SystemSettingKeys.Appointments.SlotIntervalMinutes,
         SystemSettingKeys.Notifications.SmsEnabled,
         SystemSettingKeys.Notifications.AppointmentReminders,
         SystemSettingKeys.Regional.TimeZone,
@@ -195,6 +199,23 @@ public sealed class SystemSettingService
                     $"Default appointment duration must be between " +
                     $"{MinimumAppointmentDurationMinutes} and " +
                     $"{MaximumAppointmentDurationMinutes} minutes.");
+            }
+        }
+
+        if (key == SystemSettingKeys.Appointments.SlotIntervalMinutes)
+        {
+            if (!int.TryParse(
+                    value,
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out int interval) ||
+                interval < MinimumAppointmentSlotIntervalMinutes ||
+                interval > MaximumAppointmentSlotIntervalMinutes)
+            {
+                throw new ArgumentException(
+                    $"Appointment slot interval must be between " +
+                    $"{MinimumAppointmentSlotIntervalMinutes} and " +
+                    $"{MaximumAppointmentSlotIntervalMinutes} minutes.");
             }
         }
 

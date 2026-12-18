@@ -219,20 +219,30 @@
                                     Grid.ColumnSpan="3"
                                     Padding="8"
                                     Margin="0,0,0,18"
+                                    SelectedDateChanged="AppointmentDatePicker_SelectedDateChanged"
                                     materialDesign:HintAssist.Hint="Appointment date *"/>
 
-                        <TextBox x:Name="StartTimeBox"
-                                 Grid.Row="1"
-                                 Grid.Column="0"
-                                 Padding="10"
-                                 materialDesign:HintAssist.Hint="Start time * (e.g. 08:30 AM)"/>
-
-                        <TextBox x:Name="EndTimeBox"
-                                 Grid.Row="1"
-                                 Grid.Column="2"
-                                 Padding="10"
-                                 materialDesign:HintAssist.Hint="End time (optional)"/>
+                        <ComboBox x:Name="StartTimeComboBox"
+                                  Grid.Row="1"
+                                  Grid.ColumnSpan="3"
+                                  ItemsSource="{Binding AvailableStartTimes}"
+                                  SelectedItem="{Binding SelectedStartTime, Mode=TwoWay}"
+                                  IsEnabled="{Binding CanSelectAvailableStartTime}"
+                                  MinHeight="{StaticResource GoldiControlHeight}"
+                                  materialDesign:HintAssist.Hint="Available start time *">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding StringFormat={}{0:hh:mm tt}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                     </Grid>
+
+                    <TextBlock Text="{Binding AvailabilityMessage}"
+                               FontSize="12"
+                               Opacity="0.75"
+                               Margin="0,8,0,0"
+                               TextWrapping="Wrap"/>
 
                     <TextBlock Text="{Binding DefaultDurationMessage}"
                                FontSize="12"

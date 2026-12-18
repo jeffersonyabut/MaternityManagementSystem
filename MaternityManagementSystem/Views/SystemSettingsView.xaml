@@ -195,7 +195,23 @@
                                          Text="{Binding DefaultAppointmentDuration, UpdateSourceTrigger=PropertyChanged}"
                                          ToolTip="Enter the default appointment duration in minutes"/>
 
-                                <TextBlock Text="Used when creating appointments without a specified duration."
+                                <TextBlock Text="How long each appointment occupies the schedule."
+                                           FontSize="10"
+                                           Foreground="{DynamicResource SecondaryText}"
+                                           Margin="0,6,0,0"/>
+
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+
+                                <TextBlock Text="Appointment Start-Time Interval (minutes)"
+                                           Style="{StaticResource FieldLabelStyle}"/>
+
+                                <TextBox Style="{StaticResource SettingsTextBoxStyle}"
+                                         Text="{Binding AppointmentSlotIntervalMinutes, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="Enter the spacing between offered appointment start times"/>
+
+                                <TextBlock Text="Controls how frequently available start times are offered."
                                            FontSize="10"
                                            Foreground="{DynamicResource SecondaryText}"
                                            Margin="0,6,0,0"/>

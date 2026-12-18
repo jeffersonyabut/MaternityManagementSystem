@@ -166,6 +166,10 @@ public class SystemSettingsViewModelTests
             result.ViewModel.DefaultAppointmentDuration);
 
         Assert.Equal(
+            SystemSettingDefaults.Values[SystemSettingKeys.Appointments.SlotIntervalMinutes],
+            result.ViewModel.AppointmentSlotIntervalMinutes);
+
+        Assert.Equal(
             SystemSettingDefaults.Values[SystemSettingKeys.Regional.TimeZone],
             result.ViewModel.TimeZone);
 
@@ -312,6 +316,7 @@ public class SystemSettingsViewModelTests
         result.ViewModel.ClinicName = "  Golddie Clinic  ";
         result.ViewModel.ClinicAddress = "  General Santos City  ";
         result.ViewModel.DefaultAppointmentDuration = "45";
+        result.ViewModel.AppointmentSlotIntervalMinutes = "15";
         result.ViewModel.IsSmsEnabled = true;
 
         await result.ViewModel.SaveSettingsAsync();
@@ -343,13 +348,17 @@ public class SystemSettingsViewModelTests
             settings[SystemSettingKeys.Appointments.DefaultDuration]);
 
         Assert.Equal(
+            "15",
+            settings[SystemSettingKeys.Appointments.SlotIntervalMinutes]);
+
+        Assert.Equal(
             "true",
             settings[SystemSettingKeys.Notifications.SmsEnabled]);
 
-        Assert.Equal(4, settings.Count);
+        Assert.Equal(5, settings.Count);
 
         Assert.Equal(
-            4,
+            5,
             await dbContext.AuditLogs.CountAsync());
     }
 

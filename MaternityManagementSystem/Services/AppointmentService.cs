@@ -13,6 +13,9 @@ namespace MaternityManagementSystem.Services;
 
 public class AppointmentService
 {
+    public static readonly TimeOnly ClinicOpeningTime = new(8, 0);
+    public static readonly TimeOnly ClinicClosingTime = new(17, 0);
+
     private readonly RegionalSettingsService _regionalSettingsService;
     private readonly SystemSettingService _systemSettingService;
     private readonly AppointmentRepository _appointmentRepository;
@@ -74,10 +77,14 @@ public class AppointmentService
                 appointment.AppointmentDate,
                 appointment.StartTime))
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "An appointment cannot be scheduled in the past. " +
                 "Please select a future date and time.");
         }
+
+        // Registration supplies only a start time. Always calculate the
+        // persisted end time from the current configured duration.
+        appointment.EndTime = null;
 
         int defaultDuration =
             await GetDefaultAppointmentDurationMinutesAsync();
@@ -85,6 +92,7 @@ public class AppointmentService
         ApplyDefaultDuration(appointment, defaultDuration);
 
         AppointmentValidator.Validate(appointment);
+        ValidateScheduleWindow(appointment);
 
         await EnsureNoScheduleConflictAsync(
             appointment,
@@ -192,7 +200,7 @@ public class AppointmentService
 
         if (endDate < startDate)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "The end date cannot be earlier than the start date.");
         }
 
@@ -200,6 +208,107 @@ public class AppointmentService
             startDate,
             endDate,
             cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<TimeOnly>> GetAvailableAppointmentStartTimesAsync(
+        DateOnly appointmentDate,
+        int? excludingAppointmentId = null,
+        TimeSpan? appointmentDuration = null,
+        TimeOnly? preserveStartTime = null,
+        CancellationToken cancellationToken = default)
+    {
+        await _authorizationService.EnsureAuthenticatedAsync();
+
+        if (appointmentDate == default)
+        {
+            throw SafeUserFacingErrors.Argument(
+                "A valid appointment date is required.");
+        }
+
+        if (excludingAppointmentId is <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(excludingAppointmentId));
+        }
+
+        int defaultDuration =
+            await GetDefaultAppointmentDurationMinutesAsync();
+        TimeSpan effectiveDuration = appointmentDuration
+            ?? TimeSpan.FromMinutes(defaultDuration);
+        if (effectiveDuration <= TimeSpan.Zero ||
+            effectiveDuration >= TimeSpan.FromDays(1))
+        {
+            throw new ArgumentOutOfRangeException(nameof(appointmentDuration));
+        }
+
+        int interval = await GetAppointmentSlotIntervalMinutesAsync();
+        var existingAppointments = await _appointmentRepository.GetByDateRangeAsync(
+            appointmentDate,
+            appointmentDate,
+            cancellationToken);
+
+        var candidateStarts = new SortedSet<TimeOnly>();
+        int openingMinute = (int)ClinicOpeningTime.ToTimeSpan().TotalMinutes;
+        int closingMinute = (int)ClinicClosingTime.ToTimeSpan().TotalMinutes;
+        for (int minute = openingMinute; minute < closingMinute; minute += interval)
+        {
+            candidateStarts.Add(TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(minute)));
+        }
+
+        // Existing appointments may predate the interval grid. Keep an
+        // unchanged, valid edit selection available even when off-grid.
+        if (preserveStartTime.HasValue)
+        {
+            candidateStarts.Add(preserveStartTime.Value);
+        }
+
+        DateTime clinicNow = GetClinicLocalNow();
+        var available = new List<TimeOnly>();
+        foreach (TimeOnly candidateStart in candidateStarts)
+        {
+            TimeSpan candidateEndTime =
+                candidateStart.ToTimeSpan() + effectiveDuration;
+            if (candidateStart < ClinicOpeningTime ||
+                candidateStart >= ClinicClosingTime ||
+                candidateEndTime > ClinicClosingTime.ToTimeSpan())
+            {
+                continue;
+            }
+
+            TimeOnly candidateEnd = TimeOnly.FromTimeSpan(candidateEndTime);
+
+            if (appointmentDate == DateOnly.FromDateTime(clinicNow) &&
+                appointmentDate.ToDateTime(candidateStart) < clinicNow)
+            {
+                continue;
+            }
+
+            TimeSpan proposedStart = candidateStart.ToTimeSpan();
+            TimeSpan proposedEnd = candidateEnd.ToTimeSpan();
+            bool overlaps = existingAppointments.Any(existing =>
+            {
+                if (existing.Id == excludingAppointmentId ||
+                    existing.IsArchived ||
+                    existing.Status is not ("Scheduled" or "Confirmed"))
+                {
+                    return false;
+                }
+
+                TimeSpan existingStart = existing.StartTime.ToTimeSpan();
+                TimeSpan existingEnd = existing.EndTime?.ToTimeSpan()
+                    ?? TimeSpan.FromMinutes(Math.Min(
+                        existingStart.TotalMinutes + defaultDuration,
+                        TimeSpan.FromDays(1).TotalMinutes));
+
+                return proposedStart < existingEnd && existingStart < proposedEnd;
+            });
+
+            if (!overlaps)
+            {
+                available.Add(candidateStart);
+            }
+        }
+
+        return available;
     }
 
     public async Task<List<Appointment>> GetForReportAsync(
@@ -215,7 +324,7 @@ public class AppointmentService
             endDate.HasValue &&
             startDate.Value > endDate.Value)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "The start date cannot be later than the end date.");
         }
 
@@ -239,7 +348,7 @@ public class AppointmentService
                     normalizedStatus,
                     StringComparer.OrdinalIgnoreCase))
             {
-                throw new ArgumentException(
+                throw SafeUserFacingErrors.Argument(
                     "Invalid appointment status.",
                     nameof(status));
             }
@@ -266,7 +375,7 @@ public class AppointmentService
             endDate.HasValue &&
             startDate.Value > endDate.Value)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "The start date cannot be later than the end date.");
         }
 
@@ -288,7 +397,7 @@ public class AppointmentService
             endDate.HasValue &&
             startDate.Value > endDate.Value)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "The start date cannot be later than the end date.");
         }
 
@@ -310,7 +419,7 @@ public class AppointmentService
             endDate.HasValue &&
             startDate.Value > endDate.Value)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "The start date cannot be later than the end date.");
         }
 
@@ -332,7 +441,7 @@ public class AppointmentService
             endDate.HasValue &&
             startDate.Value > endDate.Value)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "The start date cannot be later than the end date.");
         }
 
@@ -355,7 +464,7 @@ public class AppointmentService
 
         if (updatedAppointment.Id <= 0)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "A valid appointment ID is required.",
                 nameof(updatedAppointment));
         }
@@ -367,13 +476,13 @@ public class AppointmentService
 
         if (existingAppointment is null)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "The appointment could not be found.");
         }
 
         if (existingAppointment.IsArchived)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "Archived appointments cannot be edited.");
         }
 
@@ -386,19 +495,19 @@ public class AppointmentService
                 "No-show",
                 StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "Use the audited No-show correction action and provide a reason.");
         }
 
         if (existingAppointment.PatientId != updatedAppointment.PatientId)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "An appointment cannot be reassigned to another patient.");
         }
 
         if (existingAppointment.PregnancyId != updatedAppointment.PregnancyId)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "An appointment cannot be reassigned to another pregnancy.");
         }
 
@@ -410,12 +519,19 @@ public class AppointmentService
             existingAppointment.StartTime !=
                 updatedAppointment.StartTime;
 
+        // The UI does not accept an end time. Preserve the stored duration
+        // only when the schedule is unchanged; a reschedule uses today's
+        // configured default duration.
+        updatedAppointment.EndTime = scheduleChanged
+            ? null
+            : existingAppointment.EndTime;
+
         if (scheduleChanged &&
             IsAppointmentInPast(
                 updatedAppointment.AppointmentDate,
                 updatedAppointment.StartTime))
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "An appointment cannot be rescheduled into the past. " +
                 "Please select a future date and time.");
         }
@@ -426,6 +542,10 @@ public class AppointmentService
         ApplyDefaultDuration(updatedAppointment, defaultDuration);
 
         AppointmentValidator.Validate(updatedAppointment);
+        if (scheduleChanged)
+        {
+            ValidateScheduleWindow(updatedAppointment);
+        }
 
         await EnsureNoScheduleConflictAsync(
             updatedAppointment,
@@ -503,7 +623,7 @@ public class AppointmentService
 
         if (string.IsNullOrWhiteSpace(cancellationReason))
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "A cancellation reason is required.",
                 nameof(cancellationReason));
         }
@@ -512,7 +632,7 @@ public class AppointmentService
 
         if (normalizedReason.Length > 1000)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Cancellation reason cannot exceed 1000 characters.");
         }
 
@@ -522,19 +642,19 @@ public class AppointmentService
 
         if (appointment is null)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "The appointment could not be found.");
         }
 
         if (appointment.IsArchived)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "Archived appointments cannot be cancelled.");
         }
 
         if (appointment.Status is "Completed" or "Cancelled" or "No-show")
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "This appointment can no longer be cancelled.");
         }
 
@@ -584,7 +704,7 @@ public class AppointmentService
 
         if (string.IsNullOrWhiteSpace(newStatus))
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Appointment status is required.",
                 nameof(newStatus));
         }
@@ -597,13 +717,13 @@ public class AppointmentService
 
         if (appointment is null)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "The appointment could not be found.");
         }
 
         if (appointment.IsArchived)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "Archived appointments cannot be updated.");
         }
 
@@ -615,7 +735,7 @@ public class AppointmentService
                 "No-show",
                 StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "Use the audited No-show correction action and provide a reason.");
         }
 
@@ -623,7 +743,7 @@ public class AppointmentService
                 "Cancelled",
                 StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Use CancelAppointmentAsync and provide a cancellation reason.");
         }
 
@@ -682,13 +802,13 @@ public class AppointmentService
         }
         if (string.IsNullOrWhiteSpace(correctionReason))
         {
-            throw new ArgumentException("A correction reason is required.", nameof(correctionReason));
+            throw SafeUserFacingErrors.Argument("A correction reason is required.", nameof(correctionReason));
         }
 
         string normalizedReason = correctionReason.Trim();
         if (normalizedReason.Length > 1000)
         {
-            throw new ArgumentException("Correction reason cannot exceed 1000 characters.");
+            throw SafeUserFacingErrors.Argument("Correction reason cannot exceed 1000 characters.");
         }
 
         UserSession currentUser = _sessionService.CurrentUser!;
@@ -731,11 +851,11 @@ public class AppointmentService
             appointmentId, cancellationToken);
         if (appointment is null)
         {
-            throw new InvalidOperationException("The appointment could not be found.");
+            throw SafeUserFacingErrors.Rule("The appointment could not be found.");
         }
         if (appointment.AppointmentDate != clinicToday)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "Arrival can only be recorded on the appointment date in the clinic's local time zone.");
         }
 
@@ -771,7 +891,7 @@ public class AppointmentService
 
         if (string.IsNullOrWhiteSpace(archiveReason))
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "An archive reason is required.",
                 nameof(archiveReason));
         }
@@ -780,7 +900,7 @@ public class AppointmentService
 
         if (normalizedReason.Length > 1000)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Archive reason cannot exceed 1000 characters.");
         }
 
@@ -839,7 +959,7 @@ public class AppointmentService
     {
         if (patientId <= 0)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "A valid patient must be selected.");
         }
 
@@ -849,7 +969,7 @@ public class AppointmentService
 
         if (patient is null)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "The selected patient could not be found.");
         }
 
@@ -860,7 +980,7 @@ public class AppointmentService
 
         if (pregnancyId <= 0)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "A valid pregnancy must be selected.");
         }
 
@@ -870,13 +990,13 @@ public class AppointmentService
 
         if (pregnancy is null)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "The selected pregnancy could not be found.");
         }
 
         if (pregnancy.PatientId != patientId)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "The selected pregnancy does not belong to the selected patient.");
         }
     }
@@ -931,7 +1051,7 @@ public class AppointmentService
 
             if (overlaps)
             {
-                throw new InvalidOperationException(
+                throw SafeUserFacingErrors.Rule(
                     $"This appointment overlaps with another appointment " +
                     $"scheduled at {existing.StartTime:hh:mm tt}.");
             }
@@ -943,7 +1063,7 @@ public class AppointmentService
     private DateTime GetClinicLocalNow()
     {
         return _regionalSettingsService.ConvertUtcToLocal(
-            DateTime.UtcNow);
+            _clock.UtcNow);
     }
 
     private bool IsAppointmentInPast(
@@ -977,6 +1097,39 @@ public class AppointmentService
         return SystemSettingService.DefaultAppointmentDurationMinutes;
     }
 
+    public async Task<int> GetAppointmentSlotIntervalMinutesAsync()
+    {
+        var setting = await _systemSettingService.GetByKeyAsync(
+            SystemSettingKeys.Appointments.SlotIntervalMinutes);
+
+        if (int.TryParse(
+                setting?.Value,
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out int interval) &&
+            interval >= SystemSettingService.MinimumAppointmentSlotIntervalMinutes &&
+            interval <= SystemSettingService.MaximumAppointmentSlotIntervalMinutes)
+        {
+            return interval;
+        }
+
+        return SystemSettingService.DefaultAppointmentSlotIntervalMinutes;
+    }
+
+    private static void ValidateScheduleWindow(Appointment appointment)
+    {
+        TimeOnly start = appointment.StartTime;
+        TimeOnly end = appointment.EndTime!.Value;
+        if (start < ClinicOpeningTime ||
+            start >= ClinicClosingTime ||
+            end > ClinicClosingTime)
+        {
+            throw SafeUserFacingErrors.Argument(
+                "Select an available appointment start time within clinic hours.");
+        }
+
+    }
+
     private static void ApplyDefaultDuration(
         Appointment appointment,
         int defaultDurationMinutes)
@@ -992,7 +1145,7 @@ public class AppointmentService
 
         if (proposedEndMinutes >= TimeSpan.FromDays(1).TotalMinutes)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "The appointment duration would extend past midnight. " +
                 "Please select an earlier start time.");
         }

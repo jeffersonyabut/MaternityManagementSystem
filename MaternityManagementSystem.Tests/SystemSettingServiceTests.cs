@@ -200,6 +200,46 @@ public class SystemSettingServiceTests
         Assert.Equal(duration, savedSetting.Value);
     }
 
+    [Theory]
+    [InlineData("4")]
+    [InlineData("241")]
+    [InlineData("0")]
+    [InlineData("abc")]
+    public async Task SaveBatchAsync_WhenSlotIntervalIsInvalid_ThrowsArgumentException(
+        string interval)
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(testDatabase);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => service.SaveBatchAsync(
+            new Dictionary<string, string>
+            {
+                [SystemSettingKeys.Appointments.SlotIntervalMinutes] = interval
+            }));
+    }
+
+    [Theory]
+    [InlineData("5")]
+    [InlineData("30")]
+    [InlineData("240")]
+    public async Task SaveBatchAsync_WhenSlotIntervalIsValid_SavesSetting(string interval)
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(testDatabase);
+
+        await service.SaveBatchAsync(new Dictionary<string, string>
+        {
+            [SystemSettingKeys.Appointments.SlotIntervalMinutes] = interval
+        });
+
+        await using var verificationContext =
+            await testDatabase.Factory.CreateDbContextAsync();
+        var savedSetting = await verificationContext.SystemSettings.SingleAsync();
+
+        Assert.Equal(SystemSettingKeys.Appointments.SlotIntervalMinutes, savedSetting.Key);
+        Assert.Equal(interval, savedSetting.Value);
+    }
+
     [Fact]
     public async Task SaveBatchAsync_WhenBooleanSettingIsInvalid_ThrowsArgumentException()
     {

@@ -506,6 +506,9 @@ public partial class SystemSettingsViewModel : ObservableObject
     [ObservableProperty]
     private string defaultAppointmentDuration = "30";
 
+    [ObservableProperty]
+    private string appointmentSlotIntervalMinutes = "30";
+
     // NOTIFICATION SETTINGS
 
     [ObservableProperty]
@@ -629,6 +632,10 @@ public partial class SystemSettingsViewModel : ObservableObject
             values,
             SystemSettingKeys.Appointments.DefaultDuration);
 
+        AppointmentSlotIntervalMinutes = GetValue(
+            values,
+            SystemSettingKeys.Appointments.SlotIntervalMinutes);
+
         IsSmsEnabled = bool.TryParse(
             GetValue(values, SystemSettingKeys.Notifications.SmsEnabled),
             out bool smsEnabled) && smsEnabled;
@@ -685,6 +692,22 @@ public partial class SystemSettingsViewModel : ObservableObject
                 return;
             }
 
+            if (!int.TryParse(
+                    AppointmentSlotIntervalMinutes,
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out int slotInterval) ||
+                slotInterval < SystemSettingService.MinimumAppointmentSlotIntervalMinutes ||
+                slotInterval > SystemSettingService.MaximumAppointmentSlotIntervalMinutes)
+            {
+                StatusMessage =
+                    $"Appointment slot interval must be between " +
+                    $"{SystemSettingService.MinimumAppointmentSlotIntervalMinutes} and " +
+                    $"{SystemSettingService.MaximumAppointmentSlotIntervalMinutes} minutes.";
+
+                return;
+            }
+
             var updatedValues = new Dictionary<string, string>(
                 StringComparer.Ordinal)
             {
@@ -696,6 +719,9 @@ public partial class SystemSettingsViewModel : ObservableObject
 
                 [SystemSettingKeys.Appointments.DefaultDuration] =
                     duration.ToString(CultureInfo.InvariantCulture),
+
+                [SystemSettingKeys.Appointments.SlotIntervalMinutes] =
+                    slotInterval.ToString(CultureInfo.InvariantCulture),
 
                 [SystemSettingKeys.Notifications.SmsEnabled] =
                     IsSmsEnabled.ToString().ToLowerInvariant(),

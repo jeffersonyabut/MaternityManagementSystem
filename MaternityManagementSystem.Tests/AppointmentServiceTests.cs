@@ -4,6 +4,7 @@ using MaternityManagementSystem.Models;
 using MaternityManagementSystem.Repositories;
 using MaternityManagementSystem.Services;
 using MaternityManagementSystem.Sessions;
+using MaternityManagementSystem.ViewModels;
 
 namespace MaternityManagementSystem.Tests;
 
@@ -12,7 +13,8 @@ public class AppointmentServiceTests
     private static async Task<AppointmentService> CreateServiceAsync(
         TestDatabase testDatabase,
         string? configuredDuration = "30",
-        DateTime? clockUtcNow = null)
+        DateTime? clockUtcNow = null,
+        string? configuredSlotInterval = "30")
     {
         int staffId;
         const string username = "appointment-test-user";
@@ -39,6 +41,15 @@ public class AppointmentServiceTests
                 {
                     Key = SystemSettingKeys.Appointments.DefaultDuration,
                     Value = configuredDuration
+                });
+            }
+
+            if (configuredSlotInterval is not null)
+            {
+                dbContext.SystemSettings.Add(new SystemSetting
+                {
+                    Key = SystemSettingKeys.Appointments.SlotIntervalMinutes,
+                    Value = configuredSlotInterval
                 });
             }
 
@@ -195,6 +206,205 @@ public class AppointmentServiceTests
         Assert.Equal(30, result);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("invalid")]
+    [InlineData("241")]
+    public async Task GetAppointmentSlotIntervalMinutesAsync_WhenMissingOrInvalid_ReturnsThirty(
+        string? configuredInterval)
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(
+            testDatabase,
+            configuredSlotInterval: configuredInterval);
+
+        Assert.Equal(30, await service.GetAppointmentSlotIntervalMinutesAsync());
+    }
+
+    [Fact]
+    public async Task GetAvailableAppointmentStartTimesAsync_DefaultsToThirtyMinuteGrid()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(testDatabase);
+
+        var available = await service.GetAvailableAppointmentStartTimesAsync(GetFutureDate());
+
+        Assert.Equal(18, available.Count);
+        Assert.Equal(new TimeOnly(8, 0), available[0]);
+        Assert.Equal(new TimeOnly(8, 30), available[1]);
+        Assert.Equal(new TimeOnly(16, 30), available[^1]);
+    }
+
+    [Fact]
+    public async Task GetAvailableAppointmentStartTimesAsync_UsesConfiguredIntervalIndependentlyOfDuration()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(
+            testDatabase,
+            configuredDuration: "30",
+            configuredSlotInterval: "45");
+
+        var available = await service.GetAvailableAppointmentStartTimesAsync(GetFutureDate());
+
+        Assert.Equal(12, available.Count);
+        Assert.Equal(new TimeOnly(8, 0), available[0]);
+        Assert.Equal(new TimeOnly(8, 45), available[1]);
+        Assert.Equal(new TimeOnly(16, 15), available[^1]);
+        Assert.Equal(30, await service.GetDefaultAppointmentDurationMinutesAsync());
+    }
+
+    [Fact]
+    public async Task GetAvailableAppointmentStartTimesAsync_ExcludesAppointmentsThatWouldEndAfterClosing()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(
+            testDatabase,
+            configuredDuration: "30",
+            configuredSlotInterval: "5");
+
+        var available = await service.GetAvailableAppointmentStartTimesAsync(GetFutureDate());
+
+        Assert.Contains(new TimeOnly(16, 30), available);
+        Assert.DoesNotContain(new TimeOnly(16, 35), available);
+    }
+
+    [Theory]
+    [InlineData("Scheduled", false)]
+    [InlineData("Confirmed", false)]
+    [InlineData("Completed", true)]
+    [InlineData("Cancelled", true)]
+    [InlineData("No-show", true)]
+    public async Task GetAvailableAppointmentStartTimesAsync_UsesActiveStatusAndArchiveRules(
+        string status,
+        bool slotAvailable)
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(testDatabase);
+        int patientId = await CreatePatientAsync(testDatabase);
+        DateOnly date = GetFutureDate();
+
+        await using (var dbContext = await testDatabase.Factory.CreateDbContextAsync())
+        {
+            var seededAppointment = CreateAppointment(
+                patientId,
+                new TimeOnly(8, 0),
+                new TimeOnly(8, 30));
+            seededAppointment.AppointmentDate = date;
+            seededAppointment.Status = status;
+            dbContext.Appointments.Add(seededAppointment);
+            await dbContext.SaveChangesAsync();
+        }
+
+        var available = await service.GetAvailableAppointmentStartTimesAsync(date);
+        Assert.Equal(slotAvailable, available.Contains(new TimeOnly(8, 0)));
+    }
+
+    [Fact]
+    public async Task GetAvailableAppointmentStartTimesAsync_ArchivedAppointmentDoesNotBlock()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(testDatabase);
+        int patientId = await CreatePatientAsync(testDatabase);
+        var archived = CreateAppointment(
+            patientId,
+            new TimeOnly(8, 0),
+            new TimeOnly(8, 30));
+        archived.AppointmentDate = GetFutureDate();
+        archived.IsArchived = true;
+        archived.ArchivedAtUtc = DateTime.UtcNow;
+
+        await using (var dbContext = await testDatabase.Factory.CreateDbContextAsync())
+        {
+            dbContext.Appointments.Add(archived);
+            await dbContext.SaveChangesAsync();
+        }
+
+        var available = await service.GetAvailableAppointmentStartTimesAsync(GetFutureDate());
+        Assert.Contains(new TimeOnly(8, 0), available);
+    }
+
+    [Fact]
+    public async Task GetAvailableAppointmentStartTimesAsync_UsesHalfOpenIntervals()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(testDatabase);
+        int patientId = await CreatePatientAsync(testDatabase);
+        var adjacent = CreateAppointment(
+            patientId,
+            new TimeOnly(7, 30),
+            new TimeOnly(8, 0));
+        adjacent.AppointmentDate = GetFutureDate();
+
+        await using (var dbContext = await testDatabase.Factory.CreateDbContextAsync())
+        {
+            dbContext.Appointments.Add(adjacent);
+            await dbContext.SaveChangesAsync();
+        }
+
+        var available = await service.GetAvailableAppointmentStartTimesAsync(GetFutureDate());
+        Assert.Contains(new TimeOnly(8, 0), available);
+    }
+
+    [Fact]
+    public async Task GetAvailableAppointmentStartTimesAsync_ExcludesAppointmentBeingEdited()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(testDatabase);
+        int patientId = await CreatePatientAsync(testDatabase);
+        int appointmentId;
+        var appointment = CreateAppointment(
+            patientId,
+            new TimeOnly(8, 0),
+            new TimeOnly(9, 0));
+        appointment.AppointmentDate = GetFutureDate();
+
+        await using (var dbContext = await testDatabase.Factory.CreateDbContextAsync())
+        {
+            dbContext.Appointments.Add(appointment);
+            await dbContext.SaveChangesAsync();
+            appointmentId = appointment.Id;
+        }
+
+        var available = await service.GetAvailableAppointmentStartTimesAsync(
+            GetFutureDate(),
+            excludingAppointmentId: appointmentId,
+            appointmentDuration: TimeSpan.FromHours(1),
+            preserveStartTime: new TimeOnly(8, 0));
+
+        Assert.Contains(new TimeOnly(8, 0), available);
+    }
+
+    [Fact]
+    public async Task GetAvailableAppointmentStartTimesAsync_UsesClinicLocalTimeForToday()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(
+            testDatabase,
+            clockUtcNow: new DateTime(2026, 12, 17, 0, 15, 0, DateTimeKind.Utc));
+        DateOnly clinicToday = new(2026, 12, 17);
+
+        var available = await service.GetAvailableAppointmentStartTimesAsync(clinicToday);
+
+        Assert.DoesNotContain(new TimeOnly(8, 0), available);
+        Assert.Contains(new TimeOnly(8, 30), available);
+    }
+
+    [Fact]
+    public async Task CreateAppointmentAsync_AlwaysCalculatesEndFromConfiguredDuration()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(testDatabase, "45");
+        int patientId = await CreatePatientAsync(testDatabase);
+        var appointment = CreateAppointment(
+            patientId,
+            new TimeOnly(10, 0),
+            new TimeOnly(10, 10));
+
+        var created = await service.CreateAppointmentAsync(appointment);
+
+        Assert.Equal(new TimeOnly(10, 45), created.EndTime);
+    }
+
     [Fact]
     public async Task CreateAppointmentAsync_WhenDefaultDurationExtendsPastMidnight_ThrowsArgumentException()
     {
@@ -223,7 +433,7 @@ public class AppointmentServiceTests
     }
 
     [Fact]
-    public async Task CreateAppointmentAsync_WhenManualDurationExceeds240Minutes_AllowsSameDayAppointment()
+    public async Task CreateAppointmentAsync_IgnoresCallerEndTimeAndUsesConfiguredDuration()
     {
         await using var testDatabase =
             await TestDatabase.CreateAsync();
@@ -244,7 +454,7 @@ public class AppointmentServiceTests
             appointment);
 
         Assert.Equal(
-            new TimeOnly(16, 0),
+            new TimeOnly(10, 30),
             result.EndTime);
 
         await using var verificationContext =
@@ -403,7 +613,7 @@ public class AppointmentServiceTests
     }
 
     [Fact]
-    public async Task CreateAppointmentAsync_WhenEndTimeIsNotAfterStartTime_ThrowsArgumentException()
+    public async Task CreateAppointmentAsync_WhenCallerEndTimeIsNotAfterStartTime_UsesConfiguredDuration()
     {
         await using var testDatabase =
             await TestDatabase.CreateAsync();
@@ -418,14 +628,13 @@ public class AppointmentServiceTests
             new TimeOnly(10, 0),
             new TimeOnly(10, 0));
 
-        await Assert.ThrowsAsync<ArgumentException>(
-            () => service.CreateAppointmentAsync(appointment));
+        var created = await service.CreateAppointmentAsync(appointment);
+        Assert.Equal(new TimeOnly(10, 30), created.EndTime);
 
         await using var verificationContext =
             await testDatabase.Factory.CreateDbContextAsync();
 
-        Assert.Empty(
-            await verificationContext.Appointments.ToListAsync());
+        Assert.Single(await verificationContext.Appointments.ToListAsync());
     }
 
     [Fact]
@@ -499,7 +708,7 @@ public class AppointmentServiceTests
             updatedAppointment);
 
         Assert.Equal(new TimeOnly(11, 0), result.StartTime);
-        Assert.Equal(new TimeOnly(11, 45), result.EndTime);
+        Assert.Equal(new TimeOnly(11, 30), result.EndTime);
         Assert.Equal(
             "Updated prenatal consultation",
             result.Purpose);
@@ -511,7 +720,7 @@ public class AppointmentServiceTests
             await verificationContext.Appointments.SingleAsync();
 
         Assert.Equal(new TimeOnly(11, 0), savedAppointment.StartTime);
-        Assert.Equal(new TimeOnly(11, 45), savedAppointment.EndTime);
+        Assert.Equal(new TimeOnly(11, 30), savedAppointment.EndTime);
         Assert.NotNull(savedAppointment.UpdatedAtUtc);
 
         Assert.True(
@@ -519,6 +728,142 @@ public class AppointmentServiceTests
                 audit => audit.EntityType == "Appointment" &&
                          audit.EntityId == appointmentId &&
                          audit.Action == "Updated"));
+    }
+
+    [Fact]
+    public async Task UpdateAppointmentAsync_WhenScheduleIsUnchanged_PreservesExistingDuration()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(testDatabase, "30");
+        int patientId = await CreatePatientAsync(testDatabase);
+        int appointmentId;
+        var date = GetFutureDate();
+
+        await using (var dbContext = await testDatabase.Factory.CreateDbContextAsync())
+        {
+            var appointment = CreateAppointment(
+                patientId,
+                new TimeOnly(10, 0),
+                new TimeOnly(11, 15));
+            appointment.AppointmentDate = date;
+            dbContext.Appointments.Add(appointment);
+            await dbContext.SaveChangesAsync();
+            appointmentId = appointment.Id;
+        }
+
+        var updated = await service.UpdateAppointmentAsync(new Appointment
+        {
+            Id = appointmentId,
+            PatientId = patientId,
+            AppointmentDate = date,
+            StartTime = new TimeOnly(10, 0),
+            Purpose = "Updated details",
+            Status = "Scheduled"
+        });
+
+        Assert.Equal(new TimeOnly(11, 15), updated.EndTime);
+    }
+
+    [Fact]
+    public async Task ConcurrentConflictingCreates_CommitAtMostOneAppointment()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(testDatabase);
+        int patientId = await CreatePatientAsync(testDatabase);
+        DateOnly date = GetFutureDate();
+
+        async Task<bool> TryCreateAsync(string purpose)
+        {
+            try
+            {
+                await service.CreateAppointmentAsync(new Appointment
+                {
+                    PatientId = patientId,
+                    AppointmentDate = date,
+                    StartTime = new TimeOnly(10, 0),
+                    Purpose = purpose,
+                    Status = "Scheduled"
+                });
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        bool[] results = await Task.WhenAll(
+            TryCreateAsync("Concurrent A"),
+            TryCreateAsync("Concurrent B"));
+
+        await using var verificationContext =
+            await testDatabase.Factory.CreateDbContextAsync();
+        int savedCount = await verificationContext.Appointments.CountAsync(
+            appointment => appointment.AppointmentDate == date);
+
+        Assert.Equal(1, results.Count(result => result));
+        Assert.Equal(1, savedCount);
+    }
+
+    [Fact]
+    public async Task AppointmentViewModel_DateRefreshClearsASelectionThatBecameUnavailable()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(testDatabase);
+        int patientId = await CreatePatientAsync(testDatabase);
+        var viewModel = new AppointmentViewModel(
+            service,
+            new PatientRepository(testDatabase.Factory),
+            new PregnancyRepository(testDatabase.Factory));
+        DateOnly date = GetFutureDate();
+
+        await viewModel.RefreshAvailableStartTimesAsync(date);
+        viewModel.SelectedStartTime = new TimeOnly(8, 0);
+        await AddAppointmentAsync(testDatabase, CreateAppointment(
+            patientId,
+            new TimeOnly(8, 0),
+            new TimeOnly(8, 30)));
+
+        await viewModel.RefreshAvailableStartTimesAsync(date.AddDays(1));
+        Assert.Equal(date.AddDays(1), viewModel.AppointmentDateForAvailability);
+        Assert.Equal(new TimeOnly(8, 0), viewModel.SelectedStartTime);
+
+        await viewModel.RefreshAvailableStartTimesAsync(date);
+        Assert.Null(viewModel.SelectedStartTime);
+    }
+
+    [Fact]
+    public async Task AppointmentViewModel_ShowsEmptyAndErrorAvailabilityStates()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(testDatabase);
+        int patientId = await CreatePatientAsync(testDatabase);
+        DateOnly date = GetFutureDate();
+        var occupied = Enumerable.Range(0, 18)
+            .Select(index => CreateAppointment(
+                patientId,
+                TimeOnly.FromTimeSpan(TimeSpan.FromHours(8) +
+                                      TimeSpan.FromMinutes(index * 30)),
+                TimeOnly.FromTimeSpan(TimeSpan.FromHours(8) +
+                                      TimeSpan.FromMinutes((index + 1) * 30))))
+            .ToArray();
+        await using (var dbContext = await testDatabase.Factory.CreateDbContextAsync())
+        {
+            dbContext.Appointments.AddRange(occupied);
+            await dbContext.SaveChangesAsync();
+        }
+
+        var viewModel = new AppointmentViewModel(
+            service,
+            new PatientRepository(testDatabase.Factory),
+            new PregnancyRepository(testDatabase.Factory));
+
+        await viewModel.RefreshAvailableStartTimesAsync(date);
+        Assert.Empty(viewModel.AvailableStartTimes);
+        Assert.Contains("No appointment times", viewModel.AvailabilityMessage);
+
+        await viewModel.RefreshAvailableStartTimesAsync(default(DateOnly));
+        Assert.Contains("Unable to load", viewModel.AvailabilityMessage);
     }
 
     [Fact]

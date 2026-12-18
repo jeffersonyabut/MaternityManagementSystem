@@ -1,8 +1,9 @@
 
 using System;
-using System.Globalization;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using MaternityManagementSystem.Models;
 using MaternityManagementSystem.Services;
@@ -12,6 +13,13 @@ namespace MaternityManagementSystem.Dialogs;
 public partial class AppointmentManageDialog : GoldiModalWindow
 {
     private Appointment? _appointment;
+    private DateOnly _originalAppointmentDate;
+    private TimeOnly _originalStartTime;
+    private TimeSpan _originalDuration;
+    private int _availabilityRequestId;
+    private bool _isPopulatingFields;
+
+    private readonly ObservableCollection<TimeOnly> _availableStartTimes = new();
 
     public AppointmentService? AppointmentService { get; set; }
 
@@ -49,14 +57,24 @@ public partial class AppointmentManageDialog : GoldiModalWindow
         }
 
         _appointment = appointment;
+        _originalAppointmentDate = appointment.AppointmentDate;
+        _originalStartTime = appointment.StartTime;
+        int defaultDuration = AppointmentService is null
+            ? SystemSettingService.DefaultAppointmentDurationMinutes
+            : await AppointmentService.GetDefaultAppointmentDurationMinutesAsync();
+        _originalDuration = appointment.EndTime is TimeOnly endTime &&
+                            endTime > appointment.StartTime
+            ? endTime.ToTimeSpan() - appointment.StartTime.ToTimeSpan()
+            : TimeSpan.FromMinutes(defaultDuration);
 
-        PopulateFields(appointment);
+        await PopulateFieldsAsync(appointment);
     }
 
     // POPULATE FIELDS
 
-    private void PopulateFields(Appointment appointment)
+    private async Task PopulateFieldsAsync(Appointment appointment)
     {
+        _isPopulatingFields = true;
         var patient = appointment.Patient;
 
         PatientNameText.Text = patient is null
@@ -78,15 +96,8 @@ public partial class AppointmentManageDialog : GoldiModalWindow
             appointment.AppointmentDate.ToDateTime(
                 TimeOnly.MinValue);
 
-        StartTimeTextBox.Text =
-            appointment.StartTime.ToString(
-                "hh:mm tt",
-                CultureInfo.InvariantCulture);
-
-        EndTimeTextBox.Text =
-            appointment.EndTime?.ToString(
-                "hh:mm tt",
-                CultureInfo.InvariantCulture) ?? string.Empty;
+        StartTimeComboBox.ItemsSource = _availableStartTimes;
+        StartTimeComboBox.SelectedItem = appointment.StartTime;
 
         PurposeTextBox.Text = appointment.Purpose;
         NotesTextBox.Text = appointment.Notes ?? string.Empty;
@@ -100,6 +111,95 @@ public partial class AppointmentManageDialog : GoldiModalWindow
             !appointment.IsArchived &&
             appointment.AttendanceStatus == AppointmentAttendanceStatus.NotRecorded &&
             appointment.Status is "Scheduled" or "Confirmed";
+
+        _isPopulatingFields = false;
+        await RefreshAvailableStartTimesAsync(appointment.StartTime);
+    }
+
+    private async void AppointmentDatePicker_SelectedDateChanged(
+        object sender,
+        System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_isPopulatingFields || _appointment is null)
+        {
+            return;
+        }
+
+        await RefreshAvailableStartTimesAsync(
+            StartTimeComboBox.SelectedItem is TimeOnly selected ? selected : null);
+    }
+
+    private async Task RefreshAvailableStartTimesAsync(TimeOnly? requestedSelection)
+    {
+        int requestId = ++_availabilityRequestId;
+        DateOnly? selectedDate = AppointmentDatePicker.SelectedDate is DateTime dateTime
+            ? DateOnly.FromDateTime(dateTime)
+            : null;
+
+        StartTimeComboBox.IsEnabled = false;
+        _availableStartTimes.Clear();
+        StartTimeComboBox.SelectedItem = null;
+
+        if (!selectedDate.HasValue || _appointment is null || AppointmentService is null)
+        {
+            AvailabilityMessageText.Text = "Select an appointment date to view available times.";
+            return;
+        }
+
+        AvailabilityMessageText.Text = "Loading available appointment times...";
+        try
+        {
+            bool unchangedSchedule =
+                selectedDate.Value == _originalAppointmentDate &&
+                requestedSelection == _originalStartTime;
+
+            IReadOnlyList<TimeOnly> available =
+                await AppointmentService.GetAvailableAppointmentStartTimesAsync(
+                    selectedDate.Value,
+                    excludingAppointmentId: _appointment.Id,
+                    appointmentDuration: unchangedSchedule ? _originalDuration : null,
+                    preserveStartTime: unchangedSchedule ? _originalStartTime : null);
+
+            if (requestId != _availabilityRequestId)
+            {
+                return;
+            }
+
+            foreach (TimeOnly startTime in available)
+            {
+                _availableStartTimes.Add(startTime);
+            }
+
+            if (requestedSelection.HasValue &&
+                _availableStartTimes.Contains(requestedSelection.Value))
+            {
+                StartTimeComboBox.SelectedItem = requestedSelection.Value;
+                AvailabilityMessageText.Text = "Select an available start time.";
+            }
+            else if (requestedSelection.HasValue)
+            {
+                AvailabilityMessageText.Text =
+                    "The previously selected time is no longer available. Choose another time.";
+            }
+            else
+            {
+                AvailabilityMessageText.Text = _availableStartTimes.Count == 0
+                    ? "No appointment times are available on this date."
+                    : "Select an available start time.";
+            }
+
+            StartTimeComboBox.IsEnabled = _availableStartTimes.Count > 0;
+        }
+        catch (Exception)
+        {
+            if (requestId == _availabilityRequestId)
+            {
+                _availableStartTimes.Clear();
+                StartTimeComboBox.SelectedItem = null;
+                AvailabilityMessageText.Text =
+                    "Unable to load available times. Please try again.";
+            }
+        }
     }
 
     private async void MarkArrived_Click(object sender, RoutedEventArgs e)
@@ -198,31 +298,10 @@ public partial class AppointmentManageDialog : GoldiModalWindow
             return;
         }
 
-        if (!TimeOnly.TryParse(
-                StartTimeTextBox.Text.Trim(),
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.None,
-                out TimeOnly startTime))
+        if (StartTimeComboBox.SelectedItem is not TimeOnly startTime)
         {
-            ShowError("Please enter a valid start time, such as 09:00 AM.");
+            ShowError(AvailabilityMessageText.Text);
             return;
-        }
-
-        TimeOnly? endTime = null;
-
-        if (!string.IsNullOrWhiteSpace(EndTimeTextBox.Text))
-        {
-            if (!TimeOnly.TryParse(
-                    EndTimeTextBox.Text.Trim(),
-                    CultureInfo.InvariantCulture,
-                    DateTimeStyles.None,
-                    out TimeOnly parsedEndTime))
-            {
-                ShowError("Please enter a valid end time, such as 09:30 AM.");
-                return;
-            }
-
-            endTime = parsedEndTime;
         }
 
         if (string.IsNullOrWhiteSpace(PurposeTextBox.Text))
@@ -248,7 +327,6 @@ public partial class AppointmentManageDialog : GoldiModalWindow
         bool hasChanges =
             _appointment.AppointmentDate != updatedDate ||
             _appointment.StartTime != startTime ||
-            _appointment.EndTime != endTime ||
             _appointment.Purpose != updatedPurpose ||
             (_appointment.Notes ?? string.Empty) !=
                 (updatedNotes ?? string.Empty) ||
@@ -274,8 +352,6 @@ public partial class AppointmentManageDialog : GoldiModalWindow
 
             AppointmentDate = updatedDate,
             StartTime = startTime,
-            EndTime = endTime,
-
             Purpose = updatedPurpose,
             Notes = updatedNotes,
 

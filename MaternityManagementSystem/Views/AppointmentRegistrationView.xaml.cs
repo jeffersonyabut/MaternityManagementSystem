@@ -1,6 +1,5 @@
 
 using System;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.ComponentModel;
@@ -72,7 +71,26 @@ public partial class AppointmentRegistrationView : UserControl
         RoutedEventArgs e)
     {
         await _viewModel.LoadDefaultAppointmentDurationAsync();
+        await _viewModel.RefreshAvailableStartTimesAsync(
+            AppointmentDatePicker.SelectedDate is DateTime selectedDate
+                ? DateOnly.FromDateTime(selectedDate)
+                : null);
         await _viewModel.LoadPatientsAsync();
+    }
+
+    private async void AppointmentDatePicker_SelectedDateChanged(
+        object sender,
+        SelectionChangedEventArgs e)
+    {
+        if (_viewModel is null)
+        {
+            return;
+        }
+
+        await _viewModel.RefreshAvailableStartTimesAsync(
+            AppointmentDatePicker.SelectedDate is DateTime selectedDate
+                ? DateOnly.FromDateTime(selectedDate)
+                : null);
     }
 
     // PATIENT DATA GRID SELECTION
@@ -132,35 +150,12 @@ public partial class AppointmentRegistrationView : UserControl
             return;
         }
 
-        if (!TimeOnly.TryParse(
-                StartTimeBox.Text,
-                CultureInfo.CurrentCulture,
-                DateTimeStyles.None,
-                out TimeOnly startTime))
+        if (_viewModel.SelectedStartTime is not TimeOnly startTime)
         {
             _viewModel.StatusMessage =
-                "Please enter a valid start time, such as 08:30 AM.";
+                _viewModel.AvailabilityMessage;
 
             return;
-        }
-
-        TimeOnly? endTime = null;
-
-        if (!string.IsNullOrWhiteSpace(EndTimeBox.Text))
-        {
-            if (!TimeOnly.TryParse(
-                    EndTimeBox.Text,
-                    CultureInfo.CurrentCulture,
-                    DateTimeStyles.None,
-                    out TimeOnly parsedEndTime))
-            {
-                _viewModel.StatusMessage =
-                    "Please enter a valid end time, such as 09:00 AM.";
-
-                return;
-            }
-
-            endTime = parsedEndTime;
         }
 
         if (string.IsNullOrWhiteSpace(PurposeBox.Text))
@@ -181,8 +176,6 @@ public partial class AppointmentRegistrationView : UserControl
                 AppointmentDatePicker.SelectedDate.Value),
 
             StartTime = startTime,
-
-            EndTime = endTime,
 
             Purpose = PurposeBox.Text.Trim(),
 
@@ -224,10 +217,14 @@ public partial class AppointmentRegistrationView : UserControl
 
         AppointmentDatePicker.SelectedDate = DateTime.Today;
 
-        StartTimeBox.Clear();
-        EndTimeBox.Clear();
+        _viewModel.SelectedStartTime = null;
         PurposeBox.Clear();
         NotesBox.Clear();
+
+        _ = _viewModel.RefreshAvailableStartTimesAsync(
+            AppointmentDatePicker.SelectedDate is DateTime selectedDate
+                ? DateOnly.FromDateTime(selectedDate)
+                : null);
 
         _viewModel.StatusMessage =
             "Appointment form cleared.";
