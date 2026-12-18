@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.ComponentModel;
 using System.Windows.Input;
 
 namespace MaternityManagementSystem.Behaviors;
@@ -11,6 +12,11 @@ namespace MaternityManagementSystem.Behaviors;
 /// </summary>
 public static class DatePickerClickBehavior
 {
+    private static readonly DependencyPropertyDescriptor IsDropDownOpenDescriptor =
+        DependencyPropertyDescriptor.FromProperty(
+            DatePicker.IsDropDownOpenProperty,
+            typeof(DatePicker))!;
+
     private static readonly DependencyProperty InputFieldProperty =
         DependencyProperty.RegisterAttached(
             "InputField",
@@ -52,6 +58,7 @@ public static class DatePickerClickBehavior
             datePicker.Loaded += DatePicker_Loaded;
             datePicker.Unloaded += DatePicker_Unloaded;
             datePicker.SelectedDateChanged += OnSelectedDateChanged;
+            IsDropDownOpenDescriptor.AddValueChanged(datePicker, OnIsDropDownOpenChanged);
 
             if (datePicker.IsLoaded)
             {
@@ -63,6 +70,7 @@ public static class DatePickerClickBehavior
             datePicker.Loaded -= DatePicker_Loaded;
             datePicker.Unloaded -= DatePicker_Unloaded;
             datePicker.SelectedDateChanged -= OnSelectedDateChanged;
+            IsDropDownOpenDescriptor.RemoveValueChanged(datePicker, OnIsDropDownOpenChanged);
             DetachInputFieldHandlers(datePicker);
         }
     }
@@ -80,7 +88,6 @@ public static class DatePickerClickBehavior
         if (sender is DatePicker datePicker)
         {
             DetachInputFieldHandlers(datePicker);
-            datePicker.ClearValue(SuppressNextFieldMouseUpProperty);
         }
     }
 
@@ -103,6 +110,7 @@ public static class DatePickerClickBehavior
         }
 
         datePicker.SetValue(InputFieldProperty, inputField);
+        inputField.IsHitTestVisible = true;
         inputField.AddHandler(
             UIElement.PreviewMouseLeftButtonDownEvent,
             new MouseButtonEventHandler(OnInputFieldPreviewMouseLeftButtonDown),
@@ -123,29 +131,23 @@ public static class DatePickerClickBehavior
             inputField.RemoveHandler(
                 UIElement.PreviewMouseLeftButtonUpEvent,
                 new MouseButtonEventHandler(OnInputFieldPreviewMouseLeftButtonUp));
+            inputField.IsHitTestVisible = true;
             datePicker.ClearValue(InputFieldProperty);
         }
+
+        datePicker.ClearValue(SuppressNextFieldMouseUpProperty);
     }
 
     private static void OnInputFieldPreviewMouseLeftButtonDown(
         object sender,
         MouseButtonEventArgs e)
     {
-        if (sender is not DatePickerTextBox { TemplatedParent: DatePicker datePicker })
+        if (sender is DatePickerTextBox { TemplatedParent: DatePicker datePicker })
         {
-            return;
-        }
-
-        // Clear stale suppression if a previous press lost its release outside
-        // the field. The current press can then set a fresh one if it closes.
-        datePicker.ClearValue(SuppressNextFieldMouseUpProperty);
-
-        if (datePicker.IsEnabled && datePicker.IsDropDownOpen)
-        {
-            // The click is also outside the StaysOpen=false popup. Close on
-            // press and suppress the corresponding release from reopening it.
-            datePicker.SetCurrentValue(DatePicker.IsDropDownOpenProperty, false);
-            datePicker.SetValue(SuppressNextFieldMouseUpProperty, true);
+            // An outside press is delivered to the PopupRoot while the popup
+            // owns capture, so it cannot reach this handler. A new field press
+            // therefore means any prior close suppression is stale.
+            datePicker.ClearValue(SuppressNextFieldMouseUpProperty);
         }
     }
 
@@ -167,8 +169,28 @@ public static class DatePickerClickBehavior
         if (datePicker.IsEnabled && !datePicker.IsDropDownOpen)
         {
             // Open after release so the popup does not see the opening press as
-            // an outside click. The icon button continues to toggle natively.
+            // an outside click. While open, the native popup owns outside clicks.
             datePicker.SetCurrentValue(DatePicker.IsDropDownOpenProperty, true);
+        }
+    }
+
+    private static void OnIsDropDownOpenChanged(object? sender, EventArgs e)
+    {
+        if (sender is DatePicker datePicker)
+        {
+            OnPopupOpenStateChanged(datePicker, Mouse.LeftButton);
+        }
+    }
+
+    internal static void OnPopupOpenStateChanged(
+        DatePicker datePicker,
+        MouseButtonState leftButtonState)
+    {
+        if (!datePicker.IsDropDownOpen && leftButtonState == MouseButtonState.Pressed)
+        {
+            // StaysOpen=false dismisses on the captured mouse-down. The matching
+            // mouse-up may then be retargeted to PART_TextBox after capture ends.
+            datePicker.SetValue(SuppressNextFieldMouseUpProperty, true);
         }
     }
 

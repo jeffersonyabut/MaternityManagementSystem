@@ -37,41 +37,35 @@ public sealed class DatePickerClickBehaviorTests
     }
 
     [Fact]
-    public void InputFieldClick_ClosesOpenCalendar()
+    public void OpenCalendar_LeavesInputSurfaceHitTestable()
     {
-        RunWithOpenCalendar((datePicker, _, _) =>
-        {
-            RaiseInputFieldClick(GetInputField(datePicker));
-            Assert.False(datePicker.IsDropDownOpen);
-        });
-    }
-
-    [Fact]
-    public void InputFieldClosingPress_DoesNotReopenOnMouseUp()
-    {
-        RunWithOpenCalendar((datePicker, _, _) =>
+        RunWithOpenCalendar((datePicker, _, popup) =>
         {
             var inputField = GetInputField(datePicker);
-
-            RaisePreviewMouseDown(inputField);
-            Assert.False(datePicker.IsDropDownOpen);
+            Assert.True(inputField.IsHitTestVisible);
 
             RaisePreviewMouseUp(inputField);
-            Assert.False(datePicker.IsDropDownOpen);
+            Assert.True(datePicker.IsDropDownOpen);
+
+            popup.IsOpen = false;
+            Assert.True(inputField.IsHitTestVisible);
         });
     }
 
     [Fact]
-    public void InputFieldRemainsUsableIfPriorPressLosesMouseUp()
+    public void PopupDismissalDuringPress_SuppressesRetargetedMouseUp()
     {
         RunWithOpenCalendar((datePicker, _, _) =>
         {
             var inputField = GetInputField(datePicker);
-            RaisePreviewMouseDown(inputField);
+            datePicker.SetCurrentValue(DatePicker.IsDropDownOpenProperty, false);
+            DatePickerClickBehavior.OnPopupOpenStateChanged(datePicker, MouseButtonState.Pressed);
+
+            Assert.False(datePicker.IsDropDownOpen);
+            Assert.True(inputField.IsHitTestVisible);
+            RaisePreviewMouseUp(inputField);
             Assert.False(datePicker.IsDropDownOpen);
 
-            // Simulate a release routed outside the DatePicker, then click the
-            // field again. A stale suppression flag must not swallow this open.
             RaiseInputFieldClick(inputField);
             Assert.True(datePicker.IsDropDownOpen);
         });
