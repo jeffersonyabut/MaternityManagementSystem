@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using MaternityManagementSystem.Dialogs;
 using MaternityManagementSystem.Models;
@@ -33,6 +34,7 @@ public partial class DashboardWindow : Window
     private bool _isHandlingSessionExpiration;
     private string _clinicLogoPath = string.Empty;
     private long _clinicLogoLoadVersion;
+    private long _clinicWatermarkLoadVersion;
 
     public DashboardWindow(SessionService sessionService)
     {
@@ -343,14 +345,18 @@ public partial class DashboardWindow : Window
 
         _clinicLogoPath = normalizedLogoPath;
         long loadVersion = ++_clinicLogoLoadVersion;
+        long watermarkLoadVersion = ++_clinicWatermarkLoadVersion;
 
         ClinicLogoImage.Source = null;
         ClinicLogoImage.Visibility = Visibility.Collapsed;
         ClinicLogoFallbackText.Visibility = Visibility.Visible;
+        ClinicLogoWatermarkImage.Source = null;
+        Resources.Remove("ClinicWatermarkImageSource");
 
         if (normalizedLogoPath.Length > 0)
         {
             _ = LoadClinicLogoAsync(normalizedLogoPath, loadVersion);
+            _ = LoadClinicLogoWatermarkAsync(normalizedLogoPath, watermarkLoadVersion);
         }
     }
 
@@ -393,6 +399,57 @@ public partial class DashboardWindow : Window
             }
 
             return bitmap;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private async Task LoadClinicLogoWatermarkAsync(string path, long loadVersion)
+    {
+        BitmapSource? watermark = await Task.Run(() => TryLoadClinicLogoWatermark(path));
+
+        if (loadVersion != _clinicWatermarkLoadVersion || watermark is null)
+        {
+            return;
+        }
+
+        ClinicLogoWatermarkImage.Source = watermark;
+        Resources["ClinicWatermarkImageSource"] = watermark;
+    }
+
+    private static BitmapSource? TryLoadClinicLogoWatermark(string path)
+    {
+        try
+        {
+            string fullPath = Path.GetFullPath(path);
+
+            using var stream = new FileStream(
+                fullPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.DecodePixelWidth = 1200;
+            bitmap.StreamSource = stream;
+            bitmap.EndInit();
+
+            var grayscale = new FormatConvertedBitmap(
+                bitmap,
+                PixelFormats.Gray8,
+                null,
+                0);
+
+            if (grayscale.CanFreeze)
+            {
+                grayscale.Freeze();
+            }
+
+            return grayscale;
         }
         catch (Exception)
         {
@@ -452,6 +509,11 @@ public partial class DashboardWindow : Window
     private void DashboardButton_Click(
         object sender,
         RoutedEventArgs e)
+    {
+        ShowDashboard();
+    }
+
+    public void ShowDashboard()
     {
         _navigationService.NavigateTo<DashboardView>();
     }

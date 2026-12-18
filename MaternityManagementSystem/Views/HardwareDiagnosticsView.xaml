@@ -44,7 +44,7 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
-                  Background="{DynamicResource ContentBackground}">
+                  Background="{DynamicResource ClinicWatermarkedContentBackground}">
         <Grid Margin="{StaticResource GoldiPageContentMargin}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>

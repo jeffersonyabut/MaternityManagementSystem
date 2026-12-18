@@ -33,7 +33,7 @@
 
     </UserControl.Resources>
 
-    <Grid Background="{DynamicResource ContentBackground}">
+    <Grid Background="{DynamicResource ClinicWatermarkedContentBackground}">
 
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">

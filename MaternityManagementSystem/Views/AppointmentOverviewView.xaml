@@ -61,7 +61,7 @@
 
     </UserControl.Resources>
 
-    <Grid Background="{DynamicResource ContentBackground}">
+    <Grid Background="{DynamicResource ClinicWatermarkedContentBackground}">
         <Grid Margin="{StaticResource GoldiPageContentMargin}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -83,17 +83,32 @@
                                    Margin="0,7,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
                     </StackPanel>
 
-                    <Button Grid.Column="1"
-                            Content="+  Schedule Appointment"
-                            Background="{DynamicResource PrimaryButtonBackground}"
-                            Foreground="{DynamicResource PrimaryButtonForeground}"
-                            BorderThickness="0"
-                            Padding="18,12"
-                            FontWeight="SemiBold"
-                            FontSize="12"
-                            Cursor="Hand"
-                            VerticalAlignment="Center"
-                            Click="ScheduleAppointment_Click"/>
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Right">
+                        <Button Click="HomeButton_Click"
+                                Style="{StaticResource GoldiSecondaryButtonStyle}"
+                                Height="40"
+                                Padding="12,7"
+                                VerticalAlignment="Center"
+                                Margin="0,0,10,0"
+                                HorizontalContentAlignment="Center"
+                                AutomationProperties.Name="Home">
+                            Home
+                        </Button>
+
+                        <Button Content="+  Schedule Appointment"
+                                Background="{DynamicResource PrimaryButtonBackground}"
+                                Foreground="{DynamicResource PrimaryButtonForeground}"
+                                BorderThickness="0"
+                                Padding="18,12"
+                                FontWeight="SemiBold"
+                                FontSize="12"
+                                Cursor="Hand"
+                                VerticalAlignment="Center"
+                                Click="ScheduleAppointment_Click"/>
+                    </StackPanel>
                 </Grid>
 
                 <!-- SUMMARY CARDS -->

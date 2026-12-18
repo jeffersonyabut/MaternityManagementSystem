@@ -44,7 +44,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Background="{DynamicResource ContentBackground}">
+    <Grid Background="{DynamicResource ClinicWatermarkedContentBackground}">
         <Grid Margin="{StaticResource GoldiPageContentMargin}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>

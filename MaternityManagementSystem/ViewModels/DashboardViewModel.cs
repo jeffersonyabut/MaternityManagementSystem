@@ -27,6 +27,9 @@ public partial class DashboardViewModel : ObservableObject
     private int activePregnancies;
 
     [ObservableProperty]
+    private int deliveriesThisMonth;
+
+    [ObservableProperty]
     private int todaysAppointments;
 
     [ObservableProperty]
@@ -145,6 +148,7 @@ public partial class DashboardViewModel : ObservableObject
 
             TotalPatients = data.TotalPatients;
             ActivePregnancies = data.ActivePregnancies;
+            DeliveriesThisMonth = data.DeliveriesThisMonth;
             TodaysAppointments = data.TodaysAppointments;
             TotalPrenatalVisits = data.TotalPrenatalVisits;
 

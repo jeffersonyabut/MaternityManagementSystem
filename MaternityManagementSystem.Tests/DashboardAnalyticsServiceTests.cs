@@ -20,7 +20,8 @@ public class DashboardAnalyticsServiceTests
     private static async Task<DashboardAnalyticsService>
         CreateServiceAsync(
             TestDatabase testDatabase,
-            bool authenticated = true)
+            bool authenticated = true,
+            DateTime? fixedUtcNow = null)
     {
         var sessionService = new SessionService();
 
@@ -60,7 +61,7 @@ public class DashboardAnalyticsServiceTests
             authorizationService,
             regionalSettingsService,
             testDatabase.Factory,
-            new FixedClock(FixedUtcNow));
+            new FixedClock(fixedUtcNow ?? FixedUtcNow));
     }
 
     private static Patient CreatePatient(
@@ -108,6 +109,7 @@ public class DashboardAnalyticsServiceTests
 
         Assert.Equal(0, result.TotalPatients);
         Assert.Equal(0, result.ActivePregnancies);
+        Assert.Equal(0, result.DeliveriesThisMonth);
         Assert.Equal(0, result.TodaysAppointments);
         Assert.Equal(0, result.TotalPrenatalVisits);
 
@@ -140,6 +142,154 @@ public class DashboardAnalyticsServiceTests
             item => Assert.Equal(0, item.Count));
 
         Assert.Empty(result.UpcomingAppointments);
+    }
+
+    [Fact]
+    public async Task GetDashboardDataAsync_CountsOnlyCompletedDatedLiveBirthsOncePerPregnancy()
+    {
+        await using var testDatabase =
+            await TestDatabase.CreateAsync();
+
+        var service = await CreateServiceAsync(testDatabase);
+        DateOnly today = new(2026, 7, 1);
+
+        await using (var db =
+            await testDatabase.Factory.CreateDbContextAsync())
+        {
+            var patient = CreatePatient(
+                "DELIVERY-001",
+                "Delivery",
+                FixedUtcNow);
+            db.Patients.Add(patient);
+            await db.SaveChangesAsync();
+
+            db.Pregnancies.AddRange(
+                new Pregnancy
+                {
+                    PatientId = patient.Id,
+                    Status = "Completed",
+                    PregnancyOutcome = "Live Birth",
+                    PregnancyEndDate = today,
+                    NumberOfInfants = 2
+                },
+                new Pregnancy
+                {
+                    PatientId = patient.Id,
+                    Status = "Completed",
+                    PregnancyOutcome = "Live Birth",
+                    PregnancyEndDate = today,
+                    NumberOfInfants = 1
+                },
+                new Pregnancy
+                {
+                    PatientId = patient.Id,
+                    Status = "Completed",
+                    PregnancyOutcome = "Live Birth",
+                    PregnancyEndDate = new DateOnly(2026, 6, 30)
+                },
+                new Pregnancy
+                {
+                    PatientId = patient.Id,
+                    Status = "Current",
+                    PregnancyOutcome = "Live Birth",
+                    PregnancyEndDate = today
+                },
+                new Pregnancy
+                {
+                    PatientId = patient.Id,
+                    Status = "Completed",
+                    PregnancyOutcome = "Stillbirth",
+                    PregnancyEndDate = today
+                },
+                new Pregnancy
+                {
+                    PatientId = patient.Id,
+                    Status = "Completed",
+                    PregnancyOutcome = "Miscarriage",
+                    PregnancyEndDate = today
+                },
+                new Pregnancy
+                {
+                    PatientId = patient.Id,
+                    Status = "Completed",
+                    PregnancyOutcome = "Other",
+                    PregnancyEndDate = today
+                },
+                new Pregnancy
+                {
+                    PatientId = patient.Id,
+                    Status = "Completed",
+                    PregnancyOutcome = "Live Birth"
+                },
+                new Pregnancy
+                {
+                    PatientId = patient.Id,
+                    Status = "Completed",
+                    PregnancyOutcome = "Live Birth",
+                    PregnancyEndDate = today.AddDays(1)
+                });
+
+            await db.SaveChangesAsync();
+        }
+
+        DashboardData result =
+            await service.GetDashboardDataAsync();
+
+        Assert.Equal(2, result.DeliveriesThisMonth);
+    }
+
+    [Fact]
+    public async Task GetDashboardDataAsync_UsesClinicLocalMonthBoundaryForDateOnlyDeliveries()
+    {
+        await using var testDatabase =
+            await TestDatabase.CreateAsync();
+
+        var service = await CreateServiceAsync(
+            testDatabase,
+            fixedUtcNow: new DateTime(
+                2026, 7, 31, 16, 30, 0,
+                DateTimeKind.Utc));
+
+        await using (var db =
+            await testDatabase.Factory.CreateDbContextAsync())
+        {
+            var patient = CreatePatient(
+                "DELIVERY-BOUNDARY-001",
+                "Boundary",
+                FixedUtcNow);
+            db.Patients.Add(patient);
+            await db.SaveChangesAsync();
+
+            db.Pregnancies.AddRange(
+                new Pregnancy
+                {
+                    PatientId = patient.Id,
+                    Status = "Completed",
+                    PregnancyOutcome = "Live Birth",
+                    PregnancyEndDate = new DateOnly(2026, 7, 31)
+                },
+                new Pregnancy
+                {
+                    PatientId = patient.Id,
+                    Status = "Completed",
+                    PregnancyOutcome = "Live Birth",
+                    PregnancyEndDate = new DateOnly(2026, 8, 1)
+                },
+                new Pregnancy
+                {
+                    PatientId = patient.Id,
+                    Status = "Completed",
+                    PregnancyOutcome = "Live Birth",
+                    PregnancyEndDate = new DateOnly(2026, 8, 2)
+                });
+
+            await db.SaveChangesAsync();
+        }
+
+        DashboardData result =
+            await service.GetDashboardDataAsync();
+
+        Assert.Equal(1, result.DeliveriesThisMonth);
     }
 
     [Fact]

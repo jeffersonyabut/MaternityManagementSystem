@@ -58,7 +58,7 @@
 
     </UserControl.Resources>
 
-    <Grid Background="{DynamicResource ContentBackground}">
+    <Grid Background="{DynamicResource ClinicWatermarkedContentBackground}">
 
         <!-- Main Dashboard Content -->
         <ScrollViewer VerticalScrollBarVisibility="Auto"
@@ -127,7 +127,7 @@
                 </TextBlock>
 
                 <!-- Summary Cards -->
-                <UniformGrid Columns="4"
+                <UniformGrid Columns="5"
                              Margin="0,0,0,16">
 
                     <!-- Total Patients -->
@@ -199,6 +199,45 @@
                                        Margin="0,12,0,0"/>
 
                             <TextBlock Text="Current pregnancy records"
+                                       Style="{StaticResource SecondaryTextStyle}"
+                                       Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Deliveries This Month -->
+                    <Border Style="{StaticResource InteractiveCardStyle}"
+                            Margin="6,0"
+                            Cursor="Hand"
+                            MouseLeftButtonUp="NavigateToPatients">
+
+                        <Border.ToolTip>
+                            <ToolTip Background="{DynamicResource SurfaceBackground}"
+                                     Foreground="{DynamicResource PrimaryText}"
+                                     BorderBrush="{DynamicResource Border}">
+                                Open patient and pregnancy records
+                            </ToolTip>
+                        </Border.ToolTip>
+
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock Text="Deliveries This Month"
+                                           Style="{StaticResource SecondaryTextStyle}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,44,0"
+                                           TextWrapping="Wrap"/>
+
+                                <Border Style="{StaticResource SummaryIconContainerStyle}">
+                                    <materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.Pregnancy}"
+                                                             Style="{StaticResource DashboardMetricIconStyle}"
+                                                             Foreground="{DynamicResource MetricPregnancyAccent}"/>
+                                </Border>
+                            </Grid>
+
+                            <TextBlock Text="{Binding DeliveriesThisMonth}"
+                                       Style="{StaticResource MetricValueStyle}"
+                                       Margin="0,12,0,0"/>
+
+                            <TextBlock Text="Completed live births"
                                        Style="{StaticResource SecondaryTextStyle}"
                                        Margin="0,4,0,0"/>
                         </StackPanel>

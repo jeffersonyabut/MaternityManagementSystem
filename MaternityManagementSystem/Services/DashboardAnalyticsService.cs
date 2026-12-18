@@ -90,6 +90,18 @@ public class DashboardAnalyticsService : IDashboardAnalyticsService
                 pregnancy => pregnancy.Status == "Current",
                 cancellationToken);
 
+        int deliveriesThisMonth = await dbContext.Pregnancies
+            .AsNoTracking()
+            .CountAsync(
+                pregnancy =>
+                    pregnancy.Status == "Completed" &&
+                    pregnancy.PregnancyOutcome == "Live Birth" &&
+                    pregnancy.PregnancyEndDate.HasValue &&
+                    pregnancy.PregnancyEndDate.Value >=
+                        firstDayOfCurrentMonth &&
+                    pregnancy.PregnancyEndDate.Value <= today,
+                cancellationToken);
+
         int todaysAppointments = await dbContext.Appointments
             .AsNoTracking()
             .CountAsync(
@@ -246,6 +258,7 @@ public class DashboardAnalyticsService : IDashboardAnalyticsService
         {
             TotalPatients = totalPatients,
             ActivePregnancies = activePregnancies,
+            DeliveriesThisMonth = deliveriesThisMonth,
             TodaysAppointments = todaysAppointments,
             TotalPrenatalVisits = totalPrenatalVisits,
             MonthlyRegistrations = monthlyRegistrations,
@@ -261,6 +274,8 @@ public class DashboardData
     public int TotalPatients { get; set; }
 
     public int ActivePregnancies { get; set; }
+
+    public int DeliveriesThisMonth { get; set; }
 
     public int TodaysAppointments { get; set; }
 

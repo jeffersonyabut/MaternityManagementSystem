@@ -91,6 +91,16 @@ public partial class AppointmentOverviewView : UserControl
 
     // SCHEDULE APPOINTMENT
 
+    private void HomeButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is DashboardWindow dashboardWindow)
+        {
+            dashboardWindow.ShowDashboard();
+        }
+    }
+
     private void ScheduleAppointment_Click(
         object sender,
         RoutedEventArgs e)

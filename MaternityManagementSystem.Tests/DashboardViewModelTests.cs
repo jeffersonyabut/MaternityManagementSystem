@@ -21,6 +21,7 @@ public class DashboardViewModelTests
         {
             TotalPatients = 25,
             ActivePregnancies = 8,
+            DeliveriesThisMonth = 4,
             TodaysAppointments = 4,
             TotalPrenatalVisits = 32,
 
@@ -149,6 +150,7 @@ public class DashboardViewModelTests
 
         Assert.Equal(25, viewModel.TotalPatients);
         Assert.Equal(8, viewModel.ActivePregnancies);
+        Assert.Equal(4, viewModel.DeliveriesThisMonth);
         Assert.Equal(4, viewModel.TodaysAppointments);
         Assert.Equal(32, viewModel.TotalPrenatalVisits);
 
@@ -370,6 +372,7 @@ public class DashboardViewModelTests
         await viewModel.LoadDashboardAsync();
 
         Assert.True(viewModel.HasLoadedData);
+        Assert.Equal(0, viewModel.DeliveriesThisMonth);
 
         Assert.False(viewModel.HasRegistrationData);
         Assert.False(viewModel.HasPrenatalVisitData);

@@ -50,6 +50,16 @@ public partial class PatientListView : UserControl
         RegisterPatientRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    private void HomeButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is DashboardWindow dashboardWindow)
+        {
+            dashboardWindow.ShowDashboard();
+        }
+    }
+
     private void OpenPatientProfileRowButton_Click(
         object sender,
         RoutedEventArgs e)
