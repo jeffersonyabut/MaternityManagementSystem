@@ -7,6 +7,12 @@ public class Patient
 
     // Patient identification
     public string PatientNumber { get; set; } = string.Empty;
+
+    public bool IsArchived { get; set; } = false;
+
+    public DateTime? ArchivedAtUtc { get; set; }
+
+    public string? ArchiveReason { get; set; }
     public string FirstName { get; set; } = string.Empty;
     public string? MiddleName { get; set; }
     public string LastName { get; set; } = string.Empty;

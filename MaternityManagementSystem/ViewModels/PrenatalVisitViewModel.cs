@@ -41,6 +41,9 @@ public partial class PrenatalVisitViewModel : ObservableObject
     private bool isBusy;
 
     [ObservableProperty]
+    private bool isPatientArchived;
+
+    [ObservableProperty]
     private string statusMessage = string.Empty;
 
     public async Task LoadVisitsAsync()

@@ -42,6 +42,9 @@ public partial class PrenatalVisitView : UserControl
             prenatalVisitService,
             pregnancy);
 
+        // Keep write actions hidden until patient archival state is checked.
+        _viewModel.IsPatientArchived = true;
+
         DataContext = _viewModel;
 
         Loaded += PrenatalVisitView_Loaded;
@@ -51,6 +54,9 @@ public partial class PrenatalVisitView : UserControl
         object sender,
         RoutedEventArgs e)
     {
+        Patient? patient = await new PatientRepository().GetByIdAsync(
+            _pregnancy.PatientId);
+        _viewModel.IsPatientArchived = patient?.IsArchived == true;
         await _viewModel.LoadVisitsAsync();
     }
 
@@ -70,6 +76,11 @@ public partial class PrenatalVisitView : UserControl
         object sender,
         RoutedEventArgs e)
     {
+        if (_viewModel.IsPatientArchived)
+        {
+            return;
+        }
+
         var parentWindow = Window.GetWindow(this);
 
         if (parentWindow is DashboardWindow dashboardWindow)
@@ -82,7 +93,8 @@ public partial class PrenatalVisitView : UserControl
         object sender,
         RoutedEventArgs e)
     {
-        if (sender is not Button button ||
+        if (_viewModel.IsPatientArchived ||
+            sender is not Button button ||
             button.DataContext is not PrenatalVisit visit)
         {
             return;

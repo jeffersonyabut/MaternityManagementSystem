@@ -8,6 +8,18 @@ public static class PasswordHasher
     private const int SaltSize = 16;
     private const int HashSize = 32;
     private const int Iterations = 600_000;
+    private const int MinimumSupportedIterations = 100_000;
+    private const int MaximumSupportedIterations = 2_000_000;
+
+    public static bool NeedsRehash(string? storedHash)
+    {
+        if (!TryParseHash(storedHash, out int iterations, out _, out _))
+        {
+            return false;
+        }
+
+        return iterations < Iterations;
+    }
 
     public static string HashPassword(string password)
     {
@@ -33,42 +45,62 @@ public static class PasswordHasher
             return false;
         }
 
-        string[] parts = storedHash.Split('$');
+        if (!TryParseHash(
+                storedHash,
+                out int iterations,
+                out byte[] salt,
+                out byte[] expectedHash))
+        {
+            return false;
+        }
 
+        byte[] actualHash = Rfc2898DeriveBytes.Pbkdf2(
+            password,
+            salt,
+            iterations,
+            HashAlgorithmName.SHA256,
+            HashSize);
+
+        return CryptographicOperations.FixedTimeEquals(
+            actualHash,
+            expectedHash);
+    }
+
+    private static bool TryParseHash(
+        string? storedHash,
+        out int iterations,
+        out byte[] salt,
+        out byte[] expectedHash)
+    {
+        iterations = 0;
+        salt = [];
+        expectedHash = [];
+
+        if (string.IsNullOrWhiteSpace(storedHash))
+        {
+            return false;
+        }
+
+        string[] parts = storedHash.Split('$');
         if (parts.Length != 4 ||
             parts[0] != "pbkdf2-sha256" ||
-            !int.TryParse(parts[1], out int iterations) ||
-            iterations < 100_000 ||
-            iterations > 2_000_000)
+            !int.TryParse(parts[1], out iterations) ||
+            iterations < MinimumSupportedIterations ||
+            iterations > MaximumSupportedIterations)
         {
             return false;
         }
 
         try
         {
-            byte[] salt = Convert.FromBase64String(parts[2]);
-            byte[] expectedHash = Convert.FromBase64String(parts[3]);
-
-            if (salt.Length != SaltSize ||
-                expectedHash.Length != HashSize)
-            {
-                return false;
-            }
-
-            byte[] actualHash = Rfc2898DeriveBytes.Pbkdf2(
-                password,
-                salt,
-                iterations,
-                HashAlgorithmName.SHA256,
-                HashSize);
-
-            return CryptographicOperations.FixedTimeEquals(
-                actualHash,
-                expectedHash);
+            salt = Convert.FromBase64String(parts[2]);
+            expectedHash = Convert.FromBase64String(parts[3]);
         }
         catch (FormatException)
         {
             return false;
         }
+
+        return salt.Length == SaltSize && expectedHash.Length == HashSize;
     }
 }

@@ -137,7 +137,7 @@ public partial class IndividualPatientRecordSelectionViewModel
             string searchTerm = SearchText;
 
             int totalResults =
-                await _patientService.CountPatientSearchResultsAsync(
+                await _patientService.CountAllPatientSearchResultsAsync(
                     searchTerm,
                     cancellationTokenSource.Token);
 
@@ -155,7 +155,7 @@ public partial class IndividualPatientRecordSelectionViewModel
                 CurrentPage = TotalPages;
             }
 
-            var results = await _patientService.SearchPatientsPageAsync(
+            var results = await _patientService.SearchAllPatientsPageAsync(
                 searchTerm,
                 CurrentPage,
                 PageSize,
@@ -259,7 +259,12 @@ public partial class IndividualPatientRecordSelectionViewModel
         }
         catch (InvalidOperationException ex)
         {
-            ErrorMessage = ex.Message;
+            MaternityManagementSystem.Services.SafeUserFacingErrors.TraceFailure(
+                "individual patient report selection",
+                ex);
+            ErrorMessage = MaternityManagementSystem.Services.SafeUserFacingErrors.GetMessage(
+                ex,
+                "Unable to load the report selection. Please try again.");
         }
         catch (Exception)
         {

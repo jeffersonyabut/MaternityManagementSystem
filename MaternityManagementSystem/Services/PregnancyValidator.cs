@@ -99,6 +99,26 @@ public static class PregnancyValidator
                 "The pregnancy outcome is invalid.");
         }
 
+        bool isLiveBirth = string.Equals(
+            pregnancy.PregnancyOutcome?.Trim(),
+            "Live Birth",
+            StringComparison.OrdinalIgnoreCase);
+
+        if (isLiveBirth && !string.Equals(
+                pregnancy.Status.Trim(),
+                "Completed",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException(
+                "A live birth must have a completed pregnancy status.");
+        }
+
+        if (isLiveBirth && !pregnancy.PregnancyEndDate.HasValue)
+        {
+            throw new ArgumentException(
+                "Enter the actual delivery date for a live birth.");
+        }
+
         if (!string.IsNullOrWhiteSpace(pregnancy.DeliveryMethod) &&
             !Array.Exists(
                 ValidDeliveryMethods,

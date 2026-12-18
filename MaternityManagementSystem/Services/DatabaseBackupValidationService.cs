@@ -1,6 +1,7 @@
 using System.IO;
 using System.Diagnostics;
 using System.Security;
+using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
@@ -439,6 +440,7 @@ public sealed class DatabaseBackupValidationService
         CancellationToken cancellationToken)
     {
         string? temporaryDirectory = null;
+        HashSet<string>? preExistingValidationArtifacts = null;
         DatabaseBackupValidationResult? result = null;
         Exception? cleanupFailure = null;
 
@@ -449,6 +451,17 @@ public sealed class DatabaseBackupValidationService
             {
                 throw new IOException(
                     "The temporary validation directory could not be created.");
+            }
+
+            temporaryDirectory = Path.GetFullPath(temporaryDirectory);
+            string[] validationArtifactPaths = GetValidationArtifactPaths(temporaryDirectory);
+            preExistingValidationArtifacts = new HashSet<string>(
+                validationArtifactPaths.Where(File.Exists),
+                OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+            if (preExistingValidationArtifacts.Count > 0)
+            {
+                throw new IOException(
+                    "A validation temporary file already exists; existing files were preserved.");
             }
 
             string validationCopyPath = Path.Combine(
@@ -486,10 +499,13 @@ public sealed class DatabaseBackupValidationService
             {
                 try
                 {
-                    // ValidateDatabaseFile disposes its SQLite connection before
-                    // returning, so SQLite-owned temporary sidecars are closed
-                    // before the isolated directory is removed.
-                    Directory.Delete(temporaryDirectory, recursive: true);
+                    // ValidateDatabaseFile disposes its SQLite connection first.
+                    // Remove only this operation's known database files; leave
+                    // unrelated files untouched and delete the directory only
+                    // when it is empty.
+                    CleanupValidationTempArtifacts(
+                        temporaryDirectory,
+                        preExistingValidationArtifacts ?? new HashSet<string>());
                 }
                 catch (Exception exception) when (
                     exception is IOException or UnauthorizedAccessException or SecurityException)
@@ -521,6 +537,51 @@ public sealed class DatabaseBackupValidationService
         }
 
         return result!;
+    }
+
+    private static string[] GetValidationArtifactPaths(string directory)
+    {
+        string databasePath = Path.Combine(directory, "validation-copy.db");
+        return
+        [
+            databasePath,
+            databasePath + "-wal",
+            databasePath + "-shm",
+            databasePath + "-journal"
+        ];
+    }
+
+    private static void CleanupValidationTempArtifacts(
+        string directory,
+        IReadOnlySet<string> preExistingArtifacts)
+    {
+        if (!Directory.Exists(directory))
+        {
+            return;
+        }
+
+        string fullDirectory = Path.GetFullPath(directory);
+        string tempRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath()));
+        string? parent = Path.GetDirectoryName(fullDirectory);
+        if (parent is null || !string.Equals(
+                Path.TrimEndingDirectorySeparator(parent),
+                tempRoot,
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal) ||
+            (File.GetAttributes(fullDirectory) & FileAttributes.ReparsePoint) != 0)
+        {
+            throw new IOException(
+                "The temporary validation directory is outside the expected temporary location.");
+        }
+
+        foreach (string artifactPath in GetValidationArtifactPaths(fullDirectory))
+        {
+            if (!preExistingArtifacts.Contains(artifactPath) && File.Exists(artifactPath))
+            {
+                File.Delete(artifactPath);
+            }
+        }
+
+        Directory.Delete(fullDirectory, recursive: false);
     }
 
     private static void CopyDatabaseForValidation(

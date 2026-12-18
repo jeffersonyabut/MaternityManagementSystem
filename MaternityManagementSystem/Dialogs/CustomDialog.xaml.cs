@@ -9,6 +9,9 @@ public partial class CustomDialog : GoldiModalWindow
 {
     public string InputValue => InputTextBox.Text;
 
+    public void SetInputMaxLength(int maximumLength) =>
+        InputTextBox.MaxLength = maximumLength;
+
     private bool _requireInput;
 
     public CustomDialog()

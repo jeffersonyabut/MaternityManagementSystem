@@ -106,8 +106,9 @@ public partial class LoginViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Debug.WriteLine("LOGIN ERROR:");
-            Debug.WriteLine(ex.ToString());
+            MaternityManagementSystem.Services.SafeUserFacingErrors.TraceFailure(
+                "login",
+                ex);
 
             Message = "Unable to sign in. Please try again.";
             IsMessageError = true;

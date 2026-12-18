@@ -275,7 +275,7 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.WriteLine($"Device measurement port discovery failed: {ex}");
+            System.Diagnostics.Trace.WriteLine($"Device measurement port discovery failed; exceptionType={ex.GetType().FullName}");
             AvailablePorts.Clear();
             HasAvailablePorts = false;
             SelectedPortName = null;
@@ -298,7 +298,7 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.WriteLine($"Device measurement connection failed: {ex}");
+            System.Diagnostics.Trace.WriteLine($"Device measurement connection failed; exceptionType={ex.GetType().FullName}");
             FailAcquisition("Could not connect to the device. Check the connection and try again.");
         }
     }
@@ -586,7 +586,7 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
     private void OnDeviceError(DeviceErrorMessage data)
     {
         DateTimeOffset receivedAt = _now();
-        System.Diagnostics.Trace.WriteLine($"Device measurement error {data.Code}: {data.Description}");
+        System.Diagnostics.Trace.WriteLine($"Device measurement reported a protocol error; code={data.Code}");
         _dispatch(() =>
         {
             if (data.Code is "MLX90614_INIT_FAILED" or "INVALID_TEMPERATURE")
@@ -618,7 +618,7 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
     private void OnCommunicationError(Esp32CommunicationError data)
     {
         DateTimeOffset receivedAt = _now();
-        System.Diagnostics.Trace.WriteLine($"Device measurement communication error {data.Code}: {data.Description}{Environment.NewLine}{data.Exception}");
+        System.Diagnostics.Trace.WriteLine($"Device measurement communication error; code={data.Code}; exceptionType={data.Exception?.GetType().FullName ?? "none"}");
         _dispatch(() => { if (_sessionActive && _attemptStarted.HasValue && receivedAt >= _attemptStarted.Value && !IsCapturedForReview) { LiveHeartRate = null; FailAcquisition("Connection interrupted. Please reconnect the device and try again."); } });
     }
 
@@ -797,7 +797,7 @@ public partial class DeviceMeasurementViewModel : ObservableObject, IAsyncDispos
         catch (Exception exception)
         {
             System.Diagnostics.Trace.WriteLine(
-                $"Device display status update failed ({status}): {exception}");
+                $"Device display status update failed ({status}); exceptionType={exception.GetType().FullName}");
         }
     }
 

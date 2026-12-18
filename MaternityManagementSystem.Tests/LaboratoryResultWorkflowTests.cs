@@ -265,6 +265,60 @@ public class LaboratoryResultWorkflowTests
     }
 
     [Fact]
+    public async Task CreateLaboratoryResultAsync_WhenPatientIsArchived_RejectsCreation()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var (patientId, visitId) = await CreatePatientAndVisitAsync(testDatabase);
+        await using (var db = await testDatabase.Factory.CreateDbContextAsync())
+        {
+            var patient = await db.Patients.SingleAsync(item => item.Id == patientId);
+            patient.IsArchived = true;
+            patient.ArchivedAtUtc = DateTime.UtcNow;
+            patient.ArchiveReason = "Synthetic archive";
+            await db.SaveChangesAsync();
+        }
+        var service = await CreateServiceAsync(testDatabase);
+        var result = CreateValidResult(LaboratoryResultStatus.Requested);
+        result.PatientId = patientId;
+        result.PrenatalVisitId = visitId;
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.CreateLaboratoryResultAsync(result));
+        Assert.Contains("archived patient", exception.Message);
+    }
+
+    [Fact]
+    public async Task UpdateLaboratoryResultAsync_WhenPatientIsArchived_RejectsEditButKeepsHistoryAccessible()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var (patientId, visitId) = await CreatePatientAndVisitAsync(testDatabase);
+        var service = await CreateServiceAsync(testDatabase);
+        var requested = CreateValidResult(LaboratoryResultStatus.Requested);
+        requested.PatientId = patientId;
+        requested.PrenatalVisitId = visitId;
+        LaboratoryResult created = await service.CreateLaboratoryResultAsync(requested);
+
+        await using (var db = await testDatabase.Factory.CreateDbContextAsync())
+        {
+            var patient = await db.Patients.SingleAsync(item => item.Id == patientId);
+            patient.IsArchived = true;
+            patient.ArchivedAtUtc = DateTime.UtcNow;
+            patient.ArchiveReason = "Synthetic archive";
+            await db.SaveChangesAsync();
+        }
+
+        LaboratoryResult update = CreateValidResult(LaboratoryResultStatus.Requested);
+        update.Id = created.Id;
+        update.PatientId = patientId;
+        update.PrenatalVisitId = visitId;
+        update.TestName = "Updated CBC";
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.UpdateLaboratoryResultAsync(update));
+        Assert.Contains("archived patient", exception.Message);
+        Assert.Single(await service.GetByPatientIdAsync(patientId));
+    }
+
+    [Fact]
     public async Task UpdateLaboratoryResultAsync_WhenLifecycleChanges_SavesAuditAndVersionHistory()
     {
         await using var testDatabase = await TestDatabase.CreateAsync();

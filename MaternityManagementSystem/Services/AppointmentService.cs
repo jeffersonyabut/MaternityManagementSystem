@@ -519,6 +519,17 @@ public class AppointmentService
             existingAppointment.StartTime !=
                 updatedAppointment.StartTime;
 
+        bool isFutureReschedule = scheduleChanged &&
+            !IsAppointmentInPast(updatedAppointment.AppointmentDate, updatedAppointment.StartTime);
+        if (isFutureReschedule)
+        {
+            Patient? scheduledPatient = await _patientRepository.GetByIdAsync(
+                existingAppointment.PatientId, cancellationToken);
+            if (scheduledPatient?.IsArchived == true)
+                throw SafeUserFacingErrors.Rule(
+                    "An archived patient cannot be rescheduled for a future appointment.");
+        }
+
         // The UI does not accept an end time. Preserve the stored duration
         // only when the schedule is unchanged; a reschedule uses today's
         // configured default duration.
@@ -591,7 +602,8 @@ public class AppointmentService
             existingAppointment,
             auditLog,
             defaultDuration,
-            cancellationToken);
+            cancellationToken,
+            rejectArchivedPatientSchedule: isFutureReschedule);
 
         await TryReconcileReminderAsync(existingAppointment.Id, cancellationToken);
 
@@ -939,6 +951,7 @@ public class AppointmentService
         {
             await _reminderService.ReconcileAppointmentAsync(
                 appointmentId,
+                nowUtc: _clock.UtcNow,
                 cancellationToken: cancellationToken);
         }
         catch (Exception)
@@ -971,6 +984,12 @@ public class AppointmentService
         {
             throw SafeUserFacingErrors.Argument(
                 "The selected patient could not be found.");
+        }
+
+        if (patient.IsArchived)
+        {
+            throw SafeUserFacingErrors.Rule(
+                "A new appointment cannot be scheduled for an archived patient.");
         }
 
         if (pregnancyId is null)

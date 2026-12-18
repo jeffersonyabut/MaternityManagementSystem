@@ -188,7 +188,11 @@ public class PatientServiceTests
                     log.Action == "Updated");
 
         Assert.Equal("patient-test-user", auditLog.Username);
-        Assert.NotNull(auditLog.StaffId);
+        int authenticatedActorId = await verificationContext.StaffMembers
+            .Where(staff => staff.Username == "patient-test-user")
+            .Select(staff => staff.Id)
+            .SingleAsync();
+        Assert.Equal(authenticatedActorId, auditLog.StaffId);
 
         // Assert: version history persistence
         var recordVersion =

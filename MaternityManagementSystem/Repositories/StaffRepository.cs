@@ -65,6 +65,183 @@ public class StaffRepository
                 staff.NormalizedUsername == normalizedUsername);
     }
 
+    public async Task<bool> TryUpgradePasswordHashAsync(
+        int staffId,
+        string expectedPasswordHash,
+        string expectedSecurityStamp,
+        string upgradedPasswordHash)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(expectedPasswordHash);
+        ArgumentException.ThrowIfNullOrWhiteSpace(expectedSecurityStamp);
+        ArgumentException.ThrowIfNullOrWhiteSpace(upgradedPasswordHash);
+
+        await using var db = CreateDbContext();
+        int updatedRows = await db.StaffMembers
+            .Where(staff =>
+                staff.Id == staffId &&
+                staff.PasswordHash == expectedPasswordHash &&
+                staff.SecurityStamp == expectedSecurityStamp)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(staff => staff.PasswordHash, upgradedPasswordHash));
+
+        return updatedRows == 1;
+    }
+
+    public bool IsLoginLockedOut(Staff staff)
+    {
+        ArgumentNullException.ThrowIfNull(staff);
+        DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
+        return staff.LockoutEndUtc is DateTime lockoutEndUtc &&
+            lockoutEndUtc > nowUtc;
+    }
+
+    public async Task<bool> RecordFailedLoginAttemptAsync(
+        int staffId,
+        string expectedPasswordHash,
+        string expectedSecurityStamp,
+        int lockoutThreshold,
+        TimeSpan lockoutDuration)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(expectedPasswordHash);
+        ArgumentException.ThrowIfNullOrWhiteSpace(expectedSecurityStamp);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(lockoutThreshold);
+        if (lockoutDuration <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(lockoutDuration));
+        }
+
+        await using var db = CreateDbContext();
+        await using var transaction =
+            await BeginImmediateSqliteTransactionAsync(db);
+
+        try
+        {
+            Staff? staff = await db.StaffMembers
+                .FirstOrDefaultAsync(item => item.Id == staffId);
+            if (!MatchesLoginCredentials(
+                    staff,
+                    expectedPasswordHash,
+                    expectedSecurityStamp))
+            {
+                return false;
+            }
+
+            DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
+            if (staff!.LockoutEndUtc is DateTime activeLockoutEndUtc &&
+                activeLockoutEndUtc > nowUtc)
+            {
+                return false;
+            }
+
+            if (staff.LockoutEndUtc is not null)
+            {
+                staff.FailedLoginCount = 0;
+                staff.LockoutEndUtc = null;
+            }
+
+            staff.FailedLoginCount++;
+            DateTime occurredAtUtc = nowUtc;
+            db.AuditLogs.Add(CreateAuthenticationAuditLog(
+                staff,
+                AuditEventIdentifiers.LoginFailed,
+                AuditEventIdentifiers.LoginFailedDetails,
+                occurredAtUtc));
+
+            if (staff.FailedLoginCount >= lockoutThreshold)
+            {
+                staff.LockoutEndUtc = nowUtc.Add(lockoutDuration);
+                db.AuditLogs.Add(CreateAuthenticationAuditLog(
+                    staff,
+                    AuditEventIdentifiers.AccountLocked,
+                    AuditEventIdentifiers.AccountLockedDetails,
+                    occurredAtUtc));
+            }
+
+            await db.SaveChangesAsync();
+            await transaction.DatabaseTransaction.CommitAsync();
+            return true;
+        }
+        catch
+        {
+            await transaction.DatabaseTransaction.RollbackAsync();
+            throw;
+        }
+    }
+
+    public async Task<bool> ResetLoginThrottleAfterSuccessfulAuthenticationAsync(
+        int staffId,
+        string expectedPasswordHash,
+        string expectedSecurityStamp)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(expectedPasswordHash);
+        ArgumentException.ThrowIfNullOrWhiteSpace(expectedSecurityStamp);
+
+        await using var db = CreateDbContext();
+        await using var transaction =
+            await BeginImmediateSqliteTransactionAsync(db);
+
+        try
+        {
+            Staff? staff = await db.StaffMembers
+                .FirstOrDefaultAsync(item => item.Id == staffId);
+            if (!MatchesLoginCredentials(
+                    staff,
+                    expectedPasswordHash,
+                    expectedSecurityStamp))
+            {
+                return false;
+            }
+
+            DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
+            if (staff!.LockoutEndUtc is DateTime activeLockoutEndUtc &&
+                activeLockoutEndUtc > nowUtc)
+            {
+                return false;
+            }
+
+            staff.FailedLoginCount = 0;
+            staff.LockoutEndUtc = null;
+            db.AuditLogs.Add(CreateAuthenticationAuditLog(
+                staff,
+                AuditEventIdentifiers.LoginSucceeded,
+                AuditEventIdentifiers.LoginSucceededDetails,
+                nowUtc));
+            await db.SaveChangesAsync();
+            await transaction.DatabaseTransaction.CommitAsync();
+            return true;
+        }
+        catch
+        {
+            await transaction.DatabaseTransaction.RollbackAsync();
+            throw;
+        }
+    }
+
+    private static bool MatchesLoginCredentials(
+        Staff? staff,
+        string expectedPasswordHash,
+        string expectedSecurityStamp) =>
+        staff is not null &&
+        staff.IsActive &&
+        StaffRoles.IsValid(staff.Role) &&
+        string.Equals(staff.PasswordHash, expectedPasswordHash, StringComparison.Ordinal) &&
+        string.Equals(staff.SecurityStamp, expectedSecurityStamp, StringComparison.Ordinal);
+
+    private static AuditLog CreateAuthenticationAuditLog(
+        Staff staff,
+        string action,
+        string details,
+        DateTime occurredAtUtc) => new()
+        {
+            StaffId = staff.Id,
+            Username = staff.Username,
+            Action = action,
+            EntityType = AuditEventIdentifiers.AuthenticationEntity,
+            EntityId = staff.Id,
+            Details = details,
+            OccurredAtUtc = occurredAtUtc
+        };
+
     public async Task<Staff?> GetByIdAsync(int staffId)
     {
         await using var db = CreateDbContext();

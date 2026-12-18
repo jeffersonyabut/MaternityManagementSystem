@@ -42,6 +42,9 @@ public partial class VitalSignsViewModel : ObservableObject
     private bool isBusy;
 
     [ObservableProperty]
+    private bool isPatientArchived;
+
+    [ObservableProperty]
     private string statusMessage = string.Empty;
 
     public async Task LoadVitalSignsAsync()

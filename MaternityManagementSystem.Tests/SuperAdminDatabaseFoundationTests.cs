@@ -103,22 +103,37 @@ public sealed class SuperAdminDatabaseFoundationTests
         await using (var legacy = await database.Factory.CreateDbContextAsync())
         {
             await legacy.Database.MigrateAsync(PreviousMigration);
+
+            string[] archiveColumnsBeforeMigration = await legacy.Database
+                .SqlQueryRaw<string>(
+                    "SELECT name AS Value FROM pragma_table_info('Patients') " +
+                    "WHERE name IN ('IsArchived', 'ArchivedAtUtc', 'ArchiveReason')")
+                .ToArrayAsync();
+            Assert.Empty(archiveColumnsBeforeMigration);
+
             var admin = CreateStaff("existing-admin");
             admin.Role = StaffRoles.Admin;
             admin.PasswordHash = "unchanged-password-hash";
             admin.SecurityStamp = "0123456789abcdef0123456789abcdef";
             var inactiveStaff = CreateStaff("inactive-staff");
             inactiveStaff.IsActive = false;
-            legacy.StaffMembers.AddRange(admin, inactiveStaff);
+            await legacy.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO StaffMembers (Username, NormalizedUsername, PasswordHash, SecurityStamp, Role, IsActive, CreatedAtUtc) VALUES ({admin.Username}, {admin.NormalizedUsername}, {admin.PasswordHash}, {admin.SecurityStamp}, {admin.Role}, {admin.IsActive}, {admin.CreatedAtUtc});");
+            admin.Id = await legacy.Database.SqlQueryRaw<int>(
+                "SELECT Id AS Value FROM StaffMembers WHERE NormalizedUsername = 'EXISTING-ADMIN'")
+                .SingleAsync();
+            await legacy.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO StaffMembers (Username, NormalizedUsername, PasswordHash, SecurityStamp, Role, IsActive, CreatedAtUtc) VALUES ({inactiveStaff.Username}, {inactiveStaff.NormalizedUsername}, {inactiveStaff.PasswordHash}, {inactiveStaff.SecurityStamp}, {inactiveStaff.Role}, {inactiveStaff.IsActive}, {inactiveStaff.CreatedAtUtc});");
+            inactiveStaff.Id = await legacy.Database.SqlQueryRaw<int>(
+                "SELECT Id AS Value FROM StaffMembers WHERE NormalizedUsername = 'INACTIVE-STAFF'")
+                .SingleAsync();
 
-            var patient = new Patient
-            {
-                PatientNumber = "LEGACY-001",
-                FirstName = "Legacy",
-                LastName = "Patient",
-                CreatedAtUtc = new DateTime(2025, 5, 1, 0, 0, 0, DateTimeKind.Utc)
-            };
-            legacy.Patients.Add(patient);
+            await legacy.Database.ExecuteSqlRawAsync(
+                "INSERT INTO Patients (PatientNumber, FirstName, LastName, CreatedAtUtc) " +
+                "VALUES ('LEGACY-001', 'Legacy', 'Patient', '2025-05-01 00:00:00');");
+            int patientId = await legacy.Database.SqlQueryRaw<int>(
+                "SELECT Id AS Value FROM Patients WHERE PatientNumber = 'LEGACY-001'")
+                .SingleAsync();
             legacy.SystemSettings.Add(new SystemSetting
             {
                 Key = SystemSettingKeys.Clinic.Name,
@@ -128,21 +143,21 @@ public sealed class SuperAdminDatabaseFoundationTests
             await legacy.SaveChangesAsync();
 
             await legacy.Database.ExecuteSqlInterpolatedAsync(
-                $"INSERT INTO Appointments (PatientId, AppointmentDate, StartTime, Purpose, Status, CreatedAtUtc, IsArchived) VALUES ({patient.Id}, {"2025-05-15"}, {"09:30"}, {"Legacy appointment"}, {"Scheduled"}, {DateTime.UtcNow}, {false});");
+                $"INSERT INTO Appointments (PatientId, AppointmentDate, StartTime, Purpose, Status, CreatedAtUtc, IsArchived) VALUES ({patientId}, {"2025-05-15"}, {"09:30"}, {"Legacy appointment"}, {"Scheduled"}, {DateTime.UtcNow}, {false});");
             legacy.AuditLogs.Add(new AuditLog
             {
                 StaffId = admin.Id,
                 Username = admin.Username,
                 Action = "Created",
                 EntityType = "Patient",
-                EntityId = patient.Id,
+                EntityId = patientId,
                 Details = "Legacy audit record",
                 OccurredAtUtc = DateTime.UtcNow
             });
             legacy.RecordVersions.Add(new RecordVersion
             {
                 EntityType = "Patient",
-                EntityId = patient.Id,
+                EntityId = patientId,
                 PreviousValuesJson = "{}",
                 NewValuesJson = "{\"FirstName\":\"Legacy\"}",
                 Username = admin.Username,
@@ -162,9 +177,14 @@ public sealed class SuperAdminDatabaseFoundationTests
             Assert.Equal("unchanged-password-hash", admin.PasswordHash);
             Assert.Equal("0123456789abcdef0123456789abcdef", admin.SecurityStamp);
             Assert.True(admin.IsActive);
+            Assert.Equal(0, admin.FailedLoginCount);
+            Assert.Null(admin.LockoutEndUtc);
 
-            Assert.False((await upgraded.StaffMembers.SingleAsync(staff =>
-                staff.Username == "inactive-staff")).IsActive);
+            Staff upgradedInactiveStaff = await upgraded.StaffMembers.SingleAsync(staff =>
+                staff.Username == "inactive-staff");
+            Assert.False(upgradedInactiveStaff.IsActive);
+            Assert.Equal(0, upgradedInactiveStaff.FailedLoginCount);
+            Assert.Null(upgradedInactiveStaff.LockoutEndUtc);
             Assert.Equal("Existing Clinic", await upgraded.SystemSettings
                 .Where(setting => setting.Key == SystemSettingKeys.Clinic.Name)
                 .Select(setting => setting.Value)
@@ -172,6 +192,10 @@ public sealed class SuperAdminDatabaseFoundationTests
             Assert.Equal("LEGACY-001", await upgraded.Patients
                 .Select(patient => patient.PatientNumber)
                 .SingleAsync());
+            Patient upgradedPatient = await upgraded.Patients.SingleAsync();
+            Assert.False(upgradedPatient.IsArchived);
+            Assert.Null(upgradedPatient.ArchivedAtUtc);
+            Assert.Null(upgradedPatient.ArchiveReason);
             Assert.Equal("Legacy appointment", await upgraded.Appointments
                 .Select(appointment => appointment.Purpose)
                 .SingleAsync());

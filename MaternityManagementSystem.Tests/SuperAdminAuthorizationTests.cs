@@ -347,6 +347,8 @@ public sealed class SuperAdminAuthorizationTests
             log.EntityType == "Staff" && log.EntityId == harness.TargetId);
 
         Assert.Equal("Role Changed", audit.Action);
+        Assert.Equal(harness.ActorId, audit.StaffId);
+        Assert.Equal("actor", audit.Username);
         Assert.Contains("Staff", audit.Details);
         Assert.Contains("Admin", audit.Details);
         Assert.DoesNotContain("password", audit.Details!, StringComparison.OrdinalIgnoreCase);

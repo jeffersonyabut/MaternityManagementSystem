@@ -10,7 +10,7 @@ namespace MaternityManagementSystem.Tests;
 
 public sealed class LegacySuperAdminEnrollmentTests
 {
-    private const string Migration = "20261207183000_AddSuperAdminSetupAndRoleSafeguards";
+    private const string Migration = "20261212160000_AddStaffLoginThrottling";
 
     [Theory]
     [InlineData(1, false)]

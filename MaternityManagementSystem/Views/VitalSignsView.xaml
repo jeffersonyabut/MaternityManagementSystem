@@ -10,6 +10,17 @@
 
         <converters:RegionalDateTimeConverter
             x:Key="RegionalDateTimeConverter"/>
+        <Style x:Key="ArchivedPatientWriteActionStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource GoldiTextButtonStyle}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.IsPatientArchived,
+                                      RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+                             Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -70,6 +81,7 @@
                         </StackPanel>
 
                         <Button DockPanel.Dock="Right"
+                                Style="{StaticResource ArchivedPatientWriteActionStyle}"
                                 Content="+ Record Vital Signs"
                                 Padding="14,8"
                                 VerticalAlignment="Center"
@@ -162,7 +174,7 @@
                                                     Click="VitalSignHistoryButton_Click"/>
 
                                             <Button Content="Edit"
-                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Style="{StaticResource ArchivedPatientWriteActionStyle}"
                                                     Padding="8,2"
                                                     MinHeight="30"
                                                     FontSize="10"
@@ -172,7 +184,7 @@
                                                     Click="EditVitalSignButton_Click"/>
 
                                             <Button Content="Archive"
-                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Style="{StaticResource ArchivedPatientWriteActionStyle}"
                                                     Padding="8,2"
                                                     MinHeight="30"
                                                     FontSize="10"

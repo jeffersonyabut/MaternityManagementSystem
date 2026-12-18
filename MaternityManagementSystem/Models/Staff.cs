@@ -21,5 +21,9 @@ public class Staff
 
     public bool IsActive { get; set; } = true;
 
+    public int FailedLoginCount { get; set; }
+
+    public DateTime? LockoutEndUtc { get; set; }
+
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }

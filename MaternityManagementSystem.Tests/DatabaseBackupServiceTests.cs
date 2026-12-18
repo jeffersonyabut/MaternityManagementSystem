@@ -11,6 +11,88 @@ namespace MaternityManagementSystem.Tests;
 
 public class DatabaseBackupServiceTests
 {
+    [Theory]
+    [InlineData("Development")]
+    [InlineData("Production")]
+    public async Task CreateBackupAsync_UsesSelectedLiveDatabaseAndSeparateDestination(
+        string environment)
+    {
+        using var root = TemporaryDirectory.Create();
+        string executableDirectory = System.IO.Path.Combine(root.Path, "app");
+        string localDataDirectory = System.IO.Path.Combine(root.Path, "local");
+        string commonDataDirectory = System.IO.Path.Combine(root.Path, "common");
+        string backupDirectory = System.IO.Path.Combine(root.Path, "chosen-backups");
+        Directory.CreateDirectory(executableDirectory);
+        Directory.CreateDirectory(backupDirectory);
+        await File.WriteAllTextAsync(
+            System.IO.Path.Combine(executableDirectory, "deployment.json"),
+            $"{{\"environment\":\"{environment}\"}}");
+
+        DatabaseDeploymentConfiguration configuration =
+            DatabaseDeploymentConfiguration.LoadFromDirectory(
+                executableDirectory,
+                localDataDirectory,
+                commonDataDirectory);
+        DatabaseMaintenanceCoordinator coordinator =
+            DatabaseMaintenanceCoordinator.CreateForDatabasePath(
+                configuration.DatabasePath);
+        var liveDatabaseFactory = new ClinicDbContextFactory(
+            configuration,
+            coordinator);
+        string username = $"selected-backup-{Guid.NewGuid():N}";
+        int staffId;
+        string securityStamp;
+
+        await using (var context = await liveDatabaseFactory.CreateDbContextAsync())
+        {
+            await context.Database.MigrateAsync();
+            var staff = new Staff
+            {
+                Username = username,
+                NormalizedUsername = UsernameNormalizer.Normalize(username),
+                PasswordHash = "unused-test-hash",
+                Role = StaffRoles.Admin,
+                IsActive = true
+            };
+            context.StaffMembers.Add(staff);
+            context.Patients.Add(new Patient
+            {
+                PatientNumber = $"SELECTED-{environment}",
+                FirstName = "Selected",
+                LastName = "Database"
+            });
+            await context.SaveChangesAsync();
+            staffId = staff.Id;
+            securityStamp = staff.SecurityStamp;
+        }
+
+        var session = new SessionService();
+        session.StartSession(new UserSession(
+            staffId,
+            username,
+            StaffRoles.Admin,
+            securityStamp));
+        var authorization = new AuthorizationService(
+            session,
+            new StaffRepository(liveDatabaseFactory));
+        var backupService = new DatabaseBackupService(
+            authorization,
+            liveDatabaseFactory);
+
+        string backupPath = await backupService.CreateBackupAsync(backupDirectory);
+
+        Assert.Equal(backupDirectory, System.IO.Path.GetDirectoryName(backupPath));
+        Assert.NotEqual(configuration.DatabasePath, backupPath);
+        Assert.True(File.Exists(configuration.DatabasePath));
+        await using var backupContext =
+            await new TestClinicDbContextFactory(backupPath).CreateDbContextAsync();
+        Assert.Equal(
+            $"SELECTED-{environment}",
+            await backupContext.Patients
+                .Select(patient => patient.PatientNumber)
+                .SingleAsync());
+    }
+
     [Fact]
     public async Task CreateBackupAsync_WhenAdmin_CreatesValidatedBackupWithData()
     {
@@ -173,6 +255,21 @@ public class DatabaseBackupServiceTests
             () => backupService.CreateBackupAsync(missingDirectory));
 
         Assert.DoesNotContain(missingDirectory, exception.Message);
+        Assert.Empty(Directory.GetFiles(destination.Path));
+    }
+
+    [Fact]
+    public async Task CreateBackupAsync_WhenSourceValidationFails_CleansOwnedTemporaryFiles()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        using var destination = TemporaryDirectory.Create();
+        var backupService = await CreateBackupServiceAsync(
+            database.Factory,
+            StaffRoles.Admin);
+
+        await Assert.ThrowsAsync<IOException>(
+            () => backupService.CreateBackupAsync(destination.Path));
+
         Assert.Empty(Directory.GetFiles(destination.Path));
     }
 

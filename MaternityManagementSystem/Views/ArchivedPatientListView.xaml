@@ -1,0 +1,152 @@
+<UserControl x:Class="MaternityManagementSystem.Views.ArchivedPatientListView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="clr-namespace:MaternityManagementSystem.Converters"
+             Background="{DynamicResource ClinicWatermarkedContentBackground}">
+    <UserControl.Resources>
+        <converters:PatientFullNameConverter x:Key="PatientFullNameConverter"/>
+        <converters:RegionalDateTimeConverter x:Key="RegionalDateTimeConverter"/>
+    </UserControl.Resources>
+
+    <Grid Margin="{StaticResource GoldiPageContentMargin}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Archived patient records"
+                       Style="{StaticResource GoldiPageTitleStyle}"
+                       VerticalAlignment="Center"/>
+            <Button Grid.Column="1" Content="Back to Active Patients"
+                    Click="ActivePatientsButton_Click"
+                    Style="{StaticResource GoldiSecondaryButtonStyle}"
+                    Height="40" Padding="12,7"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Back to Active Patients"/>
+        </Grid>
+
+        <Border Grid.Row="1" Margin="0,0,0,16"
+                Style="{StaticResource GoldiCompactCardStyle}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="SearchBox" Grid.Column="0" Padding="10"
+                         VerticalContentAlignment="Center"
+                         AutomationProperties.Name="Search archived patients by patient number, name, or contact"/>
+                <Button Grid.Column="2" Content="Search" Click="Search_Click"
+                        Padding="20,10" Style="{StaticResource GoldiPrimaryButtonStyle}"/>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="2" Style="{StaticResource GoldiCompactCardStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Border Grid.Row="0" Style="{StaticResource GoldiDataGridContainerStyle}">
+                    <DataGrid x:Name="PatientsGrid"
+                              Style="{StaticResource GoldiDataGridStyle}"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True"
+                              CanUserAddRows="False"
+                              CanUserDeleteRows="False"
+                              CanUserResizeRows="False"
+                              SelectionMode="Single"
+                              SelectionUnit="FullRow"
+                              HeadersVisibility="Column"
+                              RowStyle="{StaticResource GoldiPatientDataGridRowStyle}"
+                              GridLinesVisibility="Horizontal"
+                              RowHeaderWidth="0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Patient No."
+                                                Binding="{Binding PatientNumber}"
+                                                HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}"
+                                                ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"
+                                                Width="150"/>
+                            <DataGridTextColumn Header="Full Name" Width="3*"
+                                                SortMemberPath="LastName"
+                                                HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}"
+                                                ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}">
+                                <DataGridTextColumn.Binding>
+                                    <MultiBinding Converter="{StaticResource PatientFullNameConverter}">
+                                        <Binding Path="FirstName"/>
+                                        <Binding Path="MiddleName"/>
+                                        <Binding Path="LastName"/>
+                                    </MultiBinding>
+                                </DataGridTextColumn.Binding>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="Contact Number"
+                                                Binding="{Binding ContactNumber}"
+                                                HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}"
+                                                ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"
+                                                Width="150"/>
+                            <DataGridTextColumn Header="Archived Date"
+                                                Binding="{Binding ArchivedAtUtc, Converter={StaticResource RegionalDateTimeConverter}}"
+                                                HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}"
+                                                ElementStyle="{StaticResource GoldiDataGridCenteredTextStyle}"
+                                                Width="160"/>
+                            <DataGridTextColumn Header="Archive Reason"
+                                                Binding="{Binding ArchiveReason}"
+                                                HeaderStyle="{StaticResource GoldiDataGridCenteredHeaderStyle}"
+                                                ElementStyle="{StaticResource GoldiDataGridLeftAlignedTextStyle}"
+                                                CellStyle="{StaticResource GoldiDataGridLeftAlignedCellStyle}"
+                                                Width="2*"/>
+                            <DataGridTemplateColumn Header="ACTIONS" Width="1.2*"
+                                                    CellStyle="{StaticResource GoldiDataGridCenteredCellStyle}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <Button Content="View"
+                                                    Style="{StaticResource GoldiTableActionButtonStyle}"
+                                                    Padding="8,2"
+                                                    FontSize="10"
+                                                    Margin="0,0,8,0"
+                                                    Click="View_Click"
+                                                    ToolTip="Open this patient's profile"/>
+                                            <Button Content="Restore"
+                                                    Style="{StaticResource GoldiTableActionButtonStyle}"
+                                                    Padding="8,2"
+                                                    FontSize="10"
+                                                    Click="Restore_Click"
+                                                    Loaded="RestoreButton_Loaded"
+                                                    ToolTip="Restore this patient"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Border>
+
+                <Grid Grid.Row="1" Margin="4,12,4,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="StatusText" Grid.Column="0"
+                               VerticalAlignment="Center" TextWrapping="Wrap"
+                               Opacity="0.8" Margin="0,0,12,0"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                        <Button x:Name="PreviousPageButton" Content="Previous" Click="Previous_Click"
+                                Padding="12,7" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="PageText" VerticalAlignment="Center"
+                                   Margin="4,0,12,0"/>
+                        <Button x:Name="NextPageButton" Content="Next" Click="Next_Click"
+                                Padding="12,7"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

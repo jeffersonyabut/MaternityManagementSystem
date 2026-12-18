@@ -21,6 +21,7 @@ public partial class App : Application
     private CancellationTokenSource? _reminderWorkerCancellation;
     private Task? _reminderWorkerTask;
     private SingleInstanceGuard? _singleInstanceGuard;
+    private bool _databaseRuntimeInitialized;
     private AppointmentMissedDetectionService? _missedAppointmentDetectionService;
     private readonly DateTime _applicationStartedAtUtc = DateTime.UtcNow;
     private int _esp32SerialServiceDisposed;
@@ -46,6 +47,10 @@ public partial class App : Application
     {
         try
         {
+            DatabaseDeploymentConfiguration deploymentConfiguration =
+                DatabaseDeploymentConfiguration.Current;
+            _databaseRuntimeInitialized = true;
+
             _singleInstanceGuard = new SingleInstanceGuard(
                 SingleInstanceGuard.MutexName);
             if (!_singleInstanceGuard.IsFirstInstance)
@@ -70,7 +75,7 @@ public partial class App : Application
                 startupAuthorization,
                 startupValidation);
             DatabaseRestoreRecoveryResult recoveryResult = await startupRestore
-                .RecoverAtStartupAsync(ClinicDbContext.GetDefaultDatabasePath());
+                .RecoverAtStartupAsync(deploymentConfiguration.DatabasePath);
             if (!recoveryResult.DatabaseAccessAllowed)
             {
                 throw new InvalidOperationException(recoveryResult.Message);
@@ -201,10 +206,21 @@ public partial class App : Application
 
             StartReminderWorker(reminderReconciliation);
         }
-        catch (Exception ex)
+        catch (DatabaseDeploymentConfigurationException ex)
         {
             MessageBox.Show(
-                ex.ToString(),
+                ex.Message,
+                "Goldi | Deployment Configuration Error",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+
+            Shutdown();
+        }
+        catch (Exception ex)
+        {
+            SafeUserFacingErrors.TraceFailure("application startup", ex);
+            MessageBox.Show(
+                "Goldi could not start because the database could not be initialized. Contact support.",
                 "Goldi | Database Initialization Error",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
@@ -279,6 +295,14 @@ public partial class App : Application
     {
         DisposeEsp32SerialService();
 
+        if (!_databaseRuntimeInitialized)
+        {
+            _singleInstanceGuard?.Dispose();
+            _singleInstanceGuard = null;
+            base.OnExit(e);
+            return;
+        }
+
         if (_singleInstanceGuard is { IsFirstInstance: false })
         {
             _singleInstanceGuard.Dispose();
@@ -346,7 +370,7 @@ public partial class App : Application
         catch (Exception exception)
         {
             System.Diagnostics.Trace.WriteLine(
-                $"ESP32 serial service shutdown failed: {exception}");
+                $"ESP32 serial service shutdown failed; exceptionType={exception.GetType().FullName}");
         }
     }
 

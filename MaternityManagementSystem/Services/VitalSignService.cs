@@ -61,6 +61,13 @@ public class VitalSignService
                 nameof(vitalSign));
         }
 
+        if (await _vitalSignRepository.IsPatientArchivedForVisitAsync(
+                prenatalVisit.Id, cancellationToken))
+        {
+            throw SafeUserFacingErrors.Rule(
+                "Vital signs cannot be recorded for an archived patient. Restore the patient first.");
+        }
+
         vitalSign.Notes = NormalizeNotes(vitalSign.Notes);
 
         VitalSignValidator.Validate(vitalSign);
@@ -142,6 +149,13 @@ public class VitalSignService
         {
             throw new InvalidOperationException(
                 "Archived vital signs records cannot be edited.");
+        }
+
+        if (await _vitalSignRepository.IsPatientArchivedForVisitAsync(
+                existingVitalSign.PrenatalVisitId, cancellationToken))
+        {
+            throw SafeUserFacingErrors.Rule(
+                "Vital-sign records for archived patients are read-only. Restore the patient first.");
         }
 
         if (existingVitalSign.PrenatalVisitId !=
@@ -232,6 +246,16 @@ public class VitalSignService
             throw new ArgumentException(
                 "Archive reason cannot exceed 1000 characters.",
                 nameof(archiveReason));
+        }
+
+        VitalSign? existing = await _vitalSignRepository.GetByIdAsync(
+            vitalSignId, cancellationToken);
+        if (existing is not null &&
+            await _vitalSignRepository.IsPatientArchivedForVisitAsync(
+                existing.PrenatalVisitId, cancellationToken))
+        {
+            throw SafeUserFacingErrors.Rule(
+                "Vital-sign records for archived patients are read-only. Restore the patient first.");
         }
 
         var currentUser = _sessionService.CurrentUser!;

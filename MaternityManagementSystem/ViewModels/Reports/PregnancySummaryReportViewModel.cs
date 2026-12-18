@@ -125,7 +125,10 @@ public partial class PregnancySummaryReportViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ErrorMessage = ex.Message;
+            MaternityManagementSystem.Services.SafeUserFacingErrors.TraceFailure(
+                "pregnancy summary report generation",
+                ex);
+            ErrorMessage = "Unable to generate the pregnancy summary report. Please try again.";
         }
         finally
         {

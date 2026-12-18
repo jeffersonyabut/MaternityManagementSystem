@@ -71,10 +71,13 @@ internal static class ReportPdfExportService
         }
         catch (Exception ex)
         {
+            MaternityManagementSystem.Services.SafeUserFacingErrors.TraceFailure(
+                "PDF report export",
+                ex);
             if (searchQueueByName)
             {
                 MessageBox.Show(
-                    $"PDF export failed: {ex.Message}",
+                    "PDF export failed. Confirm Microsoft Print to PDF is available and try again.",
                     "PDF Export Error",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
@@ -82,9 +85,7 @@ internal static class ReportPdfExportService
             }
 
             MessageBox.Show(
-                "Unable to export using Microsoft Print to PDF.\n\n" +
-                "Make sure Microsoft Print to PDF is installed and enabled.\n\n" +
-                ex.Message,
+                "Unable to export using Microsoft Print to PDF. Confirm the printer is installed and enabled, then try again.",
                 "PDF Export Error",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);

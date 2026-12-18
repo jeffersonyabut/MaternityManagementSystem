@@ -45,6 +45,9 @@
                                     Margin="0,4,0,16"/>
 
                         <TextBlock Text="Pregnancy End Date"/>
+                        <TextBlock Text="For Live Birth, enter the actual delivery date."
+                                   Style="{StaticResource GoldiSecondaryTextStyle}"
+                                   Margin="0,4,0,0"/>
                         <DatePicker SelectedDate="{Binding PregnancyEndDate, UpdateSourceTrigger=PropertyChanged}"
                                     Margin="0,4,0,20"/>
 

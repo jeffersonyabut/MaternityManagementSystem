@@ -106,6 +106,7 @@ public class PatientRepository
 
         return await dbContext.Patients
             .AsNoTracking()
+            .Where(patient => !patient.IsArchived)
             .OrderBy(patient => patient.LastName)
             .ThenBy(patient => patient.FirstName)
             .ToListAsync(cancellationToken);
@@ -153,7 +154,8 @@ public class PatientRepository
             await CreateDbContextAsync(cancellationToken);
 
         var query = dbContext.Patients
-            .AsNoTracking();
+            .AsNoTracking()
+            .Where(patient => !patient.IsArchived);
 
         query = ApplySearchFilter(query, searchTerm);
 
@@ -186,7 +188,8 @@ public class PatientRepository
             await CreateDbContextAsync(cancellationToken);
 
         var query = dbContext.Patients
-            .AsNoTracking();
+            .AsNoTracking()
+            .Where(patient => !patient.IsArchived);
 
         query = ApplySearchFilter(query, searchTerm);
 
@@ -209,11 +212,153 @@ public class PatientRepository
             await CreateDbContextAsync(cancellationToken);
 
         var query = dbContext.Patients
-            .AsNoTracking();
+            .AsNoTracking()
+            .Where(patient => !patient.IsArchived);
 
         query = ApplySearchFilter(query, searchTerm);
 
         return await query.CountAsync(cancellationToken);
+    }
+
+    public async Task<List<Patient>> SearchAllPatientsPageAsync(
+        string searchTerm, int pageNumber, int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        ValidatePage(pageNumber, pageSize);
+        await using var dbContext = await CreateDbContextAsync(cancellationToken);
+        var query = ApplySearchFilter(dbContext.Patients.AsNoTracking(), searchTerm);
+        return await query.OrderBy(patient => patient.LastName)
+            .ThenBy(patient => patient.FirstName).ThenBy(patient => patient.Id)
+            .Skip((pageNumber - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
+    }
+
+    public async Task<int> CountAllPatientSearchResultsAsync(
+        string searchTerm, CancellationToken cancellationToken = default)
+    {
+        await using var dbContext = await CreateDbContextAsync(cancellationToken);
+        return await ApplySearchFilter(dbContext.Patients.AsNoTracking(), searchTerm)
+            .CountAsync(cancellationToken);
+    }
+
+    public async Task<List<Patient>> SearchArchivedPageAsync(
+        string searchTerm,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        ValidatePage(pageNumber, pageSize);
+        await using var dbContext = await CreateDbContextAsync(cancellationToken);
+        var query = ApplySearchFilter(
+            dbContext.Patients.AsNoTracking().Where(patient => patient.IsArchived),
+            searchTerm);
+        return await query.OrderBy(patient => patient.LastName)
+            .ThenBy(patient => patient.FirstName).ThenBy(patient => patient.Id)
+            .Skip((pageNumber - 1) * pageSize).Take(pageSize)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<int> CountArchivedSearchResultsAsync(
+        string searchTerm,
+        CancellationToken cancellationToken = default)
+    {
+        await using var dbContext = await CreateDbContextAsync(cancellationToken);
+        var query = ApplySearchFilter(
+            dbContext.Patients.AsNoTracking().Where(patient => patient.IsArchived),
+            searchTerm);
+        return await query.CountAsync(cancellationToken);
+    }
+
+    public async Task<PatientArchiveAssessment> GetArchiveAssessmentAsync(
+        int patientId,
+        DateTime clinicLocalNow,
+        CancellationToken cancellationToken = default)
+    {
+        await using var dbContext = await CreateDbContextAsync(cancellationToken);
+        var patient = await dbContext.Patients.AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == patientId, cancellationToken);
+        if (patient is null)
+            throw new KeyNotFoundException($"Patient with ID {patientId} was not found.");
+
+        bool currentPregnancy = await dbContext.Pregnancies.AsNoTracking()
+            .AnyAsync(item => item.PatientId == patientId && item.Status == "Current", cancellationToken);
+        DateOnly today = DateOnly.FromDateTime(clinicLocalNow);
+        TimeOnly now = TimeOnly.FromDateTime(clinicLocalNow);
+        var futureAppointments = await dbContext.Appointments.AsNoTracking()
+            .Where(item => item.PatientId == patientId && !item.IsArchived &&
+                (item.Status == "Scheduled" || item.Status == "Confirmed") &&
+                (item.AppointmentDate > today ||
+                    (item.AppointmentDate == today && item.StartTime > now)))
+            .OrderBy(item => item.AppointmentDate).ThenBy(item => item.StartTime)
+            .ToListAsync(cancellationToken);
+        return new PatientArchiveAssessment(currentPregnancy, futureAppointments);
+    }
+
+    public async Task ArchiveAsync(
+        int patientId,
+        string reason,
+        DateTime archivedAtUtc,
+        DateTime clinicLocalNow,
+        AuditLog auditLog,
+        CancellationToken cancellationToken = default)
+    {
+        await using var dbContext = await CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var patient = await dbContext.Patients.FirstOrDefaultAsync(item => item.Id == patientId, cancellationToken)
+            ?? throw new KeyNotFoundException($"Patient with ID {patientId} was not found.");
+        if (patient.IsArchived)
+            throw new InvalidOperationException("This patient is already archived.");
+        bool currentPregnancy = await dbContext.Pregnancies.AnyAsync(
+            item => item.PatientId == patientId && item.Status == "Current", cancellationToken);
+        DateOnly today = DateOnly.FromDateTime(clinicLocalNow);
+        TimeOnly now = TimeOnly.FromDateTime(clinicLocalNow);
+        bool futureAppointment = await dbContext.Appointments.AnyAsync(item =>
+            item.PatientId == patientId && !item.IsArchived &&
+            (item.Status == "Scheduled" || item.Status == "Confirmed") &&
+            (item.AppointmentDate > today || (item.AppointmentDate == today && item.StartTime > now)),
+            cancellationToken);
+        if (currentPregnancy)
+            throw new InvalidOperationException("This patient has a current pregnancy. Complete or resolve it before archiving the patient.");
+        if (futureAppointment)
+            throw new InvalidOperationException("This patient has future scheduled or confirmed appointments. Resolve them before archiving the patient.");
+        patient.IsArchived = true;
+        patient.ArchivedAtUtc = archivedAtUtc;
+        patient.ArchiveReason = reason;
+        patient.UpdatedAtUtc = archivedAtUtc;
+        auditLog.EntityId = patient.Id;
+        auditLog.OccurredAtUtc = archivedAtUtc;
+        auditLog.Details = $"Patient ID {patient.Id}, number {patient.PatientNumber} archived. Reason: {reason}";
+        dbContext.AuditLogs.Add(auditLog);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task RestoreAsync(
+        int patientId,
+        DateTime restoredAtUtc,
+        AuditLog auditLog,
+        CancellationToken cancellationToken = default)
+    {
+        await using var dbContext = await CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var patient = await dbContext.Patients.FirstOrDefaultAsync(item => item.Id == patientId, cancellationToken)
+            ?? throw new KeyNotFoundException($"Patient with ID {patientId} was not found.");
+        if (!patient.IsArchived)
+            throw new InvalidOperationException("This patient is not archived.");
+        patient.IsArchived = false;
+        patient.ArchivedAtUtc = null;
+        patient.ArchiveReason = null;
+        patient.UpdatedAtUtc = restoredAtUtc;
+        auditLog.EntityId = patient.Id;
+        auditLog.OccurredAtUtc = restoredAtUtc;
+        dbContext.AuditLogs.Add(auditLog);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    private static void ValidatePage(int pageNumber, int pageSize)
+    {
+        if (pageNumber < 1) throw new ArgumentOutOfRangeException(nameof(pageNumber));
+        if (pageSize < 1) throw new ArgumentOutOfRangeException(nameof(pageSize));
     }
 
     public async Task<List<Patient>> GetPatientMasterListAsync(

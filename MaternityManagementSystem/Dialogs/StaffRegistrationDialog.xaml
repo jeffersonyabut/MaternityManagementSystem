@@ -88,13 +88,15 @@
                            VerticalAlignment="Center"/>
             </Border>
 
-            <TextBlock Text="Create Clinic Account"
+            <TextBlock x:Name="DialogHeading"
+                       Text="Create Account"
                        FontSize="21"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource PrimaryText}"
                        Margin="0,0,0,7"/>
 
-            <TextBlock Text="Create an Admin or Staff account allowed by your role."
+            <TextBlock x:Name="DialogDescription"
+                       Text="Create an administrator or staff account."
                        FontSize="13"
                        Foreground="{DynamicResource SecondaryText}"
                        TextWrapping="Wrap"

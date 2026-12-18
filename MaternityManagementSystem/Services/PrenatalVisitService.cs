@@ -58,6 +58,13 @@ public class PrenatalVisitService
                 nameof(prenatalVisit));
         }
 
+        if (await _pregnancyRepository.IsPatientArchivedAsync(
+                pregnancy.Id, cancellationToken))
+        {
+            throw SafeUserFacingErrors.Rule(
+                "A prenatal visit cannot be added for an archived patient. Restore the patient first.");
+        }
+
         PrenatalVisitValidator.Validate(prenatalVisit);
 
         var now = DateTime.UtcNow;
@@ -211,6 +218,13 @@ public class PrenatalVisitService
         {
             throw new InvalidOperationException(
                 "The prenatal visit record could not be found.");
+        }
+
+        if (await _pregnancyRepository.IsPatientArchivedAsync(
+                existingVisit.PregnancyId, cancellationToken))
+        {
+            throw SafeUserFacingErrors.Rule(
+                "Prenatal visit records for archived patients are read-only. Restore the patient first.");
         }
 
         if (existingVisit.PregnancyId != updatedVisit.PregnancyId)

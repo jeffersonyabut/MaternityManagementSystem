@@ -30,28 +30,17 @@ public class AuditLogService
         _regionalSettingsService = regionalSettingsService;
     }
 
-    public async Task LogAsync(
-        string action,
-        string entityType,
-        int? entityId = null,
-        string? details = null,
-        string? reason = null)
+    public async Task LogAsync(AuthenticatedAuditEvent auditEvent)
     {
-        var user = _sessionService.CurrentUser;
+        await _authorizationService.EnsureAuthenticatedAsync();
+        UserSession actor = _sessionService.CurrentUser
+            ?? throw new UnauthorizedAccessException(
+                "An authenticated account is required to write an audit event.");
 
-        var auditLog = new AuditLog
-        {
-            StaffId = user?.StaffId,
-            Username = user?.Username ?? "System",
-            Action = action,
-            EntityType = entityType,
-            EntityId = entityId,
-            Details = details,
-            Reason = reason,
-            OccurredAtUtc = DateTime.UtcNow
-        };
-
-        await _auditLogRepository.AddAsync(auditLog);
+        await _auditLogRepository.AddAsync(
+            auditEvent,
+            actor,
+            DateTime.UtcNow);
     }
 
     public async Task<List<AuditLog>> GetRecentAsync(int count = 100)

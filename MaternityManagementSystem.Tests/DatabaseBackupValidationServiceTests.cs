@@ -531,6 +531,30 @@ public sealed class DatabaseBackupValidationServiceTests
     }
 
     [Fact]
+    public async Task ValidateAsync_TemporaryCleanupIsIdempotentAcrossRepeatedRuns()
+    {
+        using var package = await BackupPackage.CreateAsync();
+        string temporaryDirectory = Path.Combine(
+            Path.GetTempPath(), $"GoldiValidationIdempotency_{Guid.NewGuid():N}");
+        await using var validator = await CreateValidatorAsync(
+            validationTempDirectoryFactory: CreateTemporaryDirectory);
+
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            DatabaseBackupValidationResult result = await validator.ValidateAsync(package.BackupPath);
+
+            Assert.True(result.IsEligible, result.Message);
+            Assert.False(Directory.Exists(temporaryDirectory));
+        }
+
+        string CreateTemporaryDirectory()
+        {
+            Directory.CreateDirectory(temporaryDirectory);
+            return temporaryDirectory;
+        }
+    }
+
+    [Fact]
     public async Task ValidateAsync_CleansTemporaryDirectoryAfterValidationFailure()
     {
         using var package = await BackupPackage.CreateAsync();
@@ -553,6 +577,33 @@ public sealed class DatabaseBackupValidationServiceTests
             Directory.CreateDirectory(path);
             temporaryDirectories.Add(path);
             return path;
+        }
+    }
+
+    [Fact]
+    public async Task ValidateAsync_RepeatedCleanupPreservesUnrelatedFilesInSelectedDirectory()
+    {
+        using var package = await BackupPackage.CreateAsync();
+        string unrelatedPath = Path.Combine(Path.GetDirectoryName(package.BackupPath)!, "keep-this.txt");
+        byte[] unrelatedBytes = "unrelated operator file"u8.ToArray();
+        await File.WriteAllBytesAsync(unrelatedPath, unrelatedBytes);
+        string existingSidecarPath = Path.Combine(
+            Path.GetDirectoryName(package.BackupPath)!, "validation-copy.db-wal");
+        byte[] existingSidecarBytes = [0x47, 0x4f, 0x4c, 0x44, 0x49];
+        await File.WriteAllBytesAsync(existingSidecarPath, existingSidecarBytes);
+        await using var validator = await CreateValidatorAsync(
+            validationTempDirectoryFactory: () => Path.GetDirectoryName(package.BackupPath)!);
+
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            DatabaseBackupValidationResult result = await validator.ValidateAsync(package.BackupPath);
+
+            Assert.Equal(DatabaseBackupValidationStatus.FileAccessFailure, result.Status);
+            Assert.Equal(unrelatedBytes, await File.ReadAllBytesAsync(unrelatedPath));
+            Assert.Equal(existingSidecarBytes, await File.ReadAllBytesAsync(existingSidecarPath));
+            Assert.True(File.Exists(package.BackupPath));
+            Assert.True(File.Exists(package.ManifestPath));
+            Assert.False(File.Exists(Path.Combine(Path.GetDirectoryName(package.BackupPath)!, "validation-copy.db")));
         }
     }
 

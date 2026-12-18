@@ -274,6 +274,11 @@ public sealed class AppointmentSmsReminderDispatchService
         DateTime nowUtc)
     {
         Appointment appointment = reminder.Appointment;
+        if (appointment.Patient is null || appointment.Patient.IsArchived)
+        {
+            return "patient_archived";
+        }
+
         if (IsMissedFollowUp(reminder.ReminderType))
         {
             if (appointment.NoShowDetectedAtUtc is null ||

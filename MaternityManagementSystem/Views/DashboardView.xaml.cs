@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Microsoft.EntityFrameworkCore;
 using MaternityManagementSystem.Dialogs;
 using MaternityManagementSystem.Repositories;
 using MaternityManagementSystem.Services;
@@ -21,7 +22,14 @@ namespace MaternityManagementSystem.Views
         private bool _isThemeSubscribed;
 
         public DashboardView()
+            : this(new ClinicDbContextFactory())
         {
+        }
+
+        internal DashboardView(
+            IDbContextFactory<ClinicDbContext> contextFactory)
+        {
+            ArgumentNullException.ThrowIfNull(contextFactory);
             InitializeComponent();
 
             var app = (App)Application.Current;
@@ -29,7 +37,6 @@ namespace MaternityManagementSystem.Views
             var authorizationService = new AuthorizationService(
                 app.SessionService);
 
-            var contextFactory = new ClinicDbContextFactory();
             var clock = new SystemClock();
 
             var analyticsService = new DashboardAnalyticsService(
@@ -44,7 +51,7 @@ namespace MaternityManagementSystem.Views
             Loaded += DashboardView_Loaded;
             Unloaded += DashboardView_Unloaded;
 
-            var systemSettingRepository = new SystemSettingRepository();
+            var systemSettingRepository = new SystemSettingRepository(contextFactory);
 
             var systemSettingService = new SystemSettingService(
                 systemSettingRepository,
@@ -52,9 +59,9 @@ namespace MaternityManagementSystem.Views
                 app.SessionService);
 
             _appointmentService = new AppointmentService(
-                new AppointmentRepository(),
-                new PatientRepository(),
-                new PregnancyRepository(),
+                new AppointmentRepository(contextFactory),
+                new PatientRepository(contextFactory),
+                new PregnancyRepository(contextFactory),
                 authorizationService,
                 app.SessionService,
                 app.RegionalSettings,

@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using MaternityManagementSystem.Data;
 using MaternityManagementSystem.Models;
+using MaternityManagementSystem.Sessions;
 
 namespace MaternityManagementSystem.Repositories;
 
@@ -26,9 +27,42 @@ public class AuditLogRepository
             ?? new ClinicDbContext();
     }
 
-    public async Task AddAsync(AuditLog auditLog)
+    internal async Task AddAsync(
+        AuthenticatedAuditEvent auditEvent,
+        UserSession actor,
+        DateTime occurredAtUtc)
     {
-        ArgumentNullException.ThrowIfNull(auditLog);
+        ArgumentNullException.ThrowIfNull(actor);
+        if (actor.StaffId <= 0 ||
+            string.IsNullOrWhiteSpace(actor.Username) ||
+            actor.Username.Length > 100 ||
+            !string.Equals(actor.Username, actor.Username.Trim(), StringComparison.Ordinal))
+        {
+            throw new UnauthorizedAccessException(
+                "An authenticated account is required to write a user audit event.");
+        }
+
+        if (occurredAtUtc.Kind != DateTimeKind.Utc)
+        {
+            throw new ArgumentException(
+                "Audit event timestamps must be UTC.",
+                nameof(occurredAtUtc));
+        }
+
+        AuditLog auditLog = auditEvent switch
+        {
+            AuthenticatedAuditEvent.Logout => new AuditLog
+            {
+                StaffId = actor.StaffId,
+                Username = actor.Username,
+                Action = AuditEventIdentifiers.Logout,
+                EntityType = AuditEventIdentifiers.AuthenticationEntity,
+                EntityId = actor.StaffId,
+                Details = AuditEventIdentifiers.LogoutDetails,
+                OccurredAtUtc = occurredAtUtc
+            },
+            _ => throw new ArgumentOutOfRangeException(nameof(auditEvent))
+        };
 
         await using var db = CreateDbContext();
 
@@ -36,7 +70,31 @@ public class AuditLogRepository
         await db.SaveChangesAsync();
     }
 
-    public async Task<List<AuditLog>> GetRecentAsync(int count = 100)
+    internal static AuditLog CreateAuthorizedSystemEvent(
+        AuthorizedSystemAuditEvent auditEvent,
+        int entityId,
+        DateTime occurredAtUtc) => auditEvent switch
+        {
+            AuthorizedSystemAuditEvent.AutomaticNoShowDetection
+                when entityId > 0 && occurredAtUtc.Kind == DateTimeKind.Utc => new AuditLog
+                {
+                    StaffId = null,
+                    Username = AuditEventIdentifiers.SystemUsername,
+                    Action = AuditEventIdentifiers.AutomaticNoShowAction,
+                    EntityType = "Appointment",
+                    EntityId = entityId,
+                    Details = AuditEventIdentifiers.AutomaticNoShowDetails,
+                    Reason = AuditEventIdentifiers.AutomaticNoShowReason,
+                    OccurredAtUtc = occurredAtUtc
+                },
+            AuthorizedSystemAuditEvent.AutomaticNoShowDetection =>
+                throw new ArgumentException(
+                    "A valid entity ID and UTC timestamp are required.",
+                    nameof(entityId)),
+            _ => throw new ArgumentOutOfRangeException(nameof(auditEvent))
+        };
+
+    internal async Task<List<AuditLog>> GetRecentAsync(int count = 100)
     {
         await using var db = CreateDbContext();
 
@@ -48,7 +106,7 @@ public class AuditLogRepository
             .ToListAsync();
     }
 
-    public async Task<List<AuditLog>> GetByEntityAsync(
+    internal async Task<List<AuditLog>> GetByEntityAsync(
         string entityType,
         int entityId)
     {
@@ -64,7 +122,7 @@ public class AuditLogRepository
             .ToListAsync();
     }
 
-    public async Task<AuditLogPage> GetPageAsync(
+    internal async Task<AuditLogPage> GetPageAsync(
         AuditLogQuery query)
     {
         ArgumentNullException.ThrowIfNull(query);
@@ -142,7 +200,7 @@ public class AuditLogRepository
         };
     }
 
-    public async Task<AuditLogSummary> GetSummaryAsync(
+    internal async Task<AuditLogSummary> GetSummaryAsync(
     DateTime startOfTodayUtc,
     DateTime startOfTomorrowUtc)
     {
@@ -171,7 +229,7 @@ public class AuditLogRepository
     }
 
 
-    public async Task<List<string>> GetAvailableActionsAsync()
+    internal async Task<List<string>> GetAvailableActionsAsync()
     {
         await using var db = CreateDbContext();
 
@@ -183,7 +241,7 @@ public class AuditLogRepository
             .ToListAsync();
     }
 
-    public async Task<List<string>> GetAvailableEntityTypesAsync()
+    internal async Task<List<string>> GetAvailableEntityTypesAsync()
     {
         await using var db = CreateDbContext();
 

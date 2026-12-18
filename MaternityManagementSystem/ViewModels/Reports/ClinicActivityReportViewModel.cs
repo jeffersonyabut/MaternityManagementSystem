@@ -264,7 +264,10 @@ public partial class ClinicActivityReportViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ErrorMessage = ex.Message;
+            MaternityManagementSystem.Services.SafeUserFacingErrors.TraceFailure(
+                "clinic activity report generation",
+                ex);
+            ErrorMessage = "Unable to generate the clinic activity report. Please try again.";
         }
         finally
         {

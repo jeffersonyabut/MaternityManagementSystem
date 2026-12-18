@@ -240,7 +240,8 @@ public partial class HardwareDiagnosticsViewModel : ObservableObject, IAsyncDisp
         {
             AvailablePorts.Clear();
             SelectedPortName = null;
-            ConnectionErrorMessage = $"Could not discover serial ports: {exception.Message}";
+            TraceLifecycle("serial port discovery failed", exception: exception);
+            ConnectionErrorMessage = "Could not discover serial ports. Check the device connection and try again.";
         }
     }
 
@@ -278,8 +279,7 @@ public partial class HardwareDiagnosticsViewModel : ObservableObject, IAsyncDisp
 
             ApplyConnectionState(Esp32ConnectionState.Disconnected);
             ConnectionErrorMessage = DescribeConnectionFailure(exception);
-            LatestCommunicationError =
-                $"SERIAL_CONNECT_FAILED: {ConnectionErrorMessage}{Environment.NewLine}{exception}";
+            LatestCommunicationError = "Connection failed. Check the selected port and try again.";
             OnPropertyChanged(nameof(ConnectionStatusText));
         }
     }
@@ -301,7 +301,7 @@ public partial class HardwareDiagnosticsViewModel : ObservableObject, IAsyncDisp
         catch (Exception exception)
         {
             TraceLifecycle("disconnect command failed", _serialService.SelectedPortName, exception);
-            LatestCommunicationError = $"Disconnect failed: {exception.Message}";
+            LatestCommunicationError = "Disconnect failed. Check the device connection before continuing.";
         }
         finally
         {
@@ -463,7 +463,7 @@ public partial class HardwareDiagnosticsViewModel : ObservableObject, IAsyncDisp
         Dispatch(() =>
         {
             RecordMessage("error", message);
-            LatestCommunicationError = $"{message.Code}: {message.Description}";
+            LatestCommunicationError = "The device reported a communication problem. Check the device and try again.";
         });
 
     private void SerialService_UnknownMessageReceived(UnknownDeviceMessage message) =>
@@ -471,18 +471,22 @@ public partial class HardwareDiagnosticsViewModel : ObservableObject, IAsyncDisp
         {
             LastMessageReceivedAt = _utcNow();
             LastMessageType = message.MessageType;
-            LatestCommunicationError = $"Unknown device message type: {message.MessageType}";
+            LatestCommunicationError = "The device sent an unsupported message. Check its firmware configuration.";
         });
 
     private void SerialService_CommunicationError(Esp32CommunicationError error) =>
         Dispatch(() => LatestCommunicationError = FormatCommunicationError(error));
 
-    private static string FormatCommunicationError(Esp32CommunicationError error)
+    internal static string FormatCommunicationError(Esp32CommunicationError error)
     {
-        string summary = $"{error.Code}: {error.Description}";
-        return error.Exception is null
-            ? summary
-            : $"{summary}{Environment.NewLine}{error.Exception}";
+        string safeCode = new(error.Code
+            .Where(character => char.IsAsciiLetterOrDigit(character) ||
+                character is '_' or '-')
+            .Take(40)
+            .ToArray());
+        return string.IsNullOrEmpty(safeCode)
+            ? "Device communication failed. Check the connection and try again."
+            : $"{safeCode}: Device communication failed. Check the connection and try again.";
     }
 
     private void TraceLifecycle(
@@ -497,7 +501,7 @@ public partial class HardwareDiagnosticsViewModel : ObservableObject, IAsyncDisp
             $"thread={Environment.CurrentManagedThreadId}; detail={detail ?? "<none>"}";
         if (exception is not null)
         {
-            message += $"{Environment.NewLine}{exception}";
+            message += $"; exceptionType={exception.GetType().FullName}";
         }
 
         System.Diagnostics.Trace.WriteLine(message);
@@ -626,13 +630,12 @@ public partial class HardwareDiagnosticsViewModel : ObservableObject, IAsyncDisp
         return MapSensorStatus(status);
     }
 
-    private static string DescribeConnectionFailure(Exception exception) => exception switch
+    internal static string DescribeConnectionFailure(Exception exception) => exception switch
     {
         UnauthorizedAccessException => "Access to the selected COM port was denied. Close other serial monitors and try again.",
         IOException => "The selected COM port could not be opened or has been disconnected.",
         ArgumentException => "Select an available COM port and try again.",
-        InvalidOperationException => exception.Message,
-        _ => $"Connection failed: {exception.Message}"
+        _ => "Connection failed. Check the selected port and try again."
     };
 
     private void Dispatch(Action action)

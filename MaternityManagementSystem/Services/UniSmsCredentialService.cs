@@ -4,6 +4,28 @@ using System.Text;
 
 namespace MaternityManagementSystem.Services;
 
+internal interface IUniSmsCredentialProtector
+{
+    byte[] Protect(byte[] plaintextBytes);
+    byte[] Unprotect(byte[] protectedBytes);
+}
+
+internal sealed class DpapiUniSmsCredentialProtector : IUniSmsCredentialProtector
+{
+    private static readonly byte[] Entropy =
+        Encoding.UTF8.GetBytes("Golddie.UniSMS.ApiKey.v1");
+
+    public byte[] Protect(byte[] plaintextBytes) => ProtectedData.Protect(
+        plaintextBytes,
+        Entropy,
+        DataProtectionScope.CurrentUser);
+
+    public byte[] Unprotect(byte[] protectedBytes) => ProtectedData.Unprotect(
+        protectedBytes,
+        Entropy,
+        DataProtectionScope.CurrentUser);
+}
+
 public interface IUniSmsCredentialProvider
 {
     Task<string?> GetApiKeyAsync(CancellationToken cancellationToken = default);
@@ -12,11 +34,9 @@ public interface IUniSmsCredentialProvider
 
 public sealed class UniSmsCredentialService : IUniSmsCredentialProvider
 {
-    private static readonly byte[] Entropy =
-        Encoding.UTF8.GetBytes("Golddie.UniSMS.ApiKey.v1");
-
     private readonly AuthorizationService _authorizationService;
     private readonly string _credentialFilePath;
+    private readonly IUniSmsCredentialProtector _credentialProtector;
 
     public UniSmsCredentialService(
         AuthorizationService authorizationService)
@@ -27,12 +47,25 @@ public sealed class UniSmsCredentialService : IUniSmsCredentialProvider
     public UniSmsCredentialService(
         AuthorizationService authorizationService,
         string credentialFilePath)
+        : this(
+            authorizationService,
+            credentialFilePath,
+            new DpapiUniSmsCredentialProtector())
+    {
+    }
+
+    internal UniSmsCredentialService(
+        AuthorizationService authorizationService,
+        string credentialFilePath,
+        IUniSmsCredentialProtector credentialProtector)
     {
         ArgumentNullException.ThrowIfNull(authorizationService);
         ArgumentException.ThrowIfNullOrWhiteSpace(credentialFilePath);
+        ArgumentNullException.ThrowIfNull(credentialProtector);
 
         _authorizationService = authorizationService;
         _credentialFilePath = Path.GetFullPath(credentialFilePath);
+        _credentialProtector = credentialProtector;
     }
 
     public async Task SaveApiKeyAsync(
@@ -54,10 +87,7 @@ public sealed class UniSmsCredentialService : IUniSmsCredentialProvider
 
         try
         {
-            protectedBytes = ProtectedData.Protect(
-                plaintextBytes,
-                Entropy,
-                DataProtectionScope.CurrentUser);
+            protectedBytes = _credentialProtector.Protect(plaintextBytes);
 
             string? directory = Path.GetDirectoryName(_credentialFilePath);
 
@@ -206,10 +236,7 @@ public sealed class UniSmsCredentialService : IUniSmsCredentialProvider
                 _credentialFilePath,
                 cancellationToken);
 
-            return ProtectedData.Unprotect(
-                protectedBytes,
-                Entropy,
-                DataProtectionScope.CurrentUser);
+            return _credentialProtector.Unprotect(protectedBytes);
         }
         catch (FileNotFoundException)
         {

@@ -66,11 +66,20 @@ public sealed class IsolatedBackupRestorePreflightTests(ITestOutputHelper output
                 authorization,
                 factory,
                 coordinator);
+            string executableDirectory = Path.Combine(workspace, "app");
+            Directory.CreateDirectory(executableDirectory);
+            await File.WriteAllTextAsync(Path.Combine(executableDirectory,
+                DatabaseDeploymentConfiguration.ManifestFileName), "{\"environment\":\"Development\"}");
+            DatabaseDeploymentConfiguration deploymentConfiguration =
+                DatabaseDeploymentConfiguration.LoadFromDirectory(executableDirectory,
+                    Path.Combine(workspace, "local"), Path.Combine(workspace, "common"));
             var restoreService = new DatabaseRestoreService(
                 authorization,
                 validator,
                 factory,
-                coordinator);
+                coordinator,
+                null,
+                deploymentConfiguration);
 
             string sourceInspectionPath = Path.Combine(validationDirectory, "source-before-check.db");
             CopyStandaloneDatabase(targetPath, sourceInspectionPath);
@@ -122,7 +131,7 @@ public sealed class IsolatedBackupRestorePreflightTests(ITestOutputHelper output
             // Restore rejects sidecar-dependent packages; assert the same finalized package
             // remains standalone after both validator and independent comparisons.
             AssertNoSqliteSidecarsBeside(backupPath);
-            DatabaseRestoreResult restored = await restoreService.RestoreAsync(
+            DatabaseRestoreResult restored = await restoreService.RestoreAtExplicitPathAsync(
                 targetPath,
                 backupPath,
                 new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });

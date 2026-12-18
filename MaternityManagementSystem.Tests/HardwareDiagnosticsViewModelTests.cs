@@ -172,7 +172,7 @@ public sealed class HardwareDiagnosticsViewModelTests
     }
 
     [Fact]
-    public async Task ReadFailure_PreservesOriginalExceptionDetailsInDiagnostics()
+    public async Task ReadFailure_PreservesSafeCodeWithoutExposingExceptionDetails()
     {
         var service = new FakeEsp32SerialService();
         await using var viewModel = CreateViewModel(service);
@@ -183,7 +183,8 @@ public sealed class HardwareDiagnosticsViewModelTests
             originalException));
 
         Assert.Contains("SERIAL_DISCONNECTED", viewModel.LatestCommunicationError);
-        Assert.Contains("System.IO.IOException: serial stream read failed", viewModel.LatestCommunicationError);
+        Assert.DoesNotContain("System.IO.IOException", viewModel.LatestCommunicationError);
+        Assert.DoesNotContain("serial stream read failed", viewModel.LatestCommunicationError);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Diagnostics;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +48,116 @@ public sealed class DatabaseRestoreServiceTests
     }
 
     [Fact]
+    public async Task RestoreAsync_UsesExplicitTargetAndCandidateOutsideConfiguredLivePath()
+    {
+        string configurationRoot = Path.Combine(
+            Path.GetTempPath(),
+            $"GoldiRestorePathConfig_{Guid.NewGuid():N}");
+        string executableDirectory = Path.Combine(configurationRoot, "app");
+        Directory.CreateDirectory(executableDirectory);
+        await File.WriteAllTextAsync(
+            Path.Combine(executableDirectory, DatabaseDeploymentConfiguration.ManifestFileName),
+            "{\"environment\":\"Production\"}");
+        DatabaseDeploymentConfiguration configuration =
+            DatabaseDeploymentConfiguration.LoadFromDirectory(
+                executableDirectory,
+                Path.Combine(configurationRoot, "local"),
+                Path.Combine(configurationRoot, "common"));
+
+        try
+        {
+            await using var fixture = await RestoreFixture.CreateAsync();
+            Assert.NotEqual(configuration.DatabasePath, fixture.TargetPath);
+            Assert.NotEqual(configuration.DatabasePath, fixture.BackupPath);
+
+            DatabaseRestoreResult result = await fixture.RestoreService.RestoreAtExplicitPathAsync(
+                fixture.TargetPath,
+                fixture.BackupPath,
+                new DatabaseRestoreOptions
+                {
+                    AcknowledgeUnverifiedBackup = true
+                });
+
+            Assert.Equal(DatabaseRestoreOutcome.Completed, result.Outcome);
+            Assert.Equal("RESTORE-CANDIDATE", await fixture.ReadPatientNumberAsync());
+            Assert.False(File.Exists(configuration.DatabasePath));
+        }
+        finally
+        {
+            if (Directory.Exists(configurationRoot))
+            {
+                Directory.Delete(configurationRoot, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task RestoreAsync_RejectsUnexpectedTargetWithoutChangingDatabase()
+    {
+        await using var fixture = await RestoreFixture.CreateAsync();
+        string before = await HashAsync(fixture.TargetPath);
+        string unexpectedPath = fixture.TargetPath + ".unexpected";
+        await File.WriteAllTextAsync(unexpectedPath, "preserve-this-file");
+        string unexpectedBefore = await HashAsync(unexpectedPath);
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+            unexpectedPath,
+            fixture.BackupPath,
+            new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
+
+        Assert.Equal(DatabaseRestoreOutcome.Rejected, result.Outcome);
+        Assert.Equal(before, await HashAsync(fixture.TargetPath));
+        Assert.Equal(unexpectedBefore, await HashAsync(unexpectedPath));
+        Assert.False(File.Exists(DatabaseRestoreService.GetJournalPath(unexpectedPath)));
+    }
+
+    [Fact]
+    public async Task RestoreAsync_UsesConfiguredDevelopmentDatabase()
+    {
+        await using var fixture = await RestoreFixture.CreateDevelopmentAsync();
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+            fixture.TargetPath,
+            fixture.BackupPath,
+            new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
+
+        Assert.Equal(DatabaseRestoreOutcome.Completed, result.Outcome);
+        Assert.Equal("RESTORE-CANDIDATE", await fixture.ReadPatientNumberAsync());
+    }
+
+    [Fact]
+    public void RestoreTargetComparisonAcceptsConfiguredDevelopmentAndProductionPathsOnly()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"GoldiRestoreCompare_{Guid.NewGuid():N}");
+        string app = Path.Combine(root, "app");
+        Directory.CreateDirectory(app);
+        try
+        {
+            foreach ((string environment, string dataRoot) in new[]
+                     {
+                         ("Production", Path.Combine(root, "common", "Goldi")),
+                         ("Development", Path.Combine(root, "local", "Goldi-Fresh"))
+                     })
+            {
+                File.WriteAllText(Path.Combine(app, DatabaseDeploymentConfiguration.ManifestFileName),
+                    $"{{\"environment\":\"{environment}\"}}");
+                DatabaseDeploymentConfiguration configuration =
+                    DatabaseDeploymentConfiguration.LoadFromDirectory(app,
+                        Path.Combine(root, "local"), Path.Combine(root, "common"));
+                Assert.Equal(Path.Combine(dataRoot, "clinic.db"), configuration.DatabasePath);
+                Assert.True(DatabaseRestoreService.IsExpectedRestoreTarget(
+                    configuration.DatabasePath.Replace(Path.DirectorySeparatorChar, '/'),
+                    configuration.DatabasePath));
+                Assert.False(DatabaseRestoreService.IsExpectedRestoreTarget(
+                    Path.Combine(Path.GetDirectoryName(configuration.DatabasePath)!, "clinic.db.evil"),
+                    configuration.DatabasePath));
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task ValidateAsync_ThenRestoreAsync_AcceptsSameValidPackage()
     {
         await using var fixture = await RestoreFixture.CreateAsync();
@@ -58,7 +169,7 @@ public sealed class DatabaseRestoreServiceTests
         Assert.False(File.Exists(fixture.BackupPath + "-shm"));
         Assert.False(File.Exists(fixture.BackupPath + "-journal"));
 
-        DatabaseRestoreResult restored = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult restored = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -77,7 +188,7 @@ public sealed class DatabaseRestoreServiceTests
         string journalPath = DatabaseRestoreService.GetJournalPath(fixture.TargetPath);
         Directory.CreateDirectory(journalPath);
 
-        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -112,7 +223,7 @@ public sealed class DatabaseRestoreServiceTests
 
         DatabaseBackupValidationResult validation = await fixture.Validator
             .ValidateAsync(fixture.BackupPath);
-        DatabaseRestoreResult restored = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult restored = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -138,7 +249,7 @@ public sealed class DatabaseRestoreServiceTests
 
         DatabaseBackupValidationResult validation = await fixture.Validator
             .ValidateAsync(fixture.BackupPath);
-        DatabaseRestoreResult restored = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult restored = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -214,7 +325,7 @@ public sealed class DatabaseRestoreServiceTests
             await File.WriteAllTextAsync(manifestPath, manifest.ToJsonString());
         }
 
-        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             candidate,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -245,7 +356,7 @@ public sealed class DatabaseRestoreServiceTests
                     $"clinic.safety.{operationId}.db"));
             });
         targetPath = fixture.TargetPath;
-        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -262,7 +373,7 @@ public sealed class DatabaseRestoreServiceTests
         await using var fixture = await RestoreFixture.CreateAsync();
         string originalHash = await HashAsync(fixture.TargetPath);
 
-        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions());
@@ -278,7 +389,7 @@ public sealed class DatabaseRestoreServiceTests
     {
         await using var fixture = await RestoreFixture.CreateAsync(
             DatabaseRestoreFaultPoint.AfterActivation);
-        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -297,7 +408,7 @@ public sealed class DatabaseRestoreServiceTests
             DatabaseRestoreFaultPoint.AfterActivation,
             DatabaseRestoreFaultPoint.BeforeRollbackActivation);
 
-        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -306,6 +417,22 @@ public sealed class DatabaseRestoreServiceTests
         Assert.Equal(DatabaseRestoreState.RecoveryRequired, result.State);
         Assert.True(File.Exists(result.SafetyBackupPath));
         Assert.True(File.Exists(result.RecoveryJournalPath));
+        DatabaseRestoreJournal journal = Assert.IsType<DatabaseRestoreJournal>(
+            JsonSerializer.Deserialize<DatabaseRestoreJournal>(
+                await File.ReadAllTextAsync(result.RecoveryJournalPath!),
+                new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        Assert.Equal(result.SafetyBackupPath, journal.SafetyBackupPath);
+        Assert.True(File.Exists(journal.RollbackCandidatePath));
+        Assert.True(File.Exists(journal.ReplacedOriginalPath));
+        await fixture.RestoreService.RecoverAtStartupAsync(fixture.TargetPath);
+        DatabaseRestoreJournal retainedJournal = Assert.IsType<DatabaseRestoreJournal>(
+            JsonSerializer.Deserialize<DatabaseRestoreJournal>(
+                await File.ReadAllTextAsync(result.RecoveryJournalPath!),
+                new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        Assert.Equal(DatabaseRestoreState.RecoveryRequired, retainedJournal.State);
+        Assert.True(File.Exists(retainedJournal.SafetyBackupPath));
+        Assert.True(File.Exists(retainedJournal.RollbackCandidatePath));
+        Assert.True(File.Exists(retainedJournal.ReplacedOriginalPath));
         Assert.ThrowsAny<Exception>(() => fixture.Coordinator.EnterOperation("blocked after failed rollback"));
     }
 
@@ -321,7 +448,7 @@ public sealed class DatabaseRestoreServiceTests
     {
         await using var fixture = await RestoreFixture.CreateAsync(faultPoint);
 
-        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -357,7 +484,7 @@ public sealed class DatabaseRestoreServiceTests
             });
         root = fixture.TargetPath;
 
-        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -375,7 +502,7 @@ public sealed class DatabaseRestoreServiceTests
         await using var fixture = await RestoreFixture.CreateAsync(
             DatabaseRestoreFaultPoint.DuringCandidateVerification);
 
-        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -413,7 +540,7 @@ public sealed class DatabaseRestoreServiceTests
         await File.WriteAllBytesAsync(fixture.TargetPath + "-wal", []);
         await File.WriteAllBytesAsync(fixture.TargetPath + "-shm", []);
 
-        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -429,7 +556,7 @@ public sealed class DatabaseRestoreServiceTests
             DatabaseRestoreFaultPoint.AfterActivation,
             DatabaseRestoreFaultPoint.AfterRollbackActivation);
 
-        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -451,7 +578,7 @@ public sealed class DatabaseRestoreServiceTests
         await File.WriteAllTextAsync(
             DatabaseBackupService.GetManifestPath(invalidPath),
             "{}");
-        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             invalidPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -476,7 +603,7 @@ public sealed class DatabaseRestoreServiceTests
             await File.WriteAllTextAsync(manifestPath, "{ invalid json");
         }
 
-        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             candidatePath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -492,7 +619,7 @@ public sealed class DatabaseRestoreServiceTests
         await using var fixture = await RestoreFixture.CreateAsync(
             new DatabaseBackupValidationOptions { ValidationTimeout = TimeSpan.FromTicks(1) });
 
-        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -509,7 +636,7 @@ public sealed class DatabaseRestoreServiceTests
         await using var fixture = await RestoreFixture.CreateAsync(
             new DatabaseBackupValidationOptions { MaximumBackupSizeBytes = 1 });
 
-        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult result = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -537,7 +664,7 @@ public sealed class DatabaseRestoreServiceTests
                 }
             });
 
-        Task<DatabaseRestoreResult> firstRestore = fixture.RestoreService.RestoreAsync(
+        Task<DatabaseRestoreResult> firstRestore = fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -546,7 +673,7 @@ public sealed class DatabaseRestoreServiceTests
         try
         {
             await enteredMaintenance.Task.WaitAsync(TimeSpan.FromSeconds(20));
-            duplicate = await fixture.RestoreService.RestoreAsync(
+            duplicate = await fixture.RestoreService.RestoreAtExplicitPathAsync(
                 fixture.TargetPath,
                 fixture.BackupPath,
                 new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -572,7 +699,7 @@ public sealed class DatabaseRestoreServiceTests
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            fixture.RestoreService.RestoreAsync(
+            fixture.RestoreService.RestoreAtExplicitPathAsync(
                 fixture.TargetPath,
                 fixture.BackupPath,
                 new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true },
@@ -686,7 +813,7 @@ public sealed class DatabaseRestoreServiceTests
     public async Task RecoverAtStartup_MalformedJournalBlocksAccessAndPreservesArtifacts()
     {
         await using var fixture = await RestoreFixture.CreateAsync();
-        DatabaseRestoreResult completed = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult completed = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -707,7 +834,7 @@ public sealed class DatabaseRestoreServiceTests
     public async Task RecoverAtStartup_ExternalJournalPathIsRejectedAndArtifactsArePreserved()
     {
         await using var fixture = await RestoreFixture.CreateAsync();
-        DatabaseRestoreResult completed = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult completed = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -732,7 +859,7 @@ public sealed class DatabaseRestoreServiceTests
         await using var fixture = await RestoreFixture.CreateAsync(
             DatabaseRestoreFaultPoint.AfterActivation,
             DatabaseRestoreFaultPoint.BeforeRollbackActivation);
-        DatabaseRestoreResult failed = await fixture.RestoreService.RestoreAsync(
+        DatabaseRestoreResult failed = await fixture.RestoreService.RestoreAtExplicitPathAsync(
             fixture.TargetPath,
             fixture.BackupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });
@@ -792,6 +919,9 @@ public sealed class DatabaseRestoreServiceTests
             params DatabaseRestoreFaultPoint[] faultPoints)
             => await CreateCoreAsync(null, faultPoints, null);
 
+        public static Task<RestoreFixture> CreateDevelopmentAsync() =>
+            CreateCoreAsync(null, [], null, "Development");
+
         public static Task<RestoreFixture> CreateAsync(
             DatabaseBackupValidationOptions validationOptions,
             params DatabaseRestoreFaultPoint[] faultPoints) =>
@@ -804,10 +934,14 @@ public sealed class DatabaseRestoreServiceTests
         private static async Task<RestoreFixture> CreateCoreAsync(
             DatabaseBackupValidationOptions? validationOptions,
             DatabaseRestoreFaultPoint[] faultPoints,
-            Func<DatabaseRestoreFaultPoint, CancellationToken, Task>? customFaultInjector)
+            Func<DatabaseRestoreFaultPoint, CancellationToken, Task>? customFaultInjector,
+            string environment = "Production")
         {
             string root = Path.Combine(Path.GetTempPath(), $"GoldiRestoreTests_{Guid.NewGuid():N}");
-            string targetDirectory = Path.Combine(root, "target");
+            string dataDirectory = environment == "Development"
+                ? Path.Combine(root, "local", "Goldi-Fresh")
+                : Path.Combine(root, "common", "Goldi");
+            string targetDirectory = dataDirectory;
             string candidateDirectory = Path.Combine(root, "candidate");
             string backupDirectory = Path.Combine(root, "backups");
             string coordinatorDirectory = Path.Combine(root, "coordination");
@@ -815,6 +949,13 @@ public sealed class DatabaseRestoreServiceTests
             Directory.CreateDirectory(candidateDirectory);
             Directory.CreateDirectory(backupDirectory);
             Directory.CreateDirectory(coordinatorDirectory);
+            string executableDirectory = Path.Combine(root, "app");
+            Directory.CreateDirectory(executableDirectory);
+            await File.WriteAllTextAsync(Path.Combine(executableDirectory,
+                DatabaseDeploymentConfiguration.ManifestFileName), $"{{\"environment\":\"{environment}\"}}");
+            DatabaseDeploymentConfiguration deploymentConfiguration =
+                DatabaseDeploymentConfiguration.LoadFromDirectory(executableDirectory,
+                    Path.Combine(root, "local"), Path.Combine(root, "common"));
             string targetPath = Path.Combine(targetDirectory, "clinic.db");
             string candidatePath = Path.Combine(candidateDirectory, "candidate.db");
             var coordinator = new DatabaseMaintenanceCoordinator(coordinatorDirectory);
@@ -867,7 +1008,8 @@ public sealed class DatabaseRestoreServiceTests
                     }
 
                     return Task.CompletedTask;
-                });
+                },
+                deploymentConfiguration);
 
             return new RestoreFixture(root, targetPath, candidatePath, backupPath,
                 coordinatorDirectory, targetFactory,

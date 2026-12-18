@@ -31,6 +31,7 @@ artifacts/
 !.env.example
 secrets.json
 appsettings.Development.json
+/MaternityManagementSystem/deployment.json
 
 # Certificates and private keys
 *.pfx

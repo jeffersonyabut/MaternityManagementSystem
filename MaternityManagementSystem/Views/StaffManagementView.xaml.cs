@@ -3,6 +3,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using MaternityManagementSystem.Dialogs;
+using MaternityManagementSystem.Services;
 using MaternityManagementSystem.ViewModels;
 
 namespace MaternityManagementSystem.Views;
@@ -89,11 +90,14 @@ public partial class StaffManagementView : UserControl
         }
         catch (Exception ex)
         {
+            SafeUserFacingErrors.TraceFailure("account update", ex);
             CustomDialog errorDialog = new();
 
             errorDialog.Configure(
                 "Unable to Update Account",
-                ex.Message,
+                SafeUserFacingErrors.GetMessage(
+                    ex,
+                    "Goldi could not confirm the account update. Review the account before trying again."),
                 confirmText: "OK",
                 showCancel: false);
 
@@ -116,7 +120,7 @@ public partial class StaffManagementView : UserControl
         }
 
         StaffRegistrationDialog registrationDialog = new(
-            viewModel.CanManageAdminAccounts);
+            viewModel.CurrentUserRole);
 
         Window? owner = Window.GetWindow(this);
 
@@ -145,11 +149,14 @@ public partial class StaffManagementView : UserControl
         }
         catch (Exception ex)
         {
+            SafeUserFacingErrors.TraceFailure("account creation", ex);
             CustomDialog errorDialog = new();
 
             errorDialog.Configure(
                 "Unable to Create Account",
-                ex.Message,
+                SafeUserFacingErrors.GetMessage(
+                    ex,
+                    "Goldi could not confirm account creation. Review the account list before trying again."),
                 confirmText: "OK",
                 showCancel: false);
 
@@ -234,11 +241,14 @@ public partial class StaffManagementView : UserControl
         }
         catch (Exception ex)
         {
+            SafeUserFacingErrors.TraceFailure("account status change", ex);
             CustomDialog errorDialog = new();
 
             errorDialog.Configure(
                 "Unable to Change Account Status",
-                ex.Message,
+                SafeUserFacingErrors.GetMessage(
+                    ex,
+                    "Goldi could not confirm the account status change. Review the account before trying again."),
                 confirmText: "OK",
                 showCancel: false);
 
@@ -313,7 +323,7 @@ public partial class StaffManagementView : UserControl
 
             successDialog.Configure(
                 "Password Reset Successful",
-                $"The password for '{selectedStaff.Username}' has been updated successfully.",
+                $"The password for account '{selectedStaff.Username}' has been updated successfully.",
                 confirmText: "OK",
                 showCancel: false);
 
@@ -330,11 +340,14 @@ public partial class StaffManagementView : UserControl
         }
         catch (Exception ex)
         {
+            SafeUserFacingErrors.TraceFailure("account password reset", ex);
             CustomDialog errorDialog = new();
 
             errorDialog.Configure(
                 "Unable to Reset Password",
-                ex.Message,
+                SafeUserFacingErrors.GetMessage(
+                    ex,
+                    "Goldi could not confirm the password reset. Verify the account status before retrying."),
                 confirmText: "OK",
                 showCancel: false);
 

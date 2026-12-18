@@ -157,6 +157,14 @@ public sealed class AppointmentMissedDetectionServiceTests
         Assert.Null(audit.StaffId);
         Assert.Equal("Goldi System", audit.Username);
         Assert.Equal("Automatic No-show Detection", audit.Action);
+        Assert.Equal("Appointment", audit.EntityType);
+        Assert.Equal(appointmentId, audit.EntityId);
+        Assert.Equal(
+            "Appointment automatically marked No-show because its clinic-local appointment date had passed without recorded arrival.",
+            audit.Details);
+        Assert.Equal(
+            "No arrival was recorded by the following clinic-local calendar date.",
+            audit.Reason);
         Assert.Equal(atClinicMidnightUtc, audit.OccurredAtUtc);
         var version = await db.RecordVersions.SingleAsync(item => item.EntityId == appointmentId);
         Assert.Contains("Scheduled", version.PreviousValuesJson);

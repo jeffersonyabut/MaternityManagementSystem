@@ -1,4 +1,5 @@
 using System.Text;
+using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 using MaternityManagementSystem.Models;
 using MaternityManagementSystem.Repositories;
@@ -10,18 +11,20 @@ namespace MaternityManagementSystem.Tests;
 public class UniSmsCredentialServiceTests
 {
     [Fact]
-    public async Task SaveApiKeyAsync_StoresEncryptedKeyThatAdminCanRetrieve()
+    public async Task SaveApiKeyAsync_StoresProtectedKeyThatAdminCanRetrieve()
     {
         await using var database = await TestDatabase.CreateAsync();
         using var directory = TemporaryDirectory.Create();
         const string apiKey = "unis-mock-test-key-9f2c3a";
+        var credentialProtector = new TestCredentialProtector();
         string credentialPath = Path.Combine(
             directory.Path,
             "unisms-api-key.dat");
         var service = await CreateServiceAsync(
             database,
             StaffRoles.Admin,
-            credentialPath);
+            credentialPath,
+            credentialProtector);
 
         await service.SaveApiKeyAsync(apiKey);
 
@@ -43,15 +46,18 @@ public class UniSmsCredentialServiceTests
         string credentialPath = Path.Combine(
             directory.Path,
             "unisms-api-key.dat");
+        var credentialProtector = new TestCredentialProtector();
         var service = await CreateServiceAsync(
             database,
             StaffRoles.Admin,
-            credentialPath);
+            credentialPath,
+            credentialProtector);
 
         await service.SaveApiKeyAsync("temporary-test-key");
         await service.RemoveApiKeyAsync();
 
         Assert.False(File.Exists(credentialPath));
+        Assert.Empty(Directory.EnumerateFiles(directory.Path));
         Assert.False(await service.IsConfiguredAsync());
         Assert.Null(await service.GetApiKeyAsync());
     }
@@ -88,8 +94,9 @@ public class UniSmsCredentialServiceTests
         using var directory = TemporaryDirectory.Create();
         const string apiKey = "worker-only-test-key";
         string credentialPath = Path.Combine(directory.Path, "unisms-api-key.dat");
+        var credentialProtector = new TestCredentialProtector();
         var adminService = await CreateServiceAsync(
-            database, StaffRoles.Admin, credentialPath);
+            database, StaffRoles.Admin, credentialPath, credentialProtector);
         await adminService.SaveApiKeyAsync(apiKey);
 
         var unauthenticatedAuthorization = new AuthorizationService(
@@ -97,7 +104,8 @@ public class UniSmsCredentialServiceTests
             new StaffRepository(database.Factory));
         var workerCredentialService = new UniSmsCredentialService(
             unauthenticatedAuthorization,
-            credentialPath);
+            credentialPath,
+            credentialProtector);
 
         Assert.Equal(
             apiKey,
@@ -116,10 +124,12 @@ public class UniSmsCredentialServiceTests
         string credentialPath = Path.Combine(
             directory.Path,
             "unisms-api-key.dat");
+        var credentialProtector = new TestCredentialProtector();
         var service = await CreateServiceAsync(
             database,
             StaffRoles.Admin,
-            credentialPath);
+            credentialPath,
+            credentialProtector);
 
         await File.WriteAllBytesAsync(credentialPath, [1, 2, 3, 4]);
 
@@ -134,7 +144,8 @@ public class UniSmsCredentialServiceTests
     private static async Task<UniSmsCredentialService> CreateServiceAsync(
         TestDatabase database,
         string role,
-        string credentialPath)
+        string credentialPath,
+        IUniSmsCredentialProtector? credentialProtector = null)
     {
         int staffId;
         string securityStamp;
@@ -172,7 +183,29 @@ public class UniSmsCredentialServiceTests
 
         return new UniSmsCredentialService(
             authorizationService,
-            credentialPath);
+            credentialPath,
+            credentialProtector ?? new TestCredentialProtector());
+    }
+
+    private sealed class TestCredentialProtector : IUniSmsCredentialProtector
+    {
+        private static readonly byte[] Prefix = Encoding.ASCII.GetBytes("TEST:");
+
+        public byte[] Protect(byte[] plaintextBytes) =>
+            Prefix.Concat(Encoding.ASCII.GetBytes(
+                Convert.ToBase64String(plaintextBytes))).ToArray();
+
+        public byte[] Unprotect(byte[] protectedBytes)
+        {
+            if (!protectedBytes.AsSpan().StartsWith(Prefix))
+            {
+                throw new CryptographicException("Invalid test credential payload.");
+            }
+
+            string encoded = Encoding.ASCII.GetString(
+                protectedBytes.AsSpan(Prefix.Length));
+            return Convert.FromBase64String(encoded);
+        }
     }
 
     private sealed class TemporaryDirectory : IDisposable

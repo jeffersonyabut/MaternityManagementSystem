@@ -138,11 +138,15 @@ public sealed class StaffManagementStatusBadgeTests
         XDocument view = XDocument.Load(Path.Combine(
             ProjectRoot, "MaternityManagementSystem", "Views", "PatientListView.xaml"));
         XElement grid = Assert.Single(view.Descendants(Presentation + "DataGrid"));
-        Assert.Equal("{StaticResource PatientListDataGridRowStyle}",
+        Assert.Equal("{StaticResource GoldiPatientDataGridRowStyle}",
             (string?)grid.Attribute("RowStyle"));
 
-        XElement rowStyle = Assert.Single(view.Descendants(Presentation + "Style"), element =>
-            (string?)element.Attribute(Xaml + "Key") == "PatientListDataGridRowStyle");
+        XDocument controls = XDocument.Load(Path.Combine(
+            ProjectRoot, "MaternityManagementSystem", "Themes", "ControlStyles.xaml"));
+        XElement rowStyle = Assert.Single(controls.Descendants(Presentation + "Style"), element =>
+            (string?)element.Attribute(Xaml + "Key") == "GoldiPatientDataGridRowStyle");
+        Assert.Equal("{StaticResource GoldiDataGridRowStyle}",
+            (string?)rowStyle.Attribute("BasedOn"));
         XElement rowHover = Assert.Single(rowStyle.Descendants(Presentation + "Trigger"), element =>
             (string?)element.Attribute("Property") == "IsMouseOver"
             && (string?)element.Attribute("Value") == "True");

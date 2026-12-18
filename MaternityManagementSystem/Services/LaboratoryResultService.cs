@@ -145,7 +145,7 @@ public class LaboratoryResultService
             endDate.HasValue &&
             startDate.Value > endDate.Value)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "The start date cannot be later than the end date.");
         }
 
@@ -168,7 +168,7 @@ public class LaboratoryResultService
             endDate.HasValue &&
             startDate.Value > endDate.Value)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "The start date cannot be later than the end date.");
         }
 
@@ -190,7 +190,7 @@ public class LaboratoryResultService
             endDate.HasValue &&
             startDate.Value > endDate.Value)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "The start date cannot be later than the end date.");
         }
 
@@ -212,7 +212,7 @@ public class LaboratoryResultService
             endDate.HasValue &&
             startDate.Value > endDate.Value)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "The start date cannot be later than the end date.");
         }
 
@@ -233,7 +233,7 @@ public class LaboratoryResultService
 
         if (updatedLaboratoryResult.Id <= 0)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "A valid laboratory result ID is required.",
                 nameof(updatedLaboratoryResult));
         }
@@ -245,27 +245,36 @@ public class LaboratoryResultService
 
         if (existingLaboratoryResult is null)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "The laboratory result record could not be found.");
         }
 
         if (existingLaboratoryResult.IsArchived)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "Archived laboratory results cannot be edited.");
+        }
+
+        Patient? patient = await _patientRepository.GetByIdAsync(
+            existingLaboratoryResult.PatientId,
+            cancellationToken);
+        if (patient?.IsArchived == true)
+        {
+            throw SafeUserFacingErrors.Rule(
+                "Laboratory results for archived patients are read-only. Restore the patient before editing.");
         }
 
         if (existingLaboratoryResult.PatientId !=
             updatedLaboratoryResult.PatientId)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "A laboratory result cannot be reassigned to another patient.");
         }
 
         if (existingLaboratoryResult.PrenatalVisitId !=
             updatedLaboratoryResult.PrenatalVisitId)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "A laboratory result cannot be reassigned to another prenatal visit.");
         }
 
@@ -338,9 +347,22 @@ public class LaboratoryResultService
 
         if (string.IsNullOrWhiteSpace(archiveReason))
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "An archive reason is required.",
                 nameof(archiveReason));
+        }
+
+        LaboratoryResult? result = await _laboratoryResultRepository.GetByIdAsync(
+            laboratoryResultId, cancellationToken);
+        if (result is not null)
+        {
+            Patient? patient = await _patientRepository.GetByIdAsync(
+                result.PatientId, cancellationToken);
+            if (patient?.IsArchived == true)
+            {
+                throw SafeUserFacingErrors.Rule(
+                    "Laboratory results for archived patients are read-only. Restore the patient first.");
+            }
         }
 
         string normalizedReason = archiveReason.Trim();
@@ -372,7 +394,7 @@ public class LaboratoryResultService
     {
         if (patientId <= 0)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "A valid patient must be selected.");
         }
 
@@ -382,8 +404,14 @@ public class LaboratoryResultService
 
         if (patient is null)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "The selected patient could not be found.");
+        }
+
+        if (patient.IsArchived)
+        {
+            throw SafeUserFacingErrors.Rule(
+                "A laboratory result cannot be added for an archived patient. Restore the patient first.");
         }
 
         if (prenatalVisitId is null)
@@ -393,7 +421,7 @@ public class LaboratoryResultService
 
         if (prenatalVisitId <= 0)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "A valid prenatal visit must be selected.");
         }
 
@@ -403,7 +431,7 @@ public class LaboratoryResultService
 
         if (prenatalVisit is null)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "The selected prenatal visit could not be found.");
         }
 
@@ -413,13 +441,13 @@ public class LaboratoryResultService
 
         if (pregnancy is null)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "The pregnancy associated with the prenatal visit could not be found.");
         }
 
         if (pregnancy.PatientId != patientId)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "The selected prenatal visit does not belong to the selected patient.");
         }
     }

@@ -13,12 +13,14 @@ public class PatientService
     private readonly SessionService _sessionService;
     private readonly RegionalSettingsService? _regionalSettingsService;
     private readonly AppointmentSmsReminderService? _reminderService;
+    private readonly IClock _clock;
 
     public PatientService(
         PatientRepository patientRepository,
         AuthorizationService authorizationService,
         SessionService sessionService,
-        AppointmentSmsReminderService? reminderService = null)
+        AppointmentSmsReminderService? reminderService = null,
+        IClock? clock = null)
     {
         ArgumentNullException.ThrowIfNull(patientRepository);
         ArgumentNullException.ThrowIfNull(authorizationService);
@@ -28,6 +30,7 @@ public class PatientService
         _authorizationService = authorizationService;
         _sessionService = sessionService;
         _reminderService = reminderService;
+        _clock = clock ?? new SystemClock();
     }
 
     public PatientService(
@@ -35,16 +38,101 @@ public class PatientService
         AuthorizationService authorizationService,
         SessionService sessionService,
         RegionalSettingsService regionalSettingsService,
-        AppointmentSmsReminderService? reminderService = null)
+        AppointmentSmsReminderService? reminderService = null,
+        IClock? clock = null)
         : this(
             patientRepository,
             authorizationService,
             sessionService,
-            reminderService)
+            reminderService,
+            clock)
     {
         ArgumentNullException.ThrowIfNull(regionalSettingsService);
 
         _regionalSettingsService = regionalSettingsService;
+    }
+
+    public async Task<PatientArchiveAssessment> GetArchiveAssessmentAsync(
+        int patientId,
+        CancellationToken cancellationToken = default)
+    {
+        await _authorizationService.EnsureAuthenticatedAsync();
+        return await _patientRepository.GetArchiveAssessmentAsync(
+            patientId,
+            GetClinicLocalNow(),
+            cancellationToken);
+    }
+
+    public async Task ArchivePatientAsync(
+        int patientId,
+        string reason,
+        CancellationToken cancellationToken = default)
+    {
+        await _authorizationService.EnsureAuthenticatedAsync();
+        await _authorizationService.EnsureAdminAsync();
+        if (patientId <= 0) throw new ArgumentOutOfRangeException(nameof(patientId));
+        string normalizedReason = reason?.Trim() ?? string.Empty;
+        if (normalizedReason.Length == 0)
+            throw new ArgumentException("An archive reason is required.", nameof(reason));
+        if (normalizedReason.Length > 1000)
+            throw new ArgumentException("The archive reason cannot exceed 1,000 characters.", nameof(reason));
+        var user = _sessionService.CurrentUser
+            ?? throw new UnauthorizedAccessException("You must be logged in to archive a patient.");
+        DateTime nowUtc = _clock.UtcNow;
+        var audit = new AuditLog
+        {
+            StaffId = user.StaffId,
+            Username = user.Username,
+            Action = "Archived",
+            EntityType = "Patient",
+            Details = $"Patient {patientId} archived. Reason: {normalizedReason}"
+        };
+        await _patientRepository.ArchiveAsync(
+            patientId, normalizedReason, nowUtc, GetClinicLocalNow(nowUtc), audit, cancellationToken);
+    }
+
+    public async Task RestorePatientAsync(
+        int patientId,
+        CancellationToken cancellationToken = default)
+    {
+        await _authorizationService.EnsureAuthenticatedAsync();
+        await _authorizationService.EnsureAdminAsync();
+        if (patientId <= 0) throw new ArgumentOutOfRangeException(nameof(patientId));
+        var user = _sessionService.CurrentUser
+            ?? throw new UnauthorizedAccessException("You must be logged in to restore a patient.");
+        DateTime nowUtc = _clock.UtcNow;
+        var audit = new AuditLog
+        {
+            StaffId = user.StaffId,
+            Username = user.Username,
+            Action = "Restored",
+            EntityType = "Patient",
+            Details = $"Patient {patientId} restored from archive."
+        };
+        await _patientRepository.RestoreAsync(patientId, nowUtc, audit, cancellationToken);
+    }
+
+    public async Task<List<Patient>> SearchArchivedPatientsPageAsync(
+        string searchTerm, int pageNumber, int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        await _authorizationService.EnsureAuthenticatedAsync();
+        return await _patientRepository.SearchArchivedPageAsync(searchTerm, pageNumber, pageSize, cancellationToken);
+    }
+
+    public async Task<int> CountArchivedPatientSearchResultsAsync(
+        string searchTerm, CancellationToken cancellationToken = default)
+    {
+        await _authorizationService.EnsureAuthenticatedAsync();
+        return await _patientRepository.CountArchivedSearchResultsAsync(searchTerm, cancellationToken);
+    }
+
+    private DateTime GetClinicLocalNow(DateTime? utcNow = null)
+    {
+        DateTime currentUtc = utcNow ?? _clock.UtcNow;
+        if (_regionalSettingsService is null)
+            throw new InvalidOperationException("Clinic time-zone settings are required for patient archiving.");
+        return _regionalSettingsService.ConvertUtcToLocal(currentUtc);
     }
 
     public async Task<Patient> RegisterPatientAsync(
@@ -143,6 +231,12 @@ public class PatientService
         {
             throw new InvalidOperationException(
                 "The patient record could not be found.");
+        }
+
+        if (existingPatient.IsArchived)
+        {
+            throw new InvalidOperationException(
+                "Archived patient records are read-only. Restore the patient before editing.");
         }
 
         bool contactNumberChanged =
@@ -390,6 +484,21 @@ public class PatientService
         return await _patientRepository.CountSearchResultsAsync(
             searchTerm,
             cancellationToken);
+    }
+
+    public async Task<List<Patient>> SearchAllPatientsPageAsync(
+        string searchTerm, int pageNumber, int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        await _authorizationService.EnsureAuthenticatedAsync();
+        return await _patientRepository.SearchAllPatientsPageAsync(searchTerm, pageNumber, pageSize, cancellationToken);
+    }
+
+    public async Task<int> CountAllPatientSearchResultsAsync(
+        string searchTerm, CancellationToken cancellationToken = default)
+    {
+        await _authorizationService.EnsureAuthenticatedAsync();
+        return await _patientRepository.CountAllPatientSearchResultsAsync(searchTerm, cancellationToken);
     }
 
     private static void ValidatePatient(Patient patient)

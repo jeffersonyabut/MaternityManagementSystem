@@ -630,9 +630,8 @@ public sealed class Esp32SerialService : IEsp32SerialService
         if (exception is not null)
         {
             message +=
-                $"{Environment.NewLine}exceptionType={exception.GetType().FullName}; " +
-                $"hResult=0x{unchecked((uint)exception.HResult):X8}; " +
-                $"message={exception.Message}{Environment.NewLine}{exception}";
+                $"; exceptionType={exception.GetType().FullName}; " +
+                $"hResult=0x{unchecked((uint)exception.HResult):X8}";
         }
 
         System.Diagnostics.Trace.WriteLine(message);

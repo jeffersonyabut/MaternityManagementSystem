@@ -185,6 +185,31 @@ public class AppointmentServiceTests
             savedAppointment.EndTime);
     }
 
+    [Fact]
+    public async Task CreateAppointmentAsync_WhenPatientIsArchived_RejectsCreation()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var service = await CreateServiceAsync(testDatabase);
+        int patientId;
+        await using (var db = await testDatabase.Factory.CreateDbContextAsync())
+        {
+            var patient = new Patient
+            {
+                PatientNumber = "ARCHIVED-APPOINTMENT",
+                FirstName = "Test", LastName = "Patient",
+                IsArchived = true, ArchivedAtUtc = DateTime.UtcNow,
+                ArchiveReason = "Synthetic fixture"
+            };
+            db.Patients.Add(patient);
+            await db.SaveChangesAsync();
+            patientId = patient.Id;
+        }
+        var appointment = CreateAppointment(patientId, new TimeOnly(10, 0));
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.CreateAppointmentAsync(appointment));
+        Assert.Contains("archived patient", exception.Message);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("abc")]
@@ -1038,6 +1063,9 @@ public class AppointmentServiceTests
         var audit = await verification.AuditLogs.SingleAsync(item =>
             item.EntityType == "Appointment" && item.EntityId == appointmentId);
         Assert.Equal(staffId, audit.StaffId);
+        Assert.Equal("appointment-test-user", audit.Username);
+        Assert.Equal("Patient Arrived", audit.Action);
+        Assert.Equal("Patient arrival recorded.", audit.Details);
         Assert.Equal(nowUtc, audit.OccurredAtUtc);
         var version = await verification.RecordVersions.SingleAsync(item =>
             item.EntityType == "Appointment" && item.EntityId == appointmentId);

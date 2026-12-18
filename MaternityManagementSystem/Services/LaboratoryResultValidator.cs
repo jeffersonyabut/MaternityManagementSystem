@@ -24,7 +24,7 @@ public static class LaboratoryResultValidator
 
         if (!isAllowed)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 $"A laboratory result cannot move backward from {currentStatus} to {updatedStatus}.");
         }
     }
@@ -35,53 +35,53 @@ public static class LaboratoryResultValidator
 
         if (laboratoryResult.PatientId <= 0)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "A valid patient must be selected.");
         }
 
         if (laboratoryResult.PrenatalVisitId is <= 0)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "A valid prenatal visit must be selected.");
         }
 
         if (string.IsNullOrWhiteSpace(laboratoryResult.TestName))
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Laboratory test name is required.");
         }
 
         if (laboratoryResult.TestName.Trim().Length > 150)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Laboratory test name cannot exceed 150 characters.");
         }
 
         if (laboratoryResult.Status is null ||
             !Enum.IsDefined(laboratoryResult.Status.Value))
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "A valid laboratory result status is required.");
         }
 
         if (laboratoryResult.RequestedDate is { } requestedDate &&
             requestedDate == default)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "A valid laboratory requested date is required.");
         }
 
         if (laboratoryResult.RequestedDate is null &&
             laboratoryResult.Status != LaboratoryResultStatus.Resulted)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "A valid laboratory requested date is required.");
         }
 
         if (laboratoryResult.TestDate is { } testDate &&
             testDate == default)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "A valid laboratory test date is required.");
         }
 
@@ -89,7 +89,7 @@ public static class LaboratoryResultValidator
             laboratoryResult.TestDate.Value >
             DateOnly.FromDateTime(DateTime.Today))
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Laboratory test date cannot be in the future.");
         }
 
@@ -101,7 +101,7 @@ public static class LaboratoryResultValidator
             case LaboratoryResultStatus.Requested:
                 if (laboratoryResult.TestDate.HasValue || hasResult)
                 {
-                    throw new ArgumentException(
+                    throw SafeUserFacingErrors.Argument(
                         "A requested test cannot have a performed date or result.");
                 }
 
@@ -110,13 +110,13 @@ public static class LaboratoryResultValidator
             case LaboratoryResultStatus.AwaitingResult:
                 if (!laboratoryResult.TestDate.HasValue)
                 {
-                    throw new ArgumentException(
+                    throw SafeUserFacingErrors.Argument(
                         "A performed date is required while awaiting a result.");
                 }
 
                 if (hasResult)
                 {
-                    throw new ArgumentException(
+                    throw SafeUserFacingErrors.Argument(
                         "A test awaiting a result cannot already have a result.");
                 }
 
@@ -125,19 +125,19 @@ public static class LaboratoryResultValidator
             case LaboratoryResultStatus.Resulted:
                 if (!laboratoryResult.TestDate.HasValue)
                 {
-                    throw new ArgumentException(
+                    throw SafeUserFacingErrors.Argument(
                         "A performed date is required for a resulted test.");
                 }
 
                 if (!hasResult)
                 {
-                    throw new ArgumentException(
+                    throw SafeUserFacingErrors.Argument(
                         "A laboratory result is required for a resulted test.");
                 }
 
                 if (laboratoryResult.Result!.Trim().Length > 2000)
                 {
-                    throw new ArgumentException(
+                    throw SafeUserFacingErrors.Argument(
                         "Laboratory result cannot exceed 2000 characters.");
                 }
 
@@ -147,42 +147,42 @@ public static class LaboratoryResultValidator
         if (!string.IsNullOrWhiteSpace(laboratoryResult.Unit) &&
             laboratoryResult.Unit.Trim().Length > 50)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Laboratory result unit cannot exceed 50 characters.");
         }
 
         if (!string.IsNullOrWhiteSpace(laboratoryResult.ReferenceRange) &&
             laboratoryResult.ReferenceRange.Trim().Length > 200)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Reference range cannot exceed 200 characters.");
         }
 
         if (!string.IsNullOrWhiteSpace(laboratoryResult.Notes) &&
             laboratoryResult.Notes.Trim().Length > 2000)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Laboratory notes cannot exceed 2000 characters.");
         }
 
         if (!string.IsNullOrWhiteSpace(laboratoryResult.ArchiveReason) &&
             laboratoryResult.ArchiveReason.Trim().Length > 1000)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Archive reason cannot exceed 1000 characters.");
         }
 
         if (laboratoryResult.IsArchived &&
             laboratoryResult.ArchivedAtUtc == null)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "An archived laboratory record must have an archive date.");
         }
 
         if (!laboratoryResult.IsArchived &&
             laboratoryResult.ArchivedAtUtc != null)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "A non-archived laboratory record cannot have an archive date.");
         }
     }

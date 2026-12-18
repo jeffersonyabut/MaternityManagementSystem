@@ -169,7 +169,7 @@ switch (args[0])
                 }
             });
 
-        _ = await restore.RestoreAsync(
+        _ = await restore.RestoreAtExplicitPathAsync(
             targetPath,
             backupPath,
             new DatabaseRestoreOptions { AcknowledgeUnverifiedBackup = true });

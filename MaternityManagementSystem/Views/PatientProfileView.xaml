@@ -8,6 +8,17 @@
     <UserControl.Resources>
         <converters:RegionalDateOnlyConverter
         x:Key="RegionalDateOnlyConverter"/>
+        <Style x:Key="ArchivedProfileWriteActionStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource GoldiTextButtonStyle}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.Patient.IsArchived,
+                                      RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+                             Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -37,11 +48,14 @@
                                    Margin="0,6,0,0" Style="{StaticResource GoldiPageDescriptionStyle}"/>
                     </StackPanel>
 
-                    <Button DockPanel.Dock="Right"
-                            Content="Edit Patient"
-                            Padding="18,10"
-                            VerticalAlignment="Center"
-                            Click="EditPatientButton_Click"/>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="EditPatientActionButton" Content="Edit Patient" Padding="18,10"
+                                VerticalAlignment="Center" Click="EditPatientButton_Click" Margin="4,0"/>
+                        <Button x:Name="ArchivePatientActionButton" Content="Archive Patient" Padding="18,10"
+                                VerticalAlignment="Center" Click="ArchivePatientButton_Click" Margin="4,0"/>
+                        <Button x:Name="RestorePatientActionButton" Content="Restore Patient" Padding="18,10"
+                                VerticalAlignment="Center" Click="RestorePatientButton_Click" Margin="4,0" Visibility="Collapsed"/>
+                    </StackPanel>
                 </DockPanel>
             </StackPanel>
 
@@ -166,6 +180,14 @@
                                        FontSize="15"/>
                         </StackPanel>
                     </Grid>
+                    <Border x:Name="ArchivedPatientNotice" Margin="0,18,0,0" Padding="16"
+                            Style="{StaticResource GoldiCardStyle}" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="Archived patient" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="ArchivedPatientDetails" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            <TextBlock Text="This profile is read-only until the patient is restored." Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
 
@@ -345,7 +367,7 @@
                                        Opacity="0.7"/>
                         </StackPanel>
 
-                        <Button DockPanel.Dock="Right"
+                        <Button x:Name="AddLaboratoryResultActionButton" DockPanel.Dock="Right"
                                 Content="+ Add Laboratory Result"
                                 Padding="12,7"
                                 VerticalAlignment="Center"
@@ -539,7 +561,7 @@
                                                     Click="LaboratoryResultHistoryButton_Click"/>
 
                                             <Button Content="Edit"
-                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Style="{StaticResource ArchivedProfileWriteActionStyle}"
                                                     Padding="8,2"
                                                     MinHeight="30"
                                                     FontSize="10"
@@ -548,7 +570,7 @@
                                                     Click="EditLaboratoryResultButton_Click"/>
 
                                             <Button Content="Archive"
-                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Style="{StaticResource ArchivedProfileWriteActionStyle}"
                                                     Padding="8,2"
                                                     MinHeight="30"
                                                     FontSize="10"
@@ -586,7 +608,7 @@
                                        Opacity="0.7"/>
                         </StackPanel>
 
-                        <Button DockPanel.Dock="Right"
+                        <Button x:Name="AddPregnancyActionButton" DockPanel.Dock="Right"
                                 Content="+ Add Pregnancy Record"
                                 Padding="12,7"
                                 VerticalAlignment="Center"
@@ -663,7 +685,7 @@
                                                     Margin="16,0,0,0">
 
                                             <Button Content="Edit"
-                                                    Style="{StaticResource GoldiTextButtonStyle}"
+                                                    Style="{StaticResource ArchivedProfileWriteActionStyle}"
                                                     Padding="8,2"
                                                     MinHeight="30"
                                                     FontSize="10"

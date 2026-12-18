@@ -84,6 +84,116 @@ public sealed class LoginViewModelTests
     }
 
     [Fact]
+    public async Task AuthenticateAsync_UpgradesSupportedOlderHashWithoutChangingSecurityStamp()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        const string password = "synthetic-legacy-password";
+        string oldHash = CreatePbkdf2Hash(password, 150_000);
+        string originalStamp = Guid.NewGuid().ToString("N");
+        await TestStaffSeeder.AddAsync(database.Factory, new Staff
+        {
+            Username = "legacy-user",
+            PasswordHash = oldHash,
+            SecurityStamp = originalStamp,
+            Role = StaffRoles.Staff,
+            IsActive = true
+        });
+
+        var repository = new StaffRepository(database.Factory);
+        var authentication = new AuthenticationService(repository);
+
+        Staff? authenticated = await authentication.AuthenticateAsync("legacy-user", password);
+
+        Assert.NotNull(authenticated);
+        Assert.NotEqual(oldHash, authenticated.PasswordHash);
+        Assert.False(PasswordHasher.NeedsRehash(authenticated.PasswordHash));
+        Assert.Equal(originalStamp, authenticated.SecurityStamp);
+
+        await using var verify = await database.Factory.CreateDbContextAsync();
+        Staff persisted = await verify.StaffMembers.SingleAsync();
+        Assert.Equal(authenticated.PasswordHash, persisted.PasswordHash);
+        Assert.Equal(originalStamp, persisted.SecurityStamp);
+    }
+
+    [Fact]
+    public async Task TryUpgradePasswordHashAsync_RequiresExpectedHashAndSecurityStamp()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        const string password = "synthetic-password";
+        string originalHash = PasswordHasher.HashPassword(password);
+        string originalStamp = Guid.NewGuid().ToString("N");
+        await TestStaffSeeder.AddAsync(database.Factory, new Staff
+        {
+            Username = "conditional-user",
+            PasswordHash = originalHash,
+            SecurityStamp = originalStamp,
+            Role = StaffRoles.Staff
+        });
+
+        var repository = new StaffRepository(database.Factory);
+        string replacementHash = PasswordHasher.HashPassword(password);
+
+        Assert.False(await repository.TryUpgradePasswordHashAsync(
+            1, "stale-hash", originalStamp, replacementHash));
+        Assert.False(await repository.TryUpgradePasswordHashAsync(
+            1, originalHash, "stale-stamp", replacementHash));
+        Assert.True(await repository.TryUpgradePasswordHashAsync(
+            1, originalHash, originalStamp, replacementHash));
+
+        await using var verify = await database.Factory.CreateDbContextAsync();
+        Staff persisted = await verify.StaffMembers.SingleAsync();
+        Assert.Equal(replacementHash, persisted.PasswordHash);
+        Assert.Equal(originalStamp, persisted.SecurityStamp);
+    }
+
+    [Fact]
+    public async Task AuthenticateAsync_WhenResetWinsUpgradeRace_RevalidatesLatestHash()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        const string password = "synthetic-old-password";
+        const string replacementPassword = "synthetic-reset-password";
+        string oldHash = CreatePbkdf2Hash(password, 150_000);
+        string resetHash = PasswordHasher.HashPassword(replacementPassword);
+        string resetStamp = Guid.NewGuid().ToString("N");
+        await TestStaffSeeder.AddAsync(database.Factory, new Staff
+        {
+            Username = "race-user",
+            PasswordHash = oldHash,
+            Role = StaffRoles.Staff,
+            IsActive = true
+        });
+
+        await using (var setup = await database.Factory.CreateDbContextAsync())
+        {
+            string trigger = $"""
+                CREATE TRIGGER SimulateConcurrentPasswordReset
+                BEFORE UPDATE OF PasswordHash ON StaffMembers
+                WHEN NEW.PasswordHash != '{resetHash}'
+                BEGIN
+                    UPDATE StaffMembers
+                    SET PasswordHash = '{resetHash}', SecurityStamp = '{resetStamp}'
+                    WHERE Id = OLD.Id;
+                    SELECT RAISE(IGNORE);
+                END;
+                """;
+            await setup.Database.ExecuteSqlRawAsync(trigger);
+        }
+
+        var authentication = new AuthenticationService(new StaffRepository(database.Factory));
+
+        Staff? authenticated = await authentication.AuthenticateAsync("race-user", password);
+
+        Assert.Null(authenticated);
+        await using var verify = await database.Factory.CreateDbContextAsync();
+        Staff persisted = await verify.StaffMembers.SingleAsync();
+        Assert.Equal(resetHash, persisted.PasswordHash);
+        Assert.Equal(resetStamp, persisted.SecurityStamp);
+        Assert.Equal(0, persisted.FailedLoginCount);
+        Assert.Null(persisted.LockoutEndUtc);
+        Assert.Empty(await verify.AuditLogs.ToListAsync());
+    }
+
+    [Fact]
     public async Task SignInCommand_PreservesInvalidCredentialFeedback()
     {
         await using var database = await TestDatabase.CreateAsync();
@@ -129,6 +239,18 @@ public sealed class LoginViewModelTests
         StaffRepository repository,
         SessionService session) =>
         new(new AuthenticationService(repository), session);
+
+    private static string CreatePbkdf2Hash(string password, int iterations)
+    {
+        byte[] salt = System.Security.Cryptography.RandomNumberGenerator.GetBytes(16);
+        byte[] derived = System.Security.Cryptography.Rfc2898DeriveBytes.Pbkdf2(
+            password,
+            salt,
+            iterations,
+            System.Security.Cryptography.HashAlgorithmName.SHA256,
+            32);
+        return $"pbkdf2-sha256${iterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(derived)}";
+    }
 
     private sealed class ThrowingContextFactory : IDbContextFactory<MaternityManagementSystem.Data.ClinicDbContext>
     {

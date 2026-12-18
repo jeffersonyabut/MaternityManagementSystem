@@ -57,7 +57,7 @@ public partial class PatientRegistrationView : UserControl
         catch (Exception exception)
         {
             System.Diagnostics.Trace.WriteLine(
-                $"Unable to load the clinic name for SMS consent wording: {exception}");
+                $"Unable to load clinic name for SMS consent wording; exceptionType={exception.GetType().FullName}");
         }
     }
 

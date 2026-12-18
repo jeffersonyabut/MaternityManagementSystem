@@ -96,6 +96,40 @@ public class PregnancyServiceTests
     }
 
     [Fact]
+    public async Task CreatePregnancyAsync_WhenPatientIsArchived_RejectsCreation()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        var patientRepository = new PatientRepository(testDatabase.Factory);
+        var pregnancyRepository = new PregnancyRepository(testDatabase.Factory);
+        int patientId;
+        await using (var db = await testDatabase.Factory.CreateDbContextAsync())
+        {
+            var patient = new Patient
+            {
+                PatientNumber = "ARCHIVED-PREGNANCY",
+                FirstName = "Synthetic", LastName = "Patient",
+                IsArchived = true, ArchivedAtUtc = DateTime.UtcNow,
+                ArchiveReason = "Synthetic fixture", CreatedAtUtc = DateTime.UtcNow
+            };
+            db.Patients.Add(patient);
+            await db.SaveChangesAsync();
+            patientId = patient.Id;
+        }
+        var service = await CreateAuthenticatedServiceAsync(
+            testDatabase, pregnancyRepository, patientRepository);
+        var pregnancy = new Pregnancy
+        {
+            PatientId = patientId,
+            Status = "Current",
+            LastMenstrualPeriod = new DateOnly(2026, 1, 1),
+            EstimatedDueDate = new DateOnly(2026, 10, 8)
+        };
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.CreatePregnancyAsync(pregnancy));
+        Assert.Contains("archived patient", exception.Message);
+    }
+
+    [Fact]
     public async Task CreatePregnancyAsync_WhenPatientExists_SavesPregnancy()
     {
         await using var testDatabase =

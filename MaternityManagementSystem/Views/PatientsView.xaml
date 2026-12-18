@@ -6,7 +6,11 @@
 
     <Grid>
         <views:PatientListView x:Name="PatientListContent"
-                               RegisterPatientRequested="PatientListView_RegisterPatientRequested" />
+                               RegisterPatientRequested="PatientListView_RegisterPatientRequested"
+                               ArchivedPatientsRequested="PatientListView_ArchivedPatientsRequested" />
+        <views:ArchivedPatientListView x:Name="ArchivedPatientListContent"
+                                       Visibility="Collapsed"
+                                       ActivePatientsRequested="ArchivedPatientListView_ActivePatientsRequested" />
         <views:PatientRegistrationView x:Name="PatientRegistrationContent"
                                        Visibility="Collapsed"
                                        BackToPatientListRequested="PatientRegistrationView_BackToPatientListRequested" />

@@ -642,7 +642,15 @@ public class AppointmentSmsReminderServiceTests
                 session,
                 new RegionalSettingsService(settings),
                 settingService,
-                Service);
+                Service,
+                new FixedClock(BeforeAdvanceDueUtc));
+        }
+
+        private sealed class FixedClock(DateTime utcNow) : IClock
+        {
+            public DateTime UtcNow { get; } = DateTime.SpecifyKind(
+                utcNow,
+                DateTimeKind.Utc);
         }
 
         public PatientService CreatePatientService()

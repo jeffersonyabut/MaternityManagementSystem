@@ -53,6 +53,14 @@ public class PrenatalVisitRepository
             await dbContext.Database.BeginTransactionAsync(
                 cancellationToken);
 
+        bool patientArchived = await dbContext.Pregnancies
+            .Where(pregnancy => pregnancy.Id == prenatalVisit.PregnancyId)
+            .Select(pregnancy => pregnancy.Patient.IsArchived)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (patientArchived)
+            throw new InvalidOperationException(
+                "A prenatal visit cannot be added for an archived patient.");
+
         await dbContext.PrenatalVisits.AddAsync(
             prenatalVisit,
             cancellationToken);
@@ -152,6 +160,8 @@ public class PrenatalVisitRepository
         await using var dbContext =
             await CreateDbContextAsync(cancellationToken);
 
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
         var existingVisit = await dbContext.PrenatalVisits
             .FirstOrDefaultAsync(
                 visit => visit.Id == prenatalVisit.Id,
@@ -168,6 +178,14 @@ public class PrenatalVisitRepository
             throw new InvalidOperationException(
                 "A prenatal visit cannot be reassigned to another pregnancy.");
         }
+
+        bool patientArchived = await dbContext.Pregnancies
+            .Where(pregnancy => pregnancy.Id == existingVisit.PregnancyId)
+            .Select(pregnancy => pregnancy.Patient.IsArchived)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (patientArchived)
+            throw new InvalidOperationException(
+                "Prenatal visit records for archived patients are read-only.");
 
         var previousValues = new Dictionary<string, object?>();
         var newValues = new Dictionary<string, object?>();
@@ -199,6 +217,7 @@ public class PrenatalVisitRepository
         // Nothing changed: do not create audit or version records.
         if (newValues.Count == 0)
         {
+            await transaction.CommitAsync(cancellationToken);
             return;
         }
 
@@ -227,6 +246,7 @@ public class PrenatalVisitRepository
         // Visit update, audit entry, and version history
         // are saved together.
         await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
 

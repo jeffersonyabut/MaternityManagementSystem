@@ -63,6 +63,12 @@ public class AppointmentRepository
             await dbContext.Database.BeginTransactionAsync(
                 cancellationToken);
 
+        bool patientArchived = await dbContext.Patients
+            .AnyAsync(patient => patient.Id == appointment.PatientId && patient.IsArchived, cancellationToken);
+        if (patientArchived)
+            throw new InvalidOperationException(
+                "A new appointment cannot be scheduled for an archived patient.");
+
         await EnsureNoScheduleConflictAsync(
             dbContext,
             appointment,
@@ -383,17 +389,10 @@ public class AppointmentRepository
                     .SetProperty(item => item.UpdatedAtUtc, occurredAtUtc), cancellationToken);
             if (changed == 1)
             {
-                var auditLog = new AuditLog
-                {
-                    StaffId = null,
-                    Username = "Goldi System",
-                    Action = "Automatic No-show Detection",
-                    EntityType = "Appointment",
-                    EntityId = appointmentId,
-                    Details = "Appointment automatically marked No-show because its clinic-local appointment date had passed without recorded arrival.",
-                    Reason = "No arrival was recorded by the following clinic-local calendar date.",
-                    OccurredAtUtc = occurredAtUtc
-                };
+                AuditLog auditLog = AuditLogRepository.CreateAuthorizedSystemEvent(
+                    AuthorizedSystemAuditEvent.AutomaticNoShowDetection,
+                    appointmentId,
+                    occurredAtUtc);
 
                 SaveWorkflowAudit(
                     dbContext,
@@ -518,7 +517,8 @@ public class AppointmentRepository
         Appointment appointment,
         AuditLog auditLog,
         int defaultAppointmentDurationMinutes,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool rejectArchivedPatientSchedule = false)
     {
         ArgumentNullException.ThrowIfNull(appointment);
         ArgumentNullException.ThrowIfNull(auditLog);
@@ -573,6 +573,15 @@ public class AppointmentRepository
         bool scheduleChanged =
             existingAppointment.AppointmentDate != appointment.AppointmentDate ||
             existingAppointment.StartTime != appointment.StartTime;
+
+        if (scheduleChanged && rejectArchivedPatientSchedule &&
+            await dbContext.Patients.AnyAsync(
+                patient => patient.Id == existingAppointment.PatientId && patient.IsArchived,
+                cancellationToken))
+        {
+            throw new InvalidOperationException(
+                "An archived patient cannot be rescheduled for a future appointment.");
+        }
 
         int nextScheduleRevision = scheduleChanged
             ? checked(existingAppointment.ScheduleRevision + 1)

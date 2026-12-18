@@ -93,8 +93,9 @@ public partial class AppointmentReportView : UserControl
         }
         catch (Exception ex)
         {
+            MaternityManagementSystem.Services.SafeUserFacingErrors.TraceFailure("report preview", ex);
             MessageBox.Show(
-                ex.ToString(),
+                "Unable to prepare the report preview. Please try again. If the problem continues, contact support.",
                 "Print Preview Error",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);

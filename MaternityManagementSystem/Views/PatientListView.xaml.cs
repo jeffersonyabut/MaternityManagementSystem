@@ -18,6 +18,7 @@ public partial class PatientListView : UserControl
     private bool _hasObservedInitialVisibilityChange;
 
     public event EventHandler? RegisterPatientRequested;
+    public event EventHandler? ArchivedPatientsRequested;
 
     public PatientListView()
     {
@@ -48,6 +49,13 @@ public partial class PatientListView : UserControl
         RoutedEventArgs e)
     {
         RegisterPatientRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ArchivedPatientsButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        ArchivedPatientsRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void HomeButton_Click(

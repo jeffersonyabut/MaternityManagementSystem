@@ -17,6 +17,27 @@ namespace MaternityManagementSystem.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.14");
 
+            modelBuilder.Entity("MaternityManagementSystem.Models.ApplicationSetupState", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ApplicationSetupStates", t =>
+                        {
+                            t.HasCheckConstraint("CK_ApplicationSetupStates_SingletonAndState", "\"Id\" = 1 AND \"State\" IN ('FreshSetupPending', 'FreshSetupCompleted', 'LegacyEnrollmentPending', 'LegacyEnrollmentCompleted')");
+                        });
+                });
+
             modelBuilder.Entity("MaternityManagementSystem.Models.Appointment", b =>
                 {
                     b.Property<int>("Id")
@@ -33,17 +54,18 @@ namespace MaternityManagementSystem.Migrations
                     b.Property<DateTime?>("ArchivedAtUtc")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("AttendanceStatus")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("TEXT")
-                        .HasDefaultValue("NotRecorded");
-
                     b.Property<DateTime?>("ArrivedAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("ArrivedByStaffId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("AttendanceStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("NotRecorded");
 
                     b.Property<string>("CancellationReason")
                         .HasMaxLength(1000)
@@ -61,16 +83,15 @@ namespace MaternityManagementSystem.Migrations
                         .HasDefaultValue(false);
 
                     b.Property<bool>("IsNoShowDetectionEligible")
-                        .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(false);
 
-                    b.Property<string>("Notes")
-                        .HasMaxLength(2000)
+                    b.Property<DateTime?>("NoShowDetectedAtUtc")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime?>("NoShowDetectedAtUtc")
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
                         .HasColumnType("TEXT");
 
                     b.Property<int>("PatientId")
@@ -136,13 +157,13 @@ namespace MaternityManagementSystem.Migrations
                     b.Property<int>("ConsentGeneration")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTime?>("NoShowDetectedAtUtcSnapshot")
-                        .HasColumnType("TEXT");
-
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("FinalizedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("NoShowDetectedAtUtcSnapshot")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ProviderReference")
@@ -325,6 +346,13 @@ namespace MaternityManagementSystem.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ArchiveReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ArchivedAtUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("CivilStatus")
                         .HasMaxLength(30)
                         .HasColumnType("TEXT");
@@ -357,6 +385,11 @@ namespace MaternityManagementSystem.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("HasSmsReminderConsent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsArchived")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(false);
@@ -544,8 +577,16 @@ namespace MaternityManagementSystem.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("FailedLoginCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("LockoutEndUtc")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("NormalizedUsername")
                         .IsRequired()
@@ -582,30 +623,6 @@ namespace MaternityManagementSystem.Migrations
                         .HasFilter("\"Role\" = 'SuperAdmin'");
 
                     b.ToTable("StaffMembers");
-                });
-
-            modelBuilder.Entity("MaternityManagementSystem.Models.ApplicationSetupState", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedNever()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("State")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime>("UpdatedAtUtc")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("ApplicationSetupStates", t =>
-                        {
-                            t.HasCheckConstraint(
-                                "CK_ApplicationSetupStates_SingletonAndState",
-                                "\"Id\" = 1 AND \"State\" IN ('FreshSetupPending', 'FreshSetupCompleted', 'LegacyEnrollmentPending', 'LegacyEnrollmentCompleted')");
-                        });
                 });
 
             modelBuilder.Entity("MaternityManagementSystem.Models.SystemSetting", b =>

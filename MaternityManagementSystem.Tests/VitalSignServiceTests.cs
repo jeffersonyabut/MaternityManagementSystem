@@ -213,6 +213,43 @@ public class VitalSignServiceTests
     }
 
     [Fact]
+    public async Task ArchivedPatientCannotCreateEditOrArchiveVitalSignsButHistoryRemainsReadable()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        int visitId = await CreatePrenatalVisitAsync(testDatabase);
+        var service = await CreateServiceAsync(testDatabase);
+        VitalSign existing = await service.CreateVitalSignAsync(CreateValidVitalSign(visitId));
+
+        await using (var db = await testDatabase.Factory.CreateDbContextAsync())
+        {
+            var visit = await db.PrenatalVisits.SingleAsync(item => item.Id == visitId);
+            var pregnancy = await db.Pregnancies.SingleAsync(item => item.Id == visit.PregnancyId);
+            var patient = await db.Patients.SingleAsync(item => item.Id == pregnancy.PatientId);
+            patient.IsArchived = true;
+            patient.ArchivedAtUtc = DateTime.UtcNow;
+            patient.ArchiveReason = "Synthetic test archive";
+            await db.SaveChangesAsync();
+        }
+
+        var createError = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.CreateVitalSignAsync(CreateValidVitalSign(visitId)));
+        Assert.Contains("archived patient", createError.Message);
+
+        VitalSign changed = CreateValidVitalSign(visitId);
+        changed.Id = existing.Id;
+        changed.HeartRate = 95;
+        var updateError = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.UpdateVitalSignAsync(changed));
+        Assert.Contains("archived patient", updateError.Message);
+
+        var archiveError = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.ArchiveVitalSignAsync(existing.Id, "Synthetic reason"));
+        Assert.Contains("archived patient", archiveError.Message);
+        Assert.Single(await service.GetByPrenatalVisitIdAsync(visitId));
+        Assert.Equal(80, (await service.GetByIdAsync(existing.Id))?.HeartRate);
+    }
+
+    [Fact]
     public async Task CreateVitalSignAsync_WhenUnauthenticated_ThrowsUnauthorizedAccessException()
     {
         await using var testDatabase = await TestDatabase.CreateAsync();

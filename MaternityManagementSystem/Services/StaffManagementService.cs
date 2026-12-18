@@ -75,13 +75,13 @@ public sealed class StaffManagementService
 
         if (string.IsNullOrWhiteSpace(username))
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Username is required.");
         }
 
         if (username.Length > 100)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Username cannot exceed 100 characters.");
         }
 
@@ -91,20 +91,20 @@ public sealed class StaffManagementService
         if (string.IsNullOrWhiteSpace(password) ||
             password.Length < 12)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Password must contain at least 12 characters.");
         }
 
         if (password.Length > 1024)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Password is too long.");
         }
 
         if (!StaffRoles.IsValid(role) ||
             string.Equals(role, StaffRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Super Admin accounts cannot be created through Staff Management.");
         }
 
@@ -123,7 +123,7 @@ public sealed class StaffManagementService
         if (await _staffRepository.UsernameExistsAsync(
             normalizedUsername))
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "This username is already taken.");
         }
 
@@ -166,19 +166,19 @@ public sealed class StaffManagementService
 
         if (staffId <= 0)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Invalid staff account.");
         }
 
         if (string.IsNullOrWhiteSpace(username))
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Username is required.");
         }
 
         if (username.Length > 100)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Username cannot exceed 100 characters.");
         }
 
@@ -188,7 +188,7 @@ public sealed class StaffManagementService
         if (!StaffRoles.IsValid(role) ||
             string.Equals(role, StaffRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Super Admin privileges cannot be assigned through Staff Management.");
         }
 
@@ -210,13 +210,13 @@ public sealed class StaffManagementService
 
         if (existingStaff is null)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "Staff account was not found.");
         }
 
         if (string.Equals(existingStaff.Role, StaffRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "The Super Admin account cannot be modified through Staff Management.");
         }
 
@@ -230,7 +230,7 @@ public sealed class StaffManagementService
         if (existingStaff.Id == currentUser.StaffId &&
             normalizedRole != StaffRoles.Admin)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "You cannot remove your own administrator role.");
         }
 
@@ -238,7 +238,7 @@ public sealed class StaffManagementService
             normalizedUsername,
             staffId))
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "This username is already taken.");
         }
 
@@ -248,7 +248,7 @@ public sealed class StaffManagementService
         if (existingNormalizedUsername == normalizedUsername &&
             existingStaff.Role == normalizedRole)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "No changes were made.");
         }
 
@@ -271,7 +271,7 @@ public sealed class StaffManagementService
 
         if (!updated)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "Staff account could not be updated.");
         }
     }
@@ -284,7 +284,7 @@ public sealed class StaffManagementService
 
         if (staffId <= 0)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Invalid staff account.");
         }
 
@@ -293,13 +293,13 @@ public sealed class StaffManagementService
 
         if (staff is null)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "Staff account was not found.");
         }
 
         if (string.Equals(staff.Role, StaffRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "The Super Admin account cannot be modified through Staff Management.");
         }
 
@@ -310,7 +310,7 @@ public sealed class StaffManagementService
 
         if (staff.IsActive == isActive)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 isActive
                     ? "This account is already active."
                     : "This account is already inactive.");
@@ -320,7 +320,7 @@ public sealed class StaffManagementService
 
         if (staff.Id == currentUser.StaffId && !isActive)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "You cannot deactivate your own account.");
         }
 
@@ -342,7 +342,7 @@ public sealed class StaffManagementService
 
         if (!updated)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "Staff account status could not be updated.");
         }
     }
@@ -355,20 +355,20 @@ public sealed class StaffManagementService
 
         if (staffId <= 0)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Invalid staff account.");
         }
 
         if (string.IsNullOrWhiteSpace(newPassword) ||
             newPassword.Length < 12)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Password must contain at least 12 characters.");
         }
 
         if (newPassword.Length > 1024)
         {
-            throw new ArgumentException(
+            throw SafeUserFacingErrors.Argument(
                 "Password is too long.");
         }
 
@@ -377,13 +377,13 @@ public sealed class StaffManagementService
 
         if (staff is null)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "Staff account was not found.");
         }
 
         if (string.Equals(staff.Role, StaffRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "The Super Admin password cannot be reset through Staff Management.");
         }
 
@@ -396,7 +396,7 @@ public sealed class StaffManagementService
 
         if (staff.Id == currentUser.StaffId)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "You cannot reset your own password through Staff Management.");
         }
 
@@ -421,7 +421,7 @@ public sealed class StaffManagementService
 
         if (!updated)
         {
-            throw new InvalidOperationException(
+            throw SafeUserFacingErrors.Rule(
                 "Staff password could not be reset.");
         }
     }

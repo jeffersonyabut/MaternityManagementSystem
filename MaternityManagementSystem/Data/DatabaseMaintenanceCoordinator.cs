@@ -9,6 +9,8 @@ public sealed class DatabaseMaintenanceCoordinator
 {
     private static readonly AsyncLocal<OperationFlow?> AmbientOperation = new();
     private static readonly TimeSpan CrossProcessRetryInterval = TimeSpan.FromMilliseconds(40);
+    private static readonly Lazy<DatabaseMaintenanceCoordinator> SharedCoordinator =
+        CreateSharedCoordinator(() => DatabaseDeploymentConfiguration.Current);
 
     private readonly object _sync = new();
     private readonly string _coordinationDirectory;
@@ -26,8 +28,33 @@ public sealed class DatabaseMaintenanceCoordinator
     private int _maintenanceContextCount;
     private bool _maintenanceReleasing;
 
-    public static DatabaseMaintenanceCoordinator Shared { get; } =
-        new(Path.GetDirectoryName(ClinicDbContext.GetDefaultDatabasePath())!);
+    public static DatabaseMaintenanceCoordinator Shared => SharedCoordinator.Value;
+
+    internal string CoordinationDirectory => _coordinationDirectory;
+
+    internal static Lazy<DatabaseMaintenanceCoordinator> CreateSharedCoordinator(
+        Func<DatabaseDeploymentConfiguration> configurationProvider)
+    {
+        ArgumentNullException.ThrowIfNull(configurationProvider);
+        return new Lazy<DatabaseMaintenanceCoordinator>(
+            () => CreateForDatabasePath(configurationProvider().DatabasePath),
+            LazyThreadSafetyMode.ExecutionAndPublication);
+    }
+
+    internal static DatabaseMaintenanceCoordinator CreateForDatabasePath(
+        string databasePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
+        string? directory = Path.GetDirectoryName(Path.GetFullPath(databasePath));
+        if (string.IsNullOrWhiteSpace(directory))
+        {
+            throw new ArgumentException(
+                "The database path must include a directory.",
+                nameof(databasePath));
+        }
+
+        return new DatabaseMaintenanceCoordinator(directory);
+    }
 
     internal DatabaseMaintenanceCoordinator(string coordinationDirectory)
     {

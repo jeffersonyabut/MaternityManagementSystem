@@ -17,9 +17,27 @@ public partial class StaffRegistrationDialog : GoldiModalWindow
         (RoleComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString()
         ?? string.Empty;
 
-    public StaffRegistrationDialog(bool canCreateAdmin = false)
+    public StaffRegistrationDialog(string currentUserRole)
     {
         InitializeComponent();
+
+        bool canCreateAdmin = string.Equals(
+            currentUserRole,
+            StaffRoles.SuperAdmin,
+            StringComparison.OrdinalIgnoreCase);
+
+        Title = canCreateAdmin
+            ? "Goldi | Create Account"
+            : "Goldi | Create Staff Account";
+        DialogHeading.Text = canCreateAdmin
+            ? "Create Account"
+            : "Create Staff Account";
+        DialogDescription.Text = canCreateAdmin
+            ? "Create an administrator or staff account."
+            : "Create a clinic staff account.";
+        CreateButton.Content = canCreateAdmin
+            ? "Create Account"
+            : "Create Staff Account";
 
         if (!canCreateAdmin)
         {

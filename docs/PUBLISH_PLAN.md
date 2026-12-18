@@ -2,6 +2,8 @@
 
 This document is the repository's source of truth for Goldi release preparation. Update it after every publishing-related task with evidence, actual results, unresolved issues, and the next recommended task. Do not use conversation history as the status record.
 
+The agreed deployment model, nine implementation phases, phase statuses, and next steps are tracked in [RELEASE_ROADMAP.md](RELEASE_ROADMAP.md). Keep this document for the detailed publishing audit and checklist; update both documents with relevant evidence as work proceeds.
+
 ## Project
 
 - **Product:** Goldi
@@ -15,18 +17,26 @@ This document is the repository's source of truth for Goldi release preparation.
 
 ## Current Status
 
-**Release readiness: Not ready for deployment.** Source configuration is close to the requested publish format, but production data location and access policy, native SQLite single-file validation, security review items, and fresh-install/migration testing remain unresolved or unverified.
+**Release readiness: Not ready for deployment.** Explicit production/development path selection is implemented, but production initialization, installer, and ACLs are not implemented or validated. Native SQLite single-file validation, security review items, and fresh-install/migration testing also remain outstanding.
+
+Approved architecture: install under `C:\Program Files\Goldi\`; production database at `%ProgramData%\Goldi\clinic.db`; local backups under `%ProgramData%\Goldi\Backups\` with a separate external encrypted copy. Preserve the development database at `%LocalAppData%\Goldi-Fresh\clinic.db`. The approved account and ACL policy, requirements, and unresolved decisions are documented in [DEPLOYMENT_ARCHITECTURE.md](DEPLOYMENT_ARCHITECTURE.md); these are decisions, not implemented configuration.
+
+Runtime mode is selected by `deployment.json` beside the executable, containing only `{ "environment": "Development" }` or `{ "environment": "Production" }`. Missing/invalid configuration fails startup without a fallback. This checkout does not include the ignored local `MaternityManagementSystem/deployment.json`; developers must copy `MaternityManagementSystem/deployment.example.json` to `MaternityManagementSystem/deployment.json` to run locally. When present, that local manifest is copied to build output and excluded from publish. Production installation must create a manifest containing `{ "environment": "Production" }` beside the executable. The daily standard Windows account needs read access to the manifest; the installer can create it with installation privileges. See [DEPLOYMENT_ARCHITECTURE.md](DEPLOYMENT_ARCHITECTURE.md) for implementation details.
 
 This plan was initialized from a read-only repository audit on 2026-11-30. No build, publish, application launch, migration, or database access was performed for that audit or this documentation task.
 
 ### Database isolation
 
 - Current development database: `%LocalAppData%\Goldi-Fresh\clinic.db` (source: `ClinicDbContext.GetDefaultDatabasePath()`).
+- Approved production database: `%ProgramData%\Goldi\clinic.db` (mode/path selection is implemented; production initialization is not yet validated).
+- Approved local backup directory: `%ProgramData%\Goldi\Backups\`; an external encrypted copy is also required. Backup schedule, retention, device, and encryption method remain undecided.
 - Legacy database: `%LocalAppData%\Golddie\clinic.db`.
 - The legacy database must remain untouched.
 - The current development database path is intentional and must not be silently changed.
 - Do not access, migrate, overwrite, move, or delete production or legacy database files during release preparation without explicit authorization.
 - Startup currently runs recovery against the centralized default path and applies EF Core migrations. This was inspected in source only; it was not executed.
+
+Phase 2 path-selection verification (2026-12-12): solution build passed with 0 warnings and 0 errors. Focused configuration, context/factory, coordinator, backup, restore, maintenance, validation, and settings tests passed 160/160. The latest broader test suite excluding `UniSmsCredentialServiceTests` passed 759/759. Tests used temporary databases only. `deployment.json` is excluded from publish output by project configuration; no publish was run, so package contents and native SQLite behavior remain unverified. Production initialization, installer data preservation, and ACL validation remain outstanding.
 
 ### Existing publishing configuration
 
@@ -35,6 +45,7 @@ This plan was initialized from a read-only repository audit on 2026-11-30. No bu
 Current settings and remaining validation:
 
 - `PublishDir` is configured to the approved permanent destination `D:\goldi-publish\`.
+- `deployment.json` has `CopyToPublishDirectory=Never`; publish output intentionally requires the future installer to write a Production manifest beside the installed executable.
 - The profile target framework `net10.0-windows10.0.19041.0` matches the app project target framework.
 - SQLite supplies a native library; native-library inclusion/extraction for single-file publishing needs configuration review and Windows validation.
 - Trimming is not enabled. Keep it disabled unless WPF, EF Core, and application behavior are explicitly tested with trimming.
@@ -43,7 +54,7 @@ Current settings and remaining validation:
 
 ### Security and deployment requirements
 
-- Decide the production database location and narrowly scoped Windows ACLs before storing real patient data.
+- Validate production initialization and implement/verify the approved Windows ACL policy before storing real patient data. Exact ACL setup and verification remain outstanding.
 - Protect real patient data and review that SQLite database contents are not encrypted at rest by the current EF Core SQLite configuration.
 - Review and validate backup, integrity validation, restore, and recovery procedures before deployment.
 - Verify authentication, authorization, and first-administrator setup in the intended install and Windows-account model.
@@ -57,33 +68,35 @@ Current settings and remaining validation:
 ### Confirmed decisions and instructions
 
 - The product is Goldi, an offline-first WPF clinic management application for Windows x64.
-- The intended deployment is a self-contained, single-file executable.
+- Install under `C:\Program Files\Goldi\`; keep application binaries separate from patient data. Installation and updates may require administrator privileges; normal Goldi operation uses one dedicated standard Windows account.
+- Clinic personnel use separate Goldi application accounts and roles against one local SQLite database; no network database or multi-computer synchronization is required.
+- The intended deployment is a self-contained Windows x64 application; end users should not need to install .NET separately.
+- Production database path is approved as `%ProgramData%\Goldi\clinic.db`; development remains `%LocalAppData%\Goldi-Fresh\clinic.db`. Selection must be explicit and existing databases must not be silently migrated, overwritten, or deleted.
+- The approved ACL policy grants Modify to the dedicated clinic Windows account, Full Control to SYSTEM and Administrators, and no access to other standard Windows users for Goldi patient data. Exact ACL implementation/validation is outstanding.
+- Local backups belong under `%ProgramData%\Goldi\Backups\`, with a separate external encrypted copy. Schedule, retention, external device, and encryption method remain undecided.
+- Preserve Release configuration, trimming disabled, and approved publish destination `D:\goldi-publish\`.
 - `%LocalAppData%\Goldi-Fresh\clinic.db` is the current development database path and must not be silently changed.
 - `%LocalAppData%\Golddie\clinic.db` is legacy data and must remain untouched.
 - No production or legacy database access, migration, overwrite, move, or deletion is authorized by this plan.
 - Do not publish or deploy until release preparation is explicitly requested.
 - Do not send real SMS during testing without authorization.
 
-### Recommendations (not approved decisions)
+### Recommendations
 
-- For a machine-wide shared clinic database, evaluate `%ProgramData%\Goldi\clinic.db` with an explicit NTFS ACL for the approved clinic Windows group; do not store the live database under Program Files or on a network share.
-- If Goldi is intentionally isolated per Windows user, evaluate `%LocalAppData%\Goldi\clinic.db` instead.
 - Keep trimming off. For single-file SQLite support, evaluate `IncludeNativeLibrariesForSelfExtract=true` and verify extraction on a clean Windows x64 machine with the intended endpoint protection and temp-directory policy.
-- Back up and validate production data before any authorized migration or first launch that can migrate the database.
+- Back up and validate production data before any authorized migration or first launch that can migrate the database; exercise restore with disposable databases.
 - Replace raw startup exception display with a generic user message plus protected, redacted diagnostics.
 
 ### Pending decisions and questions
 
-- **Clinic Windows-account model (not selected):**
-  1. One shared Windows account, with separate Goldi Admin and Nurse/Midwife accounts; or
-  2. Separate Windows accounts for each clinic staff member.
-- Is the production database per Windows user or shared across Windows accounts on one clinic computer?
-- If shared, which Windows group receives database read/write access, and who administers that ACL?
-- Which Windows identity will save the DPAPI-protected UniSMS key and run reminder dispatch? `CurrentUser` protection does not automatically share the key across Windows accounts.
-- Should production credentials and theme preferences remain in the legacy-named `%LocalAppData%\Golddie` location or use a new Goldi-specific location? Any transfer requires separate authorization and must not touch the legacy database.
-- What is the approved production installation directory, publisher/signing identity, update method, and rollback method?
-- What is the approved operational policy for startup migrations, backup retention, restore approval, and recovery testing?
-- Is Windows 10 version 2004/build 19041 an acceptable minimum, consistent with the current application TFM?
+- Installer technology/implementation and generation of the required Production `deployment.json` beside the installed executable.
+- Minimum supported Windows version (the current TFM names build 19041).
+- Exact ACL creation and verification procedure.
+- Backup schedule and retention; external backup device and encryption method/key recovery.
+- Update, rollback, and database migration procedure.
+- Code-signing requirements and identity.
+- Whether theme preferences remain under `%LocalAppData%\Golddie`; any change must not silently migrate existing files.
+- Whether reminders are expected outside Goldi's interactive runtime. DPAPI `CurrentUser` means the worker must use the same dedicated Windows account that saved the credential.
 
 ## Phased Publishing Checklist
 

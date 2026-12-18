@@ -52,7 +52,7 @@ public partial class HardwareDiagnosticsView : UserControl
             $"dispatcherThread={Dispatcher.CheckAccess()}";
         if (exception is not null)
         {
-            message += $"{Environment.NewLine}{exception}";
+            message += $"; exceptionType={exception.GetType().FullName}";
         }
 
         System.Diagnostics.Trace.WriteLine(message);

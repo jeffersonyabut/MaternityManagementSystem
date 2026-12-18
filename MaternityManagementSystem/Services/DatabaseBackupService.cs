@@ -305,6 +305,13 @@ public sealed class DatabaseBackupService
             if (!pendingMarkerCreated)
             {
                 TryDeleteTemporaryFile(temporaryBackupPath);
+                if (temporaryBackupPath is not null)
+                {
+                    foreach (string suffix in new[] { "-wal", "-shm", "-journal" })
+                    {
+                        TryDeleteTemporaryFile(temporaryBackupPath + suffix);
+                    }
+                }
                 TryDeleteTemporaryFile(temporaryManifestPath);
             }
         }

@@ -126,7 +126,10 @@ public partial class AppointmentReportViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ErrorMessage = ex.Message;
+            MaternityManagementSystem.Services.SafeUserFacingErrors.TraceFailure(
+                "appointment report generation",
+                ex);
+            ErrorMessage = "Unable to generate the appointment report. Please try again.";
         }
         finally
         {

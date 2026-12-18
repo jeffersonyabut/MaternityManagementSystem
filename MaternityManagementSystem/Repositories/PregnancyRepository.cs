@@ -52,6 +52,12 @@ public class PregnancyRepository
         await using var transaction =
             await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
+        bool patientArchived = await dbContext.Patients
+            .AnyAsync(patient => patient.Id == pregnancy.PatientId && patient.IsArchived, cancellationToken);
+        if (patientArchived)
+            throw new InvalidOperationException(
+                "A new pregnancy cannot be registered for an archived patient.");
+
         dbContext.Pregnancies.Add(pregnancy);
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -105,6 +111,19 @@ public class PregnancyRepository
             .FirstOrDefaultAsync(
                 pregnancy => pregnancy.Id == pregnancyId,
                 cancellationToken);
+    }
+
+    public async Task<bool> IsPatientArchivedAsync(
+        int pregnancyId,
+        CancellationToken cancellationToken = default)
+    {
+        if (pregnancyId <= 0)
+            throw new ArgumentOutOfRangeException(nameof(pregnancyId));
+        await using var dbContext = await CreateDbContextAsync(cancellationToken);
+        return await dbContext.Pregnancies.AsNoTracking()
+            .Where(pregnancy => pregnancy.Id == pregnancyId)
+            .Select(pregnancy => pregnancy.Patient.IsArchived)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<List<Pregnancy>> GetForReportAsync(

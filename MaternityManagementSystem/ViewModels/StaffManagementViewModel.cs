@@ -12,13 +12,15 @@ public partial class StaffManagementViewModel : ObservableObject
     private readonly StaffManagementService _staffManagementService;
     private readonly RegionalSettingsService _regionalSettingsService;
     private readonly AuthorizationService _authorizationService;
+    private readonly bool _isSuperAdmin;
 
     private readonly ObservableCollection<StaffDisplayModel> _allStaff = new();
 
     public StaffManagementViewModel(
         StaffManagementService staffManagementService,
         RegionalSettingsService regionalSettingsService,
-        AuthorizationService authorizationService)
+        AuthorizationService authorizationService,
+        string currentUserRole)
     {
         ArgumentNullException.ThrowIfNull(staffManagementService);
         ArgumentNullException.ThrowIfNull(regionalSettingsService);
@@ -27,7 +29,37 @@ public partial class StaffManagementViewModel : ObservableObject
         _staffManagementService = staffManagementService;
         _regionalSettingsService = regionalSettingsService;
         _authorizationService = authorizationService;
+        _isSuperAdmin = string.Equals(
+            currentUserRole,
+            StaffRoles.SuperAdmin,
+            StringComparison.OrdinalIgnoreCase);
     }
+
+    public bool IsSuperAdmin => _isSuperAdmin;
+
+    public string PageDescription => IsSuperAdmin
+        ? "Manage administrator and staff accounts."
+        : "Manage clinic staff accounts.";
+
+    public string AddAccountButtonText => IsSuperAdmin
+        ? "Add Account"
+        : "Add Staff Account";
+
+    public string AccountDirectoryTitle => IsSuperAdmin
+        ? "User Accounts"
+        : "Clinic Staff Accounts";
+
+    public string AccountDirectoryDescription => IsSuperAdmin
+        ? "View and manage administrator and staff accounts."
+        : "Manage staff accounts. Other administrator accounts may be visible but cannot be managed.";
+
+    public string AccountDirectoryLabel => IsSuperAdmin
+        ? "USER DIRECTORY"
+        : "STAFF DIRECTORY";
+
+    public string CurrentUserRole => _isSuperAdmin
+        ? StaffRoles.SuperAdmin
+        : StaffRoles.Admin;
 
     // STAFF COLLECTIONS
 
@@ -253,7 +285,9 @@ public partial class StaffManagementViewModel : ObservableObject
 
         await LoadStaffAsync();
 
-        StatusMessage = "Staff account created successfully.";
+        StatusMessage = IsSuperAdmin
+            ? "Account created successfully."
+            : "Staff account created successfully.";
     }
 
     // UPDATE STAFF ACCOUNT
@@ -270,7 +304,9 @@ public partial class StaffManagementViewModel : ObservableObject
 
         await LoadStaffAsync();
 
-        StatusMessage = "Staff account updated successfully.";
+        StatusMessage = IsSuperAdmin
+            ? "Account updated successfully."
+                : "Staff account updated successfully.";
     }
 
     // CHANGE STAFF ACCOUNT STATUS
@@ -286,8 +322,12 @@ public partial class StaffManagementViewModel : ObservableObject
         await LoadStaffAsync();
 
         StatusMessage = isActive
-            ? "Staff account activated successfully."
-            : "Staff account deactivated successfully.";
+            ? IsSuperAdmin
+                ? "Account activated successfully."
+                : "Staff account activated successfully."
+            : IsSuperAdmin
+                ? "Account deactivated successfully."
+                : "Staff account deactivated successfully.";
     }
 
     // RESET STAFF PASSWORD

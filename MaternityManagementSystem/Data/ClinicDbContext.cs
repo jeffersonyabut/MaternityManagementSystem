@@ -13,10 +13,8 @@ public class ClinicDbContext : DbContext
     private DatabaseMaintenanceCoordinator.DatabaseOperationLease? _operationLease;
     private IDisposable? _maintenanceContextLease;
 
-    public static string GetDefaultDatabasePath() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Goldi-Fresh",
-        "clinic.db");
+    public static string GetDefaultDatabasePath() =>
+        DatabaseDeploymentConfiguration.Current.DatabasePath;
 
     public DbSet<Staff> StaffMembers => Set<Staff>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
@@ -34,9 +32,32 @@ public class ClinicDbContext : DbContext
 
 
     public ClinicDbContext()
+        : this(
+            DatabaseDeploymentConfiguration.Current,
+            DatabaseMaintenanceCoordinator.Shared)
     {
-        _operationLease = DatabaseMaintenanceCoordinator.Shared.EnterContextOperation(
-            nameof(ClinicDbContext));
+    }
+
+    internal ClinicDbContext(
+        DatabaseDeploymentConfiguration configuration,
+        DatabaseMaintenanceCoordinator coordinator)
+        : base(CreateDefaultOptions(configuration))
+    {
+        ArgumentNullException.ThrowIfNull(coordinator);
+        _operationLease = coordinator.EnterContextOperation(nameof(ClinicDbContext));
+    }
+
+    private static DbContextOptions<ClinicDbContext> CreateDefaultOptions(
+        DatabaseDeploymentConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        return new DbContextOptionsBuilder<ClinicDbContext>()
+            .UseSqlite(new SqliteConnectionStringBuilder
+            {
+                DataSource = configuration.DatabasePath,
+                Pooling = false
+            }.ToString())
+            .Options;
     }
 
     internal ClinicDbContext(
@@ -172,6 +193,12 @@ public class ClinicDbContext : DbContext
                   .IsRequired()
                   .HasMaxLength(50);
 
+            entity.Property(staff => staff.FailedLoginCount)
+                  .IsRequired()
+                  .HasDefaultValue(0);
+
+            entity.Property(staff => staff.LockoutEndUtc);
+
             entity.HasIndex(staff => staff.Role)
                 .IsUnique()
                 .HasDatabaseName("IX_StaffMembers_SingleSuperAdmin")
@@ -229,6 +256,17 @@ public class ClinicDbContext : DbContext
             entity.Property(patient => patient.PatientNumber)
                   .IsRequired()
                   .HasMaxLength(30);
+
+            entity.Property(patient => patient.IsArchived)
+                  .HasDefaultValue(false)
+                  .IsRequired();
+
+            entity.Property(patient => patient.ArchivedAtUtc)
+                  .IsRequired(false);
+
+            entity.Property(patient => patient.ArchiveReason)
+                  .IsRequired(false)
+                  .HasMaxLength(1000);
 
             entity.Property(patient => patient.FirstName)
                   .IsRequired()

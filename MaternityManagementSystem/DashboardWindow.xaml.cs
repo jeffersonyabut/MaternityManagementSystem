@@ -70,6 +70,9 @@ public partial class DashboardWindow : Window
         StaffManagementButton.Visibility = user.IsAdministrator
             ? Visibility.Visible
             : Visibility.Collapsed;
+        StaffManagementNavigationText.Text = user.IsSuperAdmin
+            ? "Account Management"
+            : "Staff Management";
 
         AuditLogManagementButton.Visibility = user.IsAdministrator
             ? Visibility.Visible
@@ -97,7 +100,7 @@ public partial class DashboardWindow : Window
         Loaded += DashboardWindow_Loaded;
     }
 
-    private void LogoutButton_Click(
+    private async void LogoutButton_Click(
     object sender,
     RoutedEventArgs e)
     {
@@ -113,10 +116,34 @@ public partial class DashboardWindow : Window
             return;
         }
 
-        _sessionService.EndSession();
+        bool logoutAudited = false;
+        try
+        {
+            App app = (App)Application.Current;
+            var authorizationService = new AuthorizationService(_sessionService);
+            var auditLogService = new AuditLogService(
+                new AuditLogRepository(),
+                _sessionService,
+                authorizationService,
+                app.RegionalSettings);
+
+            await auditLogService.LogAsync(AuthenticatedAuditEvent.Logout);
+            logoutAudited = true;
+        }
+        catch (Exception exception)
+        {
+            SafeUserFacingErrors.TraceFailure("logout audit", exception);
+        }
+        finally
+        {
+            // Signing out must still clear the local session if audit storage fails.
+            _sessionService.EndSession();
+        }
 
         ReturnToLogin(
-            "You have successfully signed out. Please sign in again.",
+            logoutAudited
+                ? "You have successfully signed out. Please sign in again."
+                : "You have signed out, but Goldi could not record the sign-out event.",
             "Signed Out");
     }
 
@@ -497,7 +524,9 @@ public partial class DashboardWindow : Window
             "PregnancySummaryReportView" => "Pregnancy Summary Report",
             "LaboratoryResultsReportView" => "Laboratory Results Report",
             "PrenatalCareReportView" => "Prenatal Care Report",
-            "StaffManagementView" => "Staff Management",
+            "StaffManagementView" => _sessionService.CurrentUser?.IsSuperAdmin == true
+                ? "Account Management"
+                : "Staff Management",
             "AuditLogManagementView" => "Audit Log Management",
             "AppointmentSmsReminderMonitoringView" => "SMS Reminder Monitoring",
             "SystemSettingsView" => "System Settings",
@@ -869,7 +898,8 @@ public partial class DashboardWindow : Window
         var viewModel = new StaffManagementViewModel(
             staffManagementService,
             app.RegionalSettings,
-            authorizationService);
+            authorizationService,
+            sessionService.CurrentUser?.Role ?? string.Empty);
 
         var view = new StaffManagementView
         {

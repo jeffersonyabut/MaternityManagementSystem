@@ -1,6 +1,7 @@
 ﻿
 using System;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using MaternityManagementSystem.Models;
 using MaternityManagementSystem.Repositories;
 using MaternityManagementSystem.Services;
@@ -104,6 +105,75 @@ public class PrenatalVisitServiceTests
         Assert.Equal(pregnancyId, savedVisit.PregnancyId);
         Assert.Equal(new DateOnly(2026, 1, 15), savedVisit.VisitDate);
         Assert.Equal("Routine prenatal visit.", savedVisit.Notes);
+    }
+
+    [Fact]
+    public async Task ArchivedPatientCannotCreateOrEditPrenatalVisitsButHistoryRemainsReadable()
+    {
+        await using var testDatabase = await TestDatabase.CreateAsync();
+        int pregnancyId;
+        int patientId;
+        int existingVisitId;
+        await using (var db = await testDatabase.Factory.CreateDbContextAsync())
+        {
+            var patient = new Patient
+            {
+                PatientNumber = "TEST-PVS-ARCHIVE",
+                FirstName = "Synthetic", LastName = "Patient",
+                CreatedAtUtc = DateTime.UtcNow
+            };
+            db.Patients.Add(patient);
+            await db.SaveChangesAsync();
+            patientId = patient.Id;
+            var pregnancy = new Pregnancy
+            {
+                PatientId = patientId,
+                Status = "Completed",
+                CreatedAtUtc = DateTime.UtcNow
+            };
+            db.Pregnancies.Add(pregnancy);
+            await db.SaveChangesAsync();
+            pregnancyId = pregnancy.Id;
+            var visit = new PrenatalVisit
+            {
+                PregnancyId = pregnancyId,
+                VisitDate = new DateOnly(2026, 1, 15),
+                Notes = "Historical visit",
+                CreatedAtUtc = DateTime.UtcNow
+            };
+            db.PrenatalVisits.Add(visit);
+            await db.SaveChangesAsync();
+            existingVisitId = visit.Id;
+            patient.IsArchived = true;
+            patient.ArchivedAtUtc = DateTime.UtcNow;
+            patient.ArchiveReason = "Synthetic test archive";
+            await db.SaveChangesAsync();
+        }
+
+        var service = await CreateServiceAsync(testDatabase);
+        var createError = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.CreateVisitAsync(new PrenatalVisit
+            {
+                PregnancyId = pregnancyId,
+                VisitDate = new DateOnly(2026, 2, 1)
+            }));
+        Assert.Contains("archived patient", createError.Message);
+
+        var updateError = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.UpdateVisitAsync(new PrenatalVisit
+            {
+                Id = existingVisitId,
+                PregnancyId = pregnancyId,
+                VisitDate = new DateOnly(2026, 2, 1),
+                Notes = "Changed"
+            }));
+        Assert.Contains("archived patient", updateError.Message);
+        var historicalVisits = await service.GetByPregnancyIdAsync(pregnancyId);
+        Assert.Single(historicalVisits);
+        Assert.Equal("Historical visit", historicalVisits[0].Notes);
+        await using var verify = await testDatabase.Factory.CreateDbContextAsync();
+        Assert.Equal(patientId, await verify.Pregnancies.Where(item => item.Id == pregnancyId)
+            .Select(item => item.PatientId).SingleAsync());
     }
 
     [Fact]

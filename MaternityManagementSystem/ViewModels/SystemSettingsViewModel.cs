@@ -249,36 +249,50 @@ public partial class SystemSettingsViewModel : ObservableObject
         try
         {
             DatabaseRestoreResult result = await _databaseRestoreService.RestoreAsync(
-                ClinicDbContext.GetDefaultDatabasePath(),
+                GetRestoreTargetDatabasePath(DatabaseDeploymentConfiguration.Current),
                 SelectedRestoreBackupPath,
                 new DatabaseRestoreOptions
                 {
                     AcknowledgeUnverifiedBackup = AcknowledgeUnverifiedAuthenticity
                 });
 
-            RestoreStatusMessage = result.Outcome switch
-            {
-                DatabaseRestoreOutcome.Completed when result.State == DatabaseRestoreState.Completed =>
-                    $"Restore completed and verified. Safety backup: {result.SafetyBackupPath}",
-                DatabaseRestoreOutcome.RecoveryRequired =>
-                    $"RECOVERY REQUIRED. Normal database operations are unavailable until recovery is resolved. {result.Message} Journal: {result.RecoveryJournalPath}",
-                DatabaseRestoreOutcome.RolledBack => $"Restore did not complete. The original database was restored and verified. {result.Message}",
-                DatabaseRestoreOutcome.Rejected => $"Restore was rejected. {result.Message}",
-                _ => $"Restore failed. {result.Message}"
-            };
+            RestoreStatusMessage = FormatRestoreStatusMessage(result);
         }
         catch (UnauthorizedAccessException)
         {
             RestoreStatusMessage = "Administrator access is required to restore the database.";
         }
-        catch (Exception)
+        catch (Exception exception)
         {
+            SafeUserFacingErrors.TraceFailure("database restore", exception);
             RestoreStatusMessage = "Restore ended unexpectedly. Do not start another restore until the database and recovery journal have been reviewed.";
         }
         finally
         {
             IsRestoringDatabase = false;
         }
+    }
+
+    internal static string FormatRestoreStatusMessage(DatabaseRestoreResult result) =>
+        result.Outcome switch
+        {
+            DatabaseRestoreOutcome.Completed when result.State == DatabaseRestoreState.Completed =>
+                "Restore completed and verified. A separate safety backup was retained.",
+            DatabaseRestoreOutcome.RecoveryRequired =>
+                "RECOVERY REQUIRED. Normal database operations are unavailable until recovery is resolved. Contact support before continuing.",
+            DatabaseRestoreOutcome.RolledBack =>
+                "Restore did not complete. The original database was restored and verified. Do not retry until the backup has been reviewed.",
+            DatabaseRestoreOutcome.Rejected =>
+                "Restore was rejected. Review the backup validation status and select an eligible backup.",
+            _ =>
+                "Restore failed. Do not retry until the database status has been reviewed."
+        };
+
+    internal static string GetRestoreTargetDatabasePath(
+        DatabaseDeploymentConfiguration deploymentConfiguration)
+    {
+        ArgumentNullException.ThrowIfNull(deploymentConfiguration);
+        return deploymentConfiguration.DatabasePath;
     }
 
     [ObservableProperty]

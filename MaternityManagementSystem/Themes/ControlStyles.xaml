@@ -1041,6 +1041,15 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+    <Style x:Key="GoldiPatientDataGridRowStyle"
+           TargetType="DataGridRow"
+           BasedOn="{StaticResource GoldiDataGridRowStyle}">
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
     <Style TargetType="DataGridRow" BasedOn="{StaticResource GoldiDataGridRowStyle}" />
 
     <Style x:Key="GoldiDataGridCellKeyboardFocusVisualStyle" TargetType="{x:Type Control}">

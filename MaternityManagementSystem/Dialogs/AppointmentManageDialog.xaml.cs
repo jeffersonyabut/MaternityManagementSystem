@@ -40,7 +40,7 @@ public partial class AppointmentManageDialog : GoldiModalWindow
         Loaded += AppointmentManageDialog_Loaded;
     }
 
-    private void AppointmentManageDialog_Loaded(
+    private async void AppointmentManageDialog_Loaded(
         object sender,
         RoutedEventArgs e)
     {
@@ -242,7 +242,10 @@ public partial class AppointmentManageDialog : GoldiModalWindow
         }
         catch (Exception exception)
         {
-            ShowError(exception.Message);
+            SafeUserFacingErrors.TraceFailure("appointment no-show correction", exception);
+            ShowError(SafeUserFacingErrors.GetMessage(
+                exception,
+                "Goldi could not confirm the correction. Check the appointment status before trying again."));
         }
     }
 
@@ -264,13 +267,16 @@ public partial class AppointmentManageDialog : GoldiModalWindow
                 return;
             }
 
-            PopulateFields(_appointment);
+            await PopulateFieldsAsync(_appointment);
             DialogResult = true;
             Close();
         }
         catch (Exception ex)
         {
-            ShowError(ex.Message);
+            SafeUserFacingErrors.TraceFailure("appointment workflow update", ex);
+            ShowError(SafeUserFacingErrors.GetMessage(
+                ex,
+                "Goldi could not confirm the appointment update. Check its current status before trying again."));
         }
     }
 
@@ -374,7 +380,10 @@ public partial class AppointmentManageDialog : GoldiModalWindow
         }
         catch (Exception ex)
         {
-            ShowError(ex.Message);
+            SafeUserFacingErrors.TraceFailure("appointment save", ex);
+            ShowError(SafeUserFacingErrors.GetMessage(
+                ex,
+                "Goldi could not confirm the appointment update. Check its current status before trying again."));
         }
     }
 
@@ -433,7 +442,10 @@ public partial class AppointmentManageDialog : GoldiModalWindow
         }
         catch (Exception ex)
         {
-            ShowError(ex.Message);
+            SafeUserFacingErrors.TraceFailure("appointment cancellation", ex);
+            ShowError(SafeUserFacingErrors.GetMessage(
+                ex,
+                "Goldi could not confirm the cancellation. Check the appointment status before trying again."));
         }
     }
 
@@ -492,7 +504,10 @@ public partial class AppointmentManageDialog : GoldiModalWindow
         }
         catch (Exception ex)
         {
-            ShowError(ex.Message);
+            SafeUserFacingErrors.TraceFailure("appointment archive", ex);
+            ShowError(SafeUserFacingErrors.GetMessage(
+                ex,
+                "Goldi could not confirm the archive. Check the appointment status before trying again."));
         }
     }
 

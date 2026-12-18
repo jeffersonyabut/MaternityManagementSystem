@@ -53,6 +53,13 @@ public class LaboratoryResultRepository
             await dbContext.Database.BeginTransactionAsync(
                 cancellationToken);
 
+        bool patientArchived = await dbContext.Patients.AnyAsync(
+            patient => patient.Id == laboratoryResult.PatientId && patient.IsArchived,
+            cancellationToken);
+        if (patientArchived)
+            throw new InvalidOperationException(
+                "A laboratory result cannot be added for an archived patient.");
+
         await dbContext.LaboratoryResults.AddAsync(
             laboratoryResult,
             cancellationToken);
@@ -227,6 +234,8 @@ public class LaboratoryResultRepository
         await using var dbContext =
             await CreateDbContextAsync(cancellationToken);
 
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
         var existingResult = await dbContext.LaboratoryResults
             .FirstOrDefaultAsync(
                 result => result.Id == laboratoryResult.Id,
@@ -243,6 +252,13 @@ public class LaboratoryResultRepository
             throw new InvalidOperationException(
                 "Archived laboratory records cannot be edited.");
         }
+
+        bool patientArchived = await dbContext.Patients.AnyAsync(
+            patient => patient.Id == existingResult.PatientId && patient.IsArchived,
+            cancellationToken);
+        if (patientArchived)
+            throw new InvalidOperationException(
+                "Laboratory results for archived patients are read-only.");
 
         if (existingResult.PatientId != laboratoryResult.PatientId)
         {
@@ -317,6 +333,7 @@ public class LaboratoryResultRepository
         // Nothing changed: do not create audit or version records.
         if (newValues.Count == 0)
         {
+            await transaction.CommitAsync(cancellationToken);
             return;
         }
 
@@ -351,6 +368,7 @@ public class LaboratoryResultRepository
         // Laboratory result update, audit entry, and version history
         // are saved together.
         await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task ArchiveAsync(
@@ -390,6 +408,13 @@ public class LaboratoryResultRepository
             throw new InvalidOperationException(
                 "The laboratory result is already archived.");
         }
+
+        bool patientArchived = await dbContext.Patients.AnyAsync(
+            patient => patient.Id == laboratoryResult.PatientId && patient.IsArchived,
+            cancellationToken);
+        if (patientArchived)
+            throw new InvalidOperationException(
+                "Laboratory results for archived patients are read-only.");
 
         var now = DateTime.UtcNow;
 

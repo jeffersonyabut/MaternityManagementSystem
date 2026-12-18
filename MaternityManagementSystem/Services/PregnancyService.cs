@@ -77,6 +77,12 @@ public class PregnancyService
                 nameof(pregnancy));
         }
 
+        if (patient.IsArchived)
+        {
+            throw SafeUserFacingErrors.Rule(
+                "A new pregnancy cannot be registered for an archived patient. Restore the patient first.");
+        }
+
         NormalizePregnancy(pregnancy);
         PregnancyValidator.Validate(pregnancy);
 

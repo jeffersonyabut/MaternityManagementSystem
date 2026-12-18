@@ -98,20 +98,12 @@ namespace MaternityManagementSystem.Views
 
                 string clinicName;
 
-                try
-                {
-                    var setting = await systemSettingService.GetByKeyAsync(
-                        SystemSettingKeys.Clinic.Name);
+                var setting = await systemSettingService.GetByKeyAsync(
+                    SystemSettingKeys.Clinic.Name);
 
-                    clinicName = string.IsNullOrWhiteSpace(setting?.Value)
-                        ? SystemSettingDefaults.Values[SystemSettingKeys.Clinic.Name]
-                        : setting.Value;
-                }
-                catch
-                {
-                    clinicName =
-                        SystemSettingDefaults.Values[SystemSettingKeys.Clinic.Name];
-                }
+                clinicName = string.IsNullOrWhiteSpace(setting?.Value)
+                    ? SystemSettingDefaults.Values[SystemSettingKeys.Clinic.Name]
+                    : setting.Value;
 
 
                 var document = CreatePrintDocument(
@@ -133,8 +125,9 @@ namespace MaternityManagementSystem.Views
             }
             catch (Exception ex)
             {
+                MaternityManagementSystem.Services.SafeUserFacingErrors.TraceFailure("report preview", ex);
                 MessageBox.Show(
-                    ex.ToString(),
+                    "Unable to prepare the report preview. Please try again. If the problem continues, contact support.",
                     "Print Preview Error",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);

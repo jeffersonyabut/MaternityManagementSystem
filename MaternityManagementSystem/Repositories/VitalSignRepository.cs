@@ -54,6 +54,14 @@ public class VitalSignRepository
         await using var transaction =
             await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
+        bool patientArchived = await dbContext.PrenatalVisits
+            .Where(visit => visit.Id == vitalSign.PrenatalVisitId)
+            .Select(visit => visit.Pregnancy.Patient.IsArchived)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (patientArchived)
+            throw new InvalidOperationException(
+                "Vital signs cannot be added for an archived patient.");
+
         await dbContext.VitalSigns.AddAsync(
             vitalSign,
             cancellationToken);
@@ -114,6 +122,19 @@ public class VitalSignRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<bool> IsPatientArchivedForVisitAsync(
+        int prenatalVisitId,
+        CancellationToken cancellationToken = default)
+    {
+        if (prenatalVisitId <= 0)
+            throw new ArgumentOutOfRangeException(nameof(prenatalVisitId));
+        await using var dbContext = await CreateDbContextAsync(cancellationToken);
+        return await dbContext.PrenatalVisits.AsNoTracking()
+            .Where(visit => visit.Id == prenatalVisitId)
+            .Select(visit => visit.Pregnancy.Patient.IsArchived)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task UpdateAsync(
         VitalSign vitalSign,
         AuditLog auditLog,
@@ -132,6 +153,8 @@ public class VitalSignRepository
         await using var dbContext =
             await CreateDbContextAsync(cancellationToken);
 
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
         var existingVitalSign = await dbContext.VitalSigns
             .FirstOrDefaultAsync(
                 vs => vs.Id == vitalSign.Id,
@@ -148,6 +171,14 @@ public class VitalSignRepository
             throw new InvalidOperationException(
                 "Archived vital signs records cannot be edited.");
         }
+
+        bool patientArchived = await dbContext.PrenatalVisits
+            .Where(visit => visit.Id == existingVitalSign.PrenatalVisitId)
+            .Select(visit => visit.Pregnancy.Patient.IsArchived)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (patientArchived)
+            throw new InvalidOperationException(
+                "Vital signs for archived patients are read-only.");
 
         if (existingVitalSign.PrenatalVisitId != vitalSign.PrenatalVisitId)
         {
@@ -225,6 +256,7 @@ public class VitalSignRepository
         // Nothing changed: do not create audit or version records.
         if (newValues.Count == 0)
         {
+            await transaction.CommitAsync(cancellationToken);
             return;
         }
 
@@ -265,6 +297,7 @@ public class VitalSignRepository
         // Vital-sign update, audit entry, and version history
         // are committed together.
         await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private static void ExcludeSimulatedBloodPressure(VitalSign vitalSign)
@@ -290,6 +323,8 @@ public class VitalSignRepository
         await using var dbContext =
             await CreateDbContextAsync(cancellationToken);
 
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
         var vitalSign = await dbContext.VitalSigns
             .FirstOrDefaultAsync(
                 vs => vs.Id == vitalSignId,
@@ -306,6 +341,14 @@ public class VitalSignRepository
             throw new InvalidOperationException(
                 "The vital signs record is already archived.");
         }
+
+        bool patientArchived = await dbContext.PrenatalVisits
+            .Where(visit => visit.Id == vitalSign.PrenatalVisitId)
+            .Select(visit => visit.Pregnancy.Patient.IsArchived)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (patientArchived)
+            throw new InvalidOperationException(
+                "Vital signs for archived patients are read-only.");
 
         var now = DateTime.UtcNow;
 
@@ -324,5 +367,6 @@ public class VitalSignRepository
             cancellationToken);
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 }

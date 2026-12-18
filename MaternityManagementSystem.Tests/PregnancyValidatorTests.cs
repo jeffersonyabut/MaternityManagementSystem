@@ -112,4 +112,89 @@ public class PregnancyValidatorTests
             () => PregnancyValidator.Validate(pregnancy));
     }
 
+    [Fact]
+    public void Validate_LiveBirthRequiresCompletedStatus()
+    {
+        var pregnancy = new Pregnancy
+        {
+            PatientId = 1,
+            Status = "Current",
+            PregnancyOutcome = "Live Birth",
+            PregnancyEndDate = DateOnly.FromDateTime(DateTime.Today)
+        };
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => PregnancyValidator.Validate(pregnancy));
+
+        Assert.Contains("completed pregnancy status", exception.Message);
+    }
+
+    [Fact]
+    public void Validate_CompletedLiveBirthRequiresEndDate()
+    {
+        var pregnancy = new Pregnancy
+        {
+            PatientId = 1,
+            Status = "Completed",
+            PregnancyOutcome = "Live Birth"
+        };
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => PregnancyValidator.Validate(pregnancy));
+
+        Assert.Contains("actual delivery date", exception.Message);
+    }
+
+    [Fact]
+    public void Validate_CompletedLiveBirthWithEndDateIsValid()
+    {
+        var pregnancy = new Pregnancy
+        {
+            PatientId = 1,
+            Status = "Completed",
+            PregnancyOutcome = "Live Birth",
+            PregnancyEndDate = DateOnly.FromDateTime(DateTime.Today)
+        };
+
+        var exception = Record.Exception(
+            () => PregnancyValidator.Validate(pregnancy));
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void Validate_FutureLiveBirthDateIsRejected()
+    {
+        var pregnancy = new Pregnancy
+        {
+            PatientId = 1,
+            Status = "Completed",
+            PregnancyOutcome = "Live Birth",
+            PregnancyEndDate = DateOnly.FromDateTime(DateTime.Today)
+                .AddDays(1)
+        };
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => PregnancyValidator.Validate(pregnancy));
+
+        Assert.Contains("cannot be in the future", exception.Message);
+    }
+
+    [Fact]
+    public void Validate_ExistingNonLiveBirthOutcomeRulesRemainUnchanged()
+    {
+        var pregnancy = new Pregnancy
+        {
+            PatientId = 1,
+            Status = "Completed",
+            PregnancyOutcome = "Stillbirth",
+            PregnancyEndDate = DateOnly.FromDateTime(DateTime.Today)
+        };
+
+        var exception = Record.Exception(
+            () => PregnancyValidator.Validate(pregnancy));
+
+        Assert.Null(exception);
+    }
+
 }

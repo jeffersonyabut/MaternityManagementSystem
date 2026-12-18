@@ -223,8 +223,9 @@ namespace MaternityManagementSystem.Views
             }
             catch (Exception ex)
             {
+                MaternityManagementSystem.Services.SafeUserFacingErrors.TraceFailure("report preview", ex);
                 MessageBox.Show(
-                    ex.ToString(),
+                    "Unable to prepare the report preview. Please try again. If the problem continues, contact support.",
                     "Pregnancy Summary Report Error",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);

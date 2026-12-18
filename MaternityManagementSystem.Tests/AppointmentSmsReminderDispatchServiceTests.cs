@@ -44,6 +44,7 @@ public class AppointmentSmsReminderDispatchServiceTests
     [InlineData("schedule")]
     [InlineData("status")]
     [InlineData("archive")]
+    [InlineData("patient-archive")]
     [InlineData("contact")]
     public async Task DispatchDue_WhenEligibilityChangedBeforeDispatch_DoesNotSend(
         string change)
@@ -769,6 +770,11 @@ public class AppointmentSmsReminderDispatchServiceTests
                     break;
                 case "archive":
                     appointment.IsArchived = true;
+                    break;
+                case "patient-archive":
+                    appointment.Patient.IsArchived = true;
+                    appointment.Patient.ArchivedAtUtc = NowUtc;
+                    appointment.Patient.ArchiveReason = "Synthetic test archive";
                     break;
                 case "contact":
                     appointment.Patient.ContactNumber = "invalid";

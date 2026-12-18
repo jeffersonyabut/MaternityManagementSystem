@@ -338,7 +338,11 @@ public sealed class ThemeServiceTests
             property.SetValue(app, service);
             try
             {
-                var dashboard = new DashboardView();
+                var testFactory = new TestClinicDbContextFactory(
+                    Path.Combine(
+                        Path.GetTempPath(),
+                        $"GoldiDashboardTheme_{Guid.NewGuid():N}.db"));
+                var dashboard = new DashboardView(testFactory);
                 var viewModel = Assert.IsType<DashboardViewModel>(dashboard.DataContext);
                 dashboard.ConnectThemeService();
                 dashboard.ConnectThemeService();

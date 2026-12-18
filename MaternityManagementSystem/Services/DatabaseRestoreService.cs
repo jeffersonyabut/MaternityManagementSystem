@@ -15,8 +15,9 @@ using MaternityManagementSystem.Sessions;
 namespace MaternityManagementSystem.Services;
 
 /// <summary>
-/// Performs a restore only against the explicit target path supplied by its caller.
-/// Replacement is guarded by maintenance, a durable journal, and a verified safety copy.
+/// Performs normal application restores only against the active deployment database.
+/// Internal maintenance restores may use an explicit path. Replacement is guarded by
+/// maintenance, a durable journal, and a verified safety copy.
 /// </summary>
 public sealed class DatabaseRestoreService
 {
@@ -29,6 +30,7 @@ public sealed class DatabaseRestoreService
     private readonly DatabaseBackupValidationService _validationService;
     private readonly IDbContextFactory<ClinicDbContext>? _contextFactory;
     private readonly DatabaseMaintenanceCoordinator _coordinator;
+    private readonly DatabaseDeploymentConfiguration? _deploymentConfiguration;
     private readonly Func<DatabaseRestoreFaultPoint, CancellationToken, Task>? _faultInjector;
     private int _restoreInProgress;
 
@@ -36,8 +38,10 @@ public sealed class DatabaseRestoreService
         AuthorizationService authorizationService,
         DatabaseBackupValidationService validationService,
         IDbContextFactory<ClinicDbContext>? contextFactory = null,
-        DatabaseMaintenanceCoordinator? coordinator = null)
-        : this(authorizationService, validationService, contextFactory, coordinator, null)
+        DatabaseMaintenanceCoordinator? coordinator = null,
+        DatabaseDeploymentConfiguration? deploymentConfiguration = null)
+        : this(authorizationService, validationService, contextFactory, coordinator, null,
+            deploymentConfiguration ?? DatabaseDeploymentConfiguration.Current)
     {
     }
 
@@ -47,6 +51,18 @@ public sealed class DatabaseRestoreService
         IDbContextFactory<ClinicDbContext>? contextFactory,
         DatabaseMaintenanceCoordinator? coordinator,
         Func<DatabaseRestoreFaultPoint, CancellationToken, Task>? faultInjector)
+        : this(authorizationService, validationService, contextFactory, coordinator,
+            faultInjector, null)
+    {
+    }
+
+    internal DatabaseRestoreService(
+        AuthorizationService authorizationService,
+        DatabaseBackupValidationService validationService,
+        IDbContextFactory<ClinicDbContext>? contextFactory,
+        DatabaseMaintenanceCoordinator? coordinator,
+        Func<DatabaseRestoreFaultPoint, CancellationToken, Task>? faultInjector,
+        DatabaseDeploymentConfiguration? deploymentConfiguration)
     {
         ArgumentNullException.ThrowIfNull(authorizationService);
         ArgumentNullException.ThrowIfNull(validationService);
@@ -55,9 +71,33 @@ public sealed class DatabaseRestoreService
         _contextFactory = contextFactory;
         _coordinator = coordinator ?? DatabaseMaintenanceCoordinator.Shared;
         _faultInjector = faultInjector;
+        _deploymentConfiguration = deploymentConfiguration;
     }
 
     public async Task<DatabaseRestoreResult> RestoreAsync(
+        string targetDatabasePath,
+        string candidateBackupPath,
+        DatabaseRestoreOptions options,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        DatabaseDeploymentConfiguration deploymentConfiguration =
+            _deploymentConfiguration ?? DatabaseDeploymentConfiguration.Current;
+        if (!IsExpectedRestoreTarget(targetDatabasePath, deploymentConfiguration.DatabasePath))
+        {
+            return new DatabaseRestoreResult(Guid.NewGuid().ToString("N"),
+                DatabaseRestoreState.Idle,
+                DatabaseRestoreOutcome.Rejected,
+                BackupAuthenticityStatus.Failed,
+                "The restore target does not match the active deployment database.",
+                null,
+                null);
+        }
+        return await RestoreAtExplicitPathAsync(targetDatabasePath, candidateBackupPath,
+            options, cancellationToken).ConfigureAwait(false);
+    }
+
+    internal async Task<DatabaseRestoreResult> RestoreAtExplicitPathAsync(
         string targetDatabasePath,
         string candidateBackupPath,
         DatabaseRestoreOptions options,
@@ -674,7 +714,7 @@ public sealed class DatabaseRestoreService
             journalPath);
     }
 
-    public async Task<DatabaseRestoreRecoveryResult> RecoverAtStartupAsync(
+    internal async Task<DatabaseRestoreRecoveryResult> RecoverAtStartupAsync(
         string targetDatabasePath,
         CancellationToken cancellationToken = default)
     {
@@ -1683,10 +1723,25 @@ public sealed class DatabaseRestoreService
             ? exception.Message
             : "An unexpected restore error occurred.";
 
-    private static bool PathsEqual(string first, string second) =>
-        string.Equals(Path.GetFullPath(first).TrimEnd(Path.DirectorySeparatorChar),
-            Path.GetFullPath(second).TrimEnd(Path.DirectorySeparatorChar),
-            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+    internal static bool PathsEqual(string first, string second)
+    {
+        try
+        {
+            string normalizedFirst = Path.GetFullPath(first.Replace('/', Path.DirectorySeparatorChar))
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            string normalizedSecond = Path.GetFullPath(second.Replace('/', Path.DirectorySeparatorChar))
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return string.Equals(normalizedFirst, normalizedSecond,
+                StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return false;
+        }
+    }
+
+    internal static bool IsExpectedRestoreTarget(string targetPath, string configuredPath) =>
+        !string.IsNullOrWhiteSpace(targetPath) && PathsEqual(targetPath, configuredPath);
 
     private static async Task<byte[]> HashFileAsync(
         string path,

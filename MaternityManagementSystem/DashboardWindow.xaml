@@ -378,7 +378,7 @@
 
                             <TextBlock Text="ADMINISTRATION" Style="{StaticResource SidebarSectionStyle}"/>
                             <Button x:Name="StaffManagementButton" Visibility="Collapsed" HorizontalAlignment="Stretch" Style="{StaticResource StaffManagementNavButtonStyle}">
-                                <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.StaffManagement}" Style="{StaticResource NavigationIconStyle}"/><TextBlock Text="Staff Management" VerticalAlignment="Center"/></StackPanel>
+                                <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.StaffManagement}" Style="{StaticResource NavigationIconStyle}"/><TextBlock x:Name="StaffManagementNavigationText" Text="Staff Management" VerticalAlignment="Center"/></StackPanel>
                             </Button>
                             <Button x:Name="AuditLogManagementButton" Visibility="Collapsed" HorizontalAlignment="Stretch" Click="AuditLogManagementButton_Click" Style="{StaticResource AuditLogNavButtonStyle}">
                                 <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="{x:Static icons:IconCatalog.AuditLog}" Style="{StaticResource NavigationIconStyle}"/><TextBlock Text="Audit Log Management" VerticalAlignment="Center"/></StackPanel>

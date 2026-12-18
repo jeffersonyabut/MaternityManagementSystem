@@ -218,7 +218,12 @@ public partial class LaboratoryResultRegistrationViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            StatusMessage = ex.Message;
+            MaternityManagementSystem.Services.SafeUserFacingErrors.TraceFailure(
+                "laboratory result save",
+                ex);
+            StatusMessage = MaternityManagementSystem.Services.SafeUserFacingErrors.GetMessage(
+                ex,
+                "Unable to save the laboratory result. Review the record before trying again.");
         }
         finally
         {
