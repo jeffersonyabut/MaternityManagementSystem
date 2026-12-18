@@ -236,7 +236,7 @@ public class PatientService
         if (existingPatient.IsArchived)
         {
             throw new InvalidOperationException(
-                "Archived patient records are read-only. Restore the patient before editing.");
+                "This patient is archived. Restore the patient before making changes.");
         }
 
         bool contactNumberChanged =

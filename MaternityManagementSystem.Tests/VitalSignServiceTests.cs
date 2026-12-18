@@ -233,18 +233,18 @@ public class VitalSignServiceTests
 
         var createError = await Assert.ThrowsAsync<InvalidOperationException>(
             () => service.CreateVitalSignAsync(CreateValidVitalSign(visitId)));
-        Assert.Contains("archived patient", createError.Message);
+        Assert.Contains("This patient is archived", createError.Message);
 
         VitalSign changed = CreateValidVitalSign(visitId);
         changed.Id = existing.Id;
         changed.HeartRate = 95;
         var updateError = await Assert.ThrowsAsync<InvalidOperationException>(
             () => service.UpdateVitalSignAsync(changed));
-        Assert.Contains("archived patient", updateError.Message);
+        Assert.Contains("This patient is archived", updateError.Message);
 
         var archiveError = await Assert.ThrowsAsync<InvalidOperationException>(
             () => service.ArchiveVitalSignAsync(existing.Id, "Synthetic reason"));
-        Assert.Contains("archived patient", archiveError.Message);
+        Assert.Contains("This patient is archived", archiveError.Message);
         Assert.Single(await service.GetByPrenatalVisitIdAsync(visitId));
         Assert.Equal(80, (await service.GetByIdAsync(existing.Id))?.HeartRate);
     }

@@ -175,7 +175,10 @@ public sealed class PatientArchivingTests
                 db.Pregnancies.Add(new Pregnancy { PatientId = patientId, Status = "Current" });
                 await db.SaveChangesAsync();
             }
-            await Assert.ThrowsAsync<InvalidOperationException>(() => service.ArchivePatientAsync(patientId, "Resolved care"));
+            InvalidOperationException pregnancyBlock = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => service.ArchivePatientAsync(patientId, "Resolved care"));
+            Assert.Contains("ongoing pregnancy", pregnancyBlock.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("update the pregnancy record", pregnancyBlock.Message, StringComparison.OrdinalIgnoreCase);
             await using (var db = await database.Factory.CreateDbContextAsync())
             {
                 db.Pregnancies.RemoveRange(db.Pregnancies);
@@ -186,7 +189,10 @@ public sealed class PatientArchivingTests
                 });
                 await db.SaveChangesAsync();
             }
-            await Assert.ThrowsAsync<InvalidOperationException>(() => service.ArchivePatientAsync(patientId, "Resolved care"));
+            InvalidOperationException appointmentBlock = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => service.ArchivePatientAsync(patientId, "Resolved care"));
+            Assert.Contains("upcoming appointments", appointmentBlock.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("reschedule or cancel", appointmentBlock.Message, StringComparison.OrdinalIgnoreCase);
         }
     }
 

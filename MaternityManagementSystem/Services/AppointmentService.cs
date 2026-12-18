@@ -527,7 +527,7 @@ public class AppointmentService
                 existingAppointment.PatientId, cancellationToken);
             if (scheduledPatient?.IsArchived == true)
                 throw SafeUserFacingErrors.Rule(
-                    "An archived patient cannot be rescheduled for a future appointment.");
+                    "This patient is archived. Restore the patient before rescheduling a future appointment.");
         }
 
         // The UI does not accept an end time. Preserve the stored duration
@@ -989,7 +989,7 @@ public class AppointmentService
         if (patient.IsArchived)
         {
             throw SafeUserFacingErrors.Rule(
-                "A new appointment cannot be scheduled for an archived patient.");
+                "This patient is archived. Restore the patient before scheduling a new appointment.");
         }
 
         if (pregnancyId is null)

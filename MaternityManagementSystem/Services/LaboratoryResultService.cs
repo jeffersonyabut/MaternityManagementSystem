@@ -261,7 +261,7 @@ public class LaboratoryResultService
         if (patient?.IsArchived == true)
         {
             throw SafeUserFacingErrors.Rule(
-                "Laboratory results for archived patients are read-only. Restore the patient before editing.");
+                "This patient is archived. Restore the patient before making changes to laboratory results.");
         }
 
         if (existingLaboratoryResult.PatientId !=
@@ -361,7 +361,7 @@ public class LaboratoryResultService
             if (patient?.IsArchived == true)
             {
                 throw SafeUserFacingErrors.Rule(
-                    "Laboratory results for archived patients are read-only. Restore the patient first.");
+                    "This patient is archived. Restore the patient before making changes to laboratory results.");
             }
         }
 
@@ -411,7 +411,7 @@ public class LaboratoryResultService
         if (patient.IsArchived)
         {
             throw SafeUserFacingErrors.Rule(
-                "A laboratory result cannot be added for an archived patient. Restore the patient first.");
+                "This patient is archived. Restore the patient before adding new laboratory results.");
         }
 
         if (prenatalVisitId is null)

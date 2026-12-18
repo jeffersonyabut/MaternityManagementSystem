@@ -157,7 +157,7 @@ public class PrenatalVisitServiceTests
                 PregnancyId = pregnancyId,
                 VisitDate = new DateOnly(2026, 2, 1)
             }));
-        Assert.Contains("archived patient", createError.Message);
+        Assert.Contains("This patient is archived", createError.Message);
 
         var updateError = await Assert.ThrowsAsync<InvalidOperationException>(
             () => service.UpdateVisitAsync(new PrenatalVisit
@@ -167,7 +167,7 @@ public class PrenatalVisitServiceTests
                 VisitDate = new DateOnly(2026, 2, 1),
                 Notes = "Changed"
             }));
-        Assert.Contains("archived patient", updateError.Message);
+        Assert.Contains("This patient is archived", updateError.Message);
         var historicalVisits = await service.GetByPregnancyIdAsync(pregnancyId);
         Assert.Single(historicalVisits);
         Assert.Equal("Historical visit", historicalVisits[0].Notes);

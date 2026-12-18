@@ -126,7 +126,7 @@ public class PregnancyServiceTests
         };
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             () => service.CreatePregnancyAsync(pregnancy));
-        Assert.Contains("archived patient", exception.Message);
+        Assert.Contains("This patient is archived", exception.Message);
     }
 
     [Fact]

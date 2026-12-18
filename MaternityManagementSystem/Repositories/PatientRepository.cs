@@ -277,7 +277,7 @@ public class PatientRepository
         var patient = await dbContext.Patients.AsNoTracking()
             .FirstOrDefaultAsync(item => item.Id == patientId, cancellationToken);
         if (patient is null)
-            throw new KeyNotFoundException($"Patient with ID {patientId} was not found.");
+            throw new KeyNotFoundException("We couldn't find this patient's record. Please refresh the list and try again.");
 
         bool currentPregnancy = await dbContext.Pregnancies.AsNoTracking()
             .AnyAsync(item => item.PatientId == patientId && item.Status == "Current", cancellationToken);
@@ -304,9 +304,9 @@ public class PatientRepository
         await using var dbContext = await CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         var patient = await dbContext.Patients.FirstOrDefaultAsync(item => item.Id == patientId, cancellationToken)
-            ?? throw new KeyNotFoundException($"Patient with ID {patientId} was not found.");
+            ?? throw new KeyNotFoundException("We couldn't find this patient's record. Please refresh the list and try again.");
         if (patient.IsArchived)
-            throw new InvalidOperationException("This patient is already archived.");
+            throw new InvalidOperationException("This patient is already in Archived Patients.");
         bool currentPregnancy = await dbContext.Pregnancies.AnyAsync(
             item => item.PatientId == patientId && item.Status == "Current", cancellationToken);
         DateOnly today = DateOnly.FromDateTime(clinicLocalNow);
@@ -317,9 +317,9 @@ public class PatientRepository
             (item.AppointmentDate > today || (item.AppointmentDate == today && item.StartTime > now)),
             cancellationToken);
         if (currentPregnancy)
-            throw new InvalidOperationException("This patient has a current pregnancy. Complete or resolve it before archiving the patient.");
+            throw new InvalidOperationException("This patient still has an ongoing pregnancy. Please update the pregnancy record before archiving.");
         if (futureAppointment)
-            throw new InvalidOperationException("This patient has future scheduled or confirmed appointments. Resolve them before archiving the patient.");
+            throw new InvalidOperationException("This patient has upcoming appointments. Please reschedule or cancel these appointments before archiving.");
         patient.IsArchived = true;
         patient.ArchivedAtUtc = archivedAtUtc;
         patient.ArchiveReason = reason;
@@ -341,9 +341,9 @@ public class PatientRepository
         await using var dbContext = await CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         var patient = await dbContext.Patients.FirstOrDefaultAsync(item => item.Id == patientId, cancellationToken)
-            ?? throw new KeyNotFoundException($"Patient with ID {patientId} was not found.");
+            ?? throw new KeyNotFoundException("We couldn't find this patient's record. Please refresh the list and try again.");
         if (!patient.IsArchived)
-            throw new InvalidOperationException("This patient is not archived.");
+            throw new InvalidOperationException("This patient is already in Active Patients.");
         patient.IsArchived = false;
         patient.ArchivedAtUtc = null;
         patient.ArchiveReason = null;

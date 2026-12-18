@@ -80,7 +80,7 @@ public class PregnancyService
         if (patient.IsArchived)
         {
             throw SafeUserFacingErrors.Rule(
-                "A new pregnancy cannot be registered for an archived patient. Restore the patient first.");
+                "This patient is archived. Restore the patient before adding a new pregnancy record.");
         }
 
         NormalizePregnancy(pregnancy);

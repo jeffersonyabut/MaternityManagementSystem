@@ -62,7 +62,7 @@ public class PrenatalVisitService
                 pregnancy.Id, cancellationToken))
         {
             throw SafeUserFacingErrors.Rule(
-                "A prenatal visit cannot be added for an archived patient. Restore the patient first.");
+                "This patient is archived. Restore the patient before recording a new visit.");
         }
 
         PrenatalVisitValidator.Validate(prenatalVisit);
@@ -224,7 +224,7 @@ public class PrenatalVisitService
                 existingVisit.PregnancyId, cancellationToken))
         {
             throw SafeUserFacingErrors.Rule(
-                "Prenatal visit records for archived patients are read-only. Restore the patient first.");
+                "This patient is archived. Restore the patient before making changes to a visit.");
         }
 
         if (existingVisit.PregnancyId != updatedVisit.PregnancyId)

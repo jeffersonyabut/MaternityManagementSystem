@@ -65,7 +65,7 @@ public class VitalSignService
                 prenatalVisit.Id, cancellationToken))
         {
             throw SafeUserFacingErrors.Rule(
-                "Vital signs cannot be recorded for an archived patient. Restore the patient first.");
+                "This patient is archived. Restore the patient before recording new vital signs.");
         }
 
         vitalSign.Notes = NormalizeNotes(vitalSign.Notes);
@@ -155,7 +155,7 @@ public class VitalSignService
                 existingVitalSign.PrenatalVisitId, cancellationToken))
         {
             throw SafeUserFacingErrors.Rule(
-                "Vital-sign records for archived patients are read-only. Restore the patient first.");
+                "This patient is archived. Restore the patient before making changes to vital signs.");
         }
 
         if (existingVitalSign.PrenatalVisitId !=
@@ -255,7 +255,7 @@ public class VitalSignService
                 existing.PrenatalVisitId, cancellationToken))
         {
             throw SafeUserFacingErrors.Rule(
-                "Vital-sign records for archived patients are read-only. Restore the patient first.");
+                "This patient is archived. Restore the patient before making changes to vital signs.");
         }
 
         var currentUser = _sessionService.CurrentUser!;

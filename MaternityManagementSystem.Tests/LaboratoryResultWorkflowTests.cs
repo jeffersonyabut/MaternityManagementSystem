@@ -284,7 +284,7 @@ public class LaboratoryResultWorkflowTests
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             () => service.CreateLaboratoryResultAsync(result));
-        Assert.Contains("archived patient", exception.Message);
+        Assert.Contains("This patient is archived", exception.Message);
     }
 
     [Fact]
@@ -314,7 +314,7 @@ public class LaboratoryResultWorkflowTests
         update.TestName = "Updated CBC";
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             () => service.UpdateLaboratoryResultAsync(update));
-        Assert.Contains("archived patient", exception.Message);
+        Assert.Contains("This patient is archived", exception.Message);
         Assert.Single(await service.GetByPatientIdAsync(patientId));
     }
 

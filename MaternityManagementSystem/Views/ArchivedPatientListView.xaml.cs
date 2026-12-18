@@ -76,14 +76,26 @@ public partial class ArchivedPatientListView : UserControl
     {
         if ((sender as FrameworkElement)?.DataContext is not Patient patient) return;
         var dialog = new CustomDialog { Owner = Window.GetWindow(this) };
-        dialog.Configure("Restore Patient", $"Restore {patient.FirstName} {patient.LastName} ({patient.PatientNumber}) to Active Patients? The original patient record and history will be retained.", "Restore", "Cancel", true);
+        dialog.Configure("Restore Patient", "This patient will be moved back to Active Patients. Their existing patient information and medical history will be preserved.", "Restore Patient", "Cancel", true);
         if (dialog.ShowDialog() != true) return;
         try
         {
             await _patientService.RestorePatientAsync(patient.Id);
-            StatusText.Text = "Patient restored to Active Patients.";
+            StatusText.Text = "This patient has been restored successfully and is now available in Active Patients.";
             await LoadPageAsync();
         }
-        catch (Exception ex) { StatusText.Text = ex is UnauthorizedAccessException ? "Administrator access is required to restore patients." : ex.Message; }
+        catch (KeyNotFoundException)
+        {
+            StatusText.Text = "We couldn't find this patient's record. Please refresh the list and try again.";
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "This patient is already in Active Patients.")
+        {
+            StatusText.Text = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            SafeUserFacingErrors.TraceFailure("patient restore", ex);
+            StatusText.Text = "We couldn't restore this patient right now. Please try again. Contact your administrator if the problem continues.";
+        }
     }
 }

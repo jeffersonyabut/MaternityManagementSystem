@@ -27,6 +27,10 @@ public partial class CustomDialog : GoldiModalWindow
 
         InputTextBox.TextChanged += (_, _) =>
         {
+            InputPlaceholderText.Visibility = string.IsNullOrEmpty(InputTextBox.Text) &&
+                InputTextBox.Visibility == Visibility.Visible
+                ? Visibility.Visible
+                : Visibility.Collapsed;
             if (!string.IsNullOrWhiteSpace(InputTextBox.Text))
             {
                 InputValidationText.Visibility = Visibility.Collapsed;
@@ -39,7 +43,7 @@ public partial class CustomDialog : GoldiModalWindow
         if (_requireInput &&
             string.IsNullOrWhiteSpace(InputTextBox.Text))
         {
-            InputValidationText.Text = "Please provide a reason before continuing.";
+            InputValidationText.Text = "Please enter a reason before continuing.";
             InputValidationText.Visibility = Visibility.Visible;
             InputTextBox.Focus();
             return;
@@ -57,7 +61,8 @@ public partial class CustomDialog : GoldiModalWindow
         bool showInput = false,
         string inputPlaceholder = "",
         string initialInput = "",
-        bool requireInput = false)
+        bool requireInput = false,
+        string inputLabel = "")
     {
         TitleText.Text = title;
         MessageText.Text = message;
@@ -72,10 +77,18 @@ public partial class CustomDialog : GoldiModalWindow
         InputTextBox.Visibility = showInput
             ? Visibility.Visible
             : Visibility.Collapsed;
+        InputLabelText.Text = inputLabel;
+        InputLabelText.Visibility = showInput && !string.IsNullOrWhiteSpace(inputLabel)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
 
         InputValidationText.Visibility = Visibility.Collapsed;
 
         InputTextBox.ToolTip = inputPlaceholder;
+        InputPlaceholderText.Text = inputPlaceholder;
+        InputPlaceholderText.Visibility = showInput && string.IsNullOrEmpty(initialInput)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         InputTextBox.Text = initialInput;
 
         _requireInput = showInput && requireInput;

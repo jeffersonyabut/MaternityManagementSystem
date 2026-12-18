@@ -167,6 +167,47 @@ public sealed class PatientArchivingXamlTests
     }
 
     [Fact]
+    public void PatientArchiveAndRestoreDialoguesUseStaffFriendlyMessages()
+    {
+        string codeBehind = File.ReadAllText(PathFor("Views", "PatientProfileView.xaml.cs"));
+        string dialogCodeBehind = File.ReadAllText(PathFor("Dialogs", "CustomDialog.xaml.cs"));
+        string dialogXaml = File.ReadAllText(PathFor("Dialogs", "CustomDialog.xaml"));
+
+        Assert.Contains("Archiving this patient will remove them from Active Patients", codeBehind);
+        Assert.Contains("pregnancy history, appointments, and medical records will remain available in Archived Patients", codeBehind);
+        Assert.Contains("inputLabel: \"Reason for archiving\"", codeBehind);
+        Assert.Contains("Enter the reason for archiving this patient...", codeBehind);
+        Assert.Contains("Please enter a reason before continuing.", dialogCodeBehind);
+        Assert.Contains("This patient still has an ongoing pregnancy", codeBehind);
+        Assert.Contains("This patient has upcoming appointments", codeBehind);
+        Assert.Contains("This patient has been archived successfully and is now available in Archived Patients.", codeBehind);
+        Assert.Contains("This patient will be moved back to Active Patients", codeBehind);
+        Assert.Contains("This patient has been restored successfully and is now available in Active Patients.", codeBehind);
+        Assert.Contains("We couldn't archive this patient right now. Please try again.", codeBehind);
+        Assert.Contains("We couldn't restore this patient right now. Please try again.", codeBehind);
+        Assert.Contains("We couldn't restore this patient right now. Please try again.",
+            File.ReadAllText(PathFor("Views", "ArchivedPatientListView.xaml.cs")));
+        Assert.Contains("InputLabelText", dialogXaml);
+    }
+
+    [Fact]
+    public void ArchivedPatientRestrictionsUseClearRestoreInstructions()
+    {
+        string[] serviceFiles =
+        {
+            "PatientService.cs", "PregnancyService.cs", "LaboratoryResultService.cs",
+            "PrenatalVisitService.cs", "VitalSignService.cs"
+        };
+        string allMessages = string.Join("\n", serviceFiles.Select(file =>
+            File.ReadAllText(PathFor("Services", file))));
+        Assert.Contains("This patient is archived. Restore the patient before making changes.", allMessages);
+        Assert.Contains("This patient is archived. Restore the patient before adding a new pregnancy record.", allMessages);
+        Assert.Contains("This patient is archived. Restore the patient before adding new laboratory results.", allMessages);
+        Assert.Contains("This patient is archived. Restore the patient before recording a new visit.", allMessages);
+        Assert.Contains("This patient is archived. Restore the patient before recording new vital signs.", allMessages);
+    }
+
+    [Fact]
     public void ArchivedProfileHidesAddActionsAndKeepsHistoricalRecordLists()
     {
         XDocument view = XDocument.Load(PathFor("Views", "PatientProfileView.xaml"));

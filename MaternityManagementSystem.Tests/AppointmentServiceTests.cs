@@ -207,7 +207,7 @@ public class AppointmentServiceTests
         var appointment = CreateAppointment(patientId, new TimeOnly(10, 0));
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             () => service.CreateAppointmentAsync(appointment));
-        Assert.Contains("archived patient", exception.Message);
+        Assert.Contains("This patient is archived", exception.Message);
     }
 
     [Theory]
